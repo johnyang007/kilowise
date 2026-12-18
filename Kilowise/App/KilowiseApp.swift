@@ -18,11 +18,9 @@ struct KilowiseApp: App {
             FirmwareUpdateRecord.self, GlobalSettingsRecord.self, SyncMetadataRecord.self,
             TrackRecord.self
         ])
-        // One local store, as before. Server profiles follow the owner's Apple
-        // Account through `ServerProfileSync` and the credentials through iCloud
-        // Keychain — neither needs this store to be mirrored, and mirroring it
-        // would mean dropping the nine `@Attribute(.unique)` cache keys the
-        // history dedupe is built on.
+        // One local store, not mirrored to CloudKit: mirroring would mean
+        // dropping the nine `@Attribute(.unique)` cache keys the history dedupe
+        // is built on.
         let configuration = ModelConfiguration(
             "Kilowise",
             schema: schema,

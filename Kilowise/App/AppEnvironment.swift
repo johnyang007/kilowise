@@ -196,9 +196,6 @@ final class AppEnvironment {
     @ObservationIgnored var footprints = FootprintCache()
 
     private let container: ModelContainer
-    /// The account's key-value store, or nil when there is none to talk to —
-    /// tests, and any device the owner has not signed in to iCloud.
-    private let ubiquitousStore: (any UbiquitousStore)?
     /// The store the app writes through. Exposed so a test can read back what a
     /// streamed reading was supposed to have cached.
     var modelContext: ModelContext { container.mainContext }
@@ -286,19 +283,13 @@ final class AppEnvironment {
         keychain: any CredentialStore = KeychainCredentialStore(),
         transport: any HTTPTransport = URLSession.shared,
         notifications: IntelligenceNotificationService = .shared,
-        userDefaults: UserDefaults = .standard,
-        // Nil under test: `NSUbiquitousKeyValueStore` on a simulator with no
-        // Apple Account signed in is inert, and a test should not depend on
-        // whichever account the machine happens to hold.
-        ubiquitousStore: (any UbiquitousStore)? = ProcessInfo.processInfo
-            .environment["XCTestConfigurationFilePath"] == nil ? NSUbiquitousKeyValueStore.default : nil
+        userDefaults: UserDefaults = .standard
     ) {
         self.container = container
         self.keychain = keychain
         self.transport = transport
         self.notifications = notifications
         self.userDefaults = userDefaults
-        self.ubiquitousStore = ubiquitousStore
         if let stored = userDefaults.string(forKey: AppLanguage.storageKey),
            let restored = AppLanguage(rawValue: stored) {
             language = restored
@@ -412,10 +403,6 @@ final class AppEnvironment {
     }
 
     private func startConfiguredSession() async {
-        // Before reading what this device knows: whatever the owner's other
-        // devices know. A fresh install signed in to the same Apple Account
-        // finds its servers already configured rather than an empty onboarding.
-        adoptSyncedProfiles()
         let context = container.mainContext
         let descriptor = FetchDescriptor<ServerProfileRecord>(sortBy: [SortDescriptor(\.name)])
         let records = (try? context.fetch(descriptor)) ?? []
@@ -610,9 +597,6 @@ final class AppEnvironment {
         let descriptor = FetchDescriptor<ServerProfileRecord>(predicate: #Predicate { $0.id == identifier })
         for record in (try? context.fetch(descriptor)) ?? [] { context.delete(record) }
         try context.save()
-        // The account's list has to be told. It reads a missing server as one it
-        // has not heard of yet, and would hand this one back at the next launch.
-        if let ubiquitousStore { ServerProfileSync.remove(id: profile.id, from: ubiquitousStore) }
 
         profiles = ((try? context.fetch(FetchDescriptor<ServerProfileRecord>())) ?? []).compactMap(\.profile)
 
@@ -650,7 +634,6 @@ final class AppEnvironment {
         let records = (try? context.fetch(FetchDescriptor<ServerProfileRecord>())) ?? []
         for record in records {
             try? keychain.delete(profileID: record.id)
-            if let ubiquitousStore { ServerProfileSync.remove(id: record.id, from: ubiquitousStore) }
             context.delete(record)
         }
         purgeAllRecords()
@@ -746,8 +729,8 @@ final class AppEnvironment {
         let context = container.mainContext
         let existing = try context.fetch(FetchDescriptor<ServerProfileRecord>())
         existing.forEach { $0.isSelected = false }
-        // Adding a server the account already knows about — one adopted from
-        // another device — updates that record rather than inserting a twin.
+        // Saving a server that is already here updates its record rather than
+        // inserting a twin.
         if let twin = existing.first(where: { $0.id == profile.id }) {
             twin.name = profile.name
             twin.baseURLString = profile.baseURL.absoluteString
@@ -759,7 +742,6 @@ final class AppEnvironment {
         }
         try context.save()
         profiles = (try context.fetch(FetchDescriptor<ServerProfileRecord>())).compactMap(\.profile)
-        publishSyncedProfiles()
         if selectedProfile?.id != profile.id {
             // A different server's cars: vehicle 1 there is not vehicle 1 here.
             stopStatusPolling()
@@ -825,43 +807,6 @@ final class AppEnvironment {
         finishPreparing()
     }
 
-    /// Merges the account's server list into this device's store.
-    ///
-    /// Additive by design: a server this device has never seen is inserted, and
-    /// one the account has not heard of is left alone and published on the next
-    /// write. Nothing is deleted here — absence from the shared list cannot be
-    /// told apart from a device that has not written yet.
-    func adoptSyncedProfiles() {
-        guard let store = ubiquitousStore else { return }
-        let remote = ServerProfileSync.read(from: store)
-        guard !remote.isEmpty else { return }
-        let context = container.mainContext
-        let existing = (try? context.fetch(FetchDescriptor<ServerProfileRecord>())) ?? []
-        let known = Set(existing.map(\.id))
-        var inserted = false
-        for synced in remote where !known.contains(synced.id) {
-            guard let profile = synced.profile else { continue }
-            context.insert(ServerProfileRecord(profile: profile, isSelected: false))
-            inserted = true
-        }
-        if inserted { try? context.save() }
-    }
-
-    /// Writes this device's server list to the account.
-    func publishSyncedProfiles() {
-        guard let store = ubiquitousStore else { return }
-        let context = container.mainContext
-        let records = (try? context.fetch(FetchDescriptor<ServerProfileRecord>())) ?? []
-        let local = records.compactMap { record -> SyncedServerProfile? in
-            record.profile.flatMap { SyncedServerProfile(profile: $0) }
-        }
-        let merged = ServerProfileSync.merge(
-            local: local,
-            remote: ServerProfileSync.read(from: store)
-        )
-        ServerProfileSync.write(merged, to: store)
-    }
-
     /// Renames a server without touching its credentials or synchronized data.
     ///
     /// The name is only a label, so this deliberately does not re-verify the
@@ -880,7 +825,6 @@ final class AppEnvironment {
         if selectedProfile?.id == id {
             selectedProfile = profiles.first { $0.id == id }
         }
-        publishSyncedProfiles()
     }
 
     func refreshVehicles(profile: ServerProfile? = nil) async {

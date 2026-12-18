@@ -164,7 +164,6 @@
 		CFE27D82E04E5FCAD838F6B5 /* FleetHistorySyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E658C48A6CE41FA3FBACB267 /* FleetHistorySyncTests.swift */; };
 		D0ED38553F957E8FFD0ACD66 /* VehiclePageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D029F7062B53679482ACB7C8 /* VehiclePageTests.swift */; };
 		D101463CA641223F598E857D /* BatteryHealthDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE2039C220D0DDFDCF72B3BA /* BatteryHealthDetailView.swift */; };
-		D1A841F4CE9AFC01963CD7EF /* ServerProfileSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B75383746676F66702103E8 /* ServerProfileSync.swift */; };
 		D1B2834DC37DEB7783C36835 /* BatteryPackCatalogueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B5247A4402B2C0CFA37965 /* BatteryPackCatalogueTests.swift */; };
 		D32F64B446B02FBA13A6E0B0 /* LiveLocationMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D8430789318E07D80A38D7F /* LiveLocationMap.swift */; };
 		D3F856F839D85479199EECAF /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77797D7B3B50A9C96A2C46A5 /* AppEnvironment.swift */; };
@@ -220,7 +219,6 @@
 		0471AABED86B48B102D44CCC /* ChargeProjection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeProjection.swift; sourceTree = "<group>"; };
 		054D78207EF885440D0F9BDE /* PairedBrowsersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairedBrowsersView.swift; sourceTree = "<group>"; };
 		08214621A6A91612AE2C408E /* ServerURLSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerURLSafetyTests.swift; sourceTree = "<group>"; };
-		0B75383746676F66702103E8 /* ServerProfileSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerProfileSync.swift; sourceTree = "<group>"; };
 		0B9500AD971784D43A2F68EC /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		0C4AC8CF75E94E4D0516478A /* TelemetryLineChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryLineChart.swift; sourceTree = "<group>"; };
 		0D3F445F247D3DD34257C5DD /* LivePlaceName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePlaceName.swift; sourceTree = "<group>"; };
@@ -338,7 +336,6 @@
 		9C71CE68B59B5681022902A4 /* LiveStateStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveStateStream.swift; sourceTree = "<group>"; };
 		9DB603AF7E4D61A72B4D730B /* LiveChartPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveChartPreferencesTests.swift; sourceTree = "<group>"; };
 		9DC46D102DBC672F7C0BAE72 /* BatteryTrend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryTrend.swift; sourceTree = "<group>"; };
-		9F1C52EC697F77E9BE42862D /* Kilowise.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Kilowise.entitlements; sourceTree = "<group>"; };
 		A095658FC1D19F7C780DF581 /* VehicleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleUITests.swift; sourceTree = "<group>"; };
 		A26A63CDCC7B96508967538E /* OfflineTelemetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineTelemetryTests.swift; sourceTree = "<group>"; };
 		A28B9CD26784A1150FF75590 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -575,7 +572,6 @@
 		72CD28BDC4EB165B3DECFC5F /* Kilowise */ = {
 			isa = PBXGroup;
 			children = (
-				9F1C52EC697F77E9BE42862D /* Kilowise.entitlements */,
 				93C50E0086A44ECD97E5C417 /* App */,
 				EE92CB91D1331032627AB61E /* Core */,
 				7799A7B921608C78DDFD8450 /* Features */,
@@ -635,7 +631,6 @@
 				D013AA6D24D2FF0A434766B0 /* FleetHistorySync.swift */,
 				9390CF1422EB926BEED90896 /* HistoryPreviews.swift */,
 				BEAE2CFD3E85AB740F55B827 /* HistoryRepositories.swift */,
-				0B75383746676F66702103E8 /* ServerProfileSync.swift */,
 				62576D93BB5AE4F14E5567AA /* VehicleStatusCache.swift */,
 			);
 			path = Synchronization;
@@ -1189,7 +1184,6 @@
 				90457BC5657FB49D137849ED /* SegmentedCapsule.swift in Sources */,
 				178FC138102810C899145280 /* ServerConnectionModel.swift in Sources */,
 				A1E73169D0BA14C4A5EB3E0D /* ServerListView.swift in Sources */,
-				D1A841F4CE9AFC01963CD7EF /* ServerProfileSync.swift in Sources */,
 				7C8B0895D7D8ACCEA9FA0F3F /* SettingsPage.swift in Sources */,
 				EC3148AE69D85F8AE04A0A7F /* SettingsView.swift in Sources */,
 				577AD4B4E7FE41D069E494E5 /* ShareSheet.swift in Sources */,
@@ -1423,7 +1417,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = Kilowise/Kilowise.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SupportingFiles/Info.plist;
@@ -1539,7 +1532,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = Kilowise/Kilowise.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SupportingFiles/Info.plist;

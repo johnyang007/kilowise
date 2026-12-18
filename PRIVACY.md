@@ -10,15 +10,15 @@ App 从你的 iPhone 直接连接你配置的 Tessalytics Backend。Kilowise 不
 
 后端的 Bearer 令牌和 HTTP Basic 凭据存放在钥匙串，标记为 `kSecAttrSynchronizable` 与 `kSecAttrAccessibleWhenUnlocked`：只在设备解锁时可读，并通过 iCloud 钥匙串同步到同一 Apple 账户下的其他设备。iCloud 钥匙串是端到端加密的，Apple 无法读取。不想同步可以在 iOS 设置里关闭 iCloud 钥匙串，凭据就只留在本机。
 
-凭据不会写入 SwiftData、`UserDefaults`、`Info.plist`、源码、诊断信息，也不会写入 App 的 iCloud 键值存储。
+凭据不会写入 SwiftData、`UserDefaults`、`Info.plist`、源码或诊断信息。
 
 App 不连接 Tesla 账号，从不索要 Tesla 密码或令牌。
 
 ## 同步的数据
 
-你配置的服务器信息（名称、地址、认证方式、是否允许不安全的 HTTP）写入 App 的 iCloud 键值存储，同步到同一 Apple 账户下的其他设备；凭据不在其中。自签名安装的版本通常没有 iCloud 权限，此时这些信息只保存在本机。
+你配置的服务器信息（名称、地址、认证方式、是否允许不安全的 HTTP）只保存在本机，不经 iCloud 同步；换设备后需重新添加服务器。
 
-车辆历史不会同步：行程、充电、路线、电池观测和固件历史只留在下载它们的设备上，换设备后从你的服务器重新获取。
+车辆历史也不会同步：行程、充电、路线、电池观测和固件历史只留在下载它们的设备上，换设备后从你的服务器重新获取。
 
 ## 本地保存的数据
 

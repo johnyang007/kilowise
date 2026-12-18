@@ -27,16 +27,13 @@ final class VehicleSwitchingTests: XCTestCase {
         environment.selectedVehicle = first
     }
 
-    private func makeEnvironment(
-        account: MemoryUbiquitousStore? = nil, center: RecordingNotificationCenter = RecordingNotificationCenter()
-    ) -> AppEnvironment {
+    private func makeEnvironment(center: RecordingNotificationCenter = RecordingNotificationCenter()) -> AppEnvironment {
         AppEnvironment(
             container: container,
             keychain: EmptyCredentialStore(),
             transport: transport,
             notifications: TestSupport.notifications(center: center, sharing: defaults),
-            userDefaults: defaults,
-            ubiquitousStore: account
+            userDefaults: defaults
         )
     }
 
@@ -271,46 +268,20 @@ final class VehicleSwitchingTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<TrackRecord>()), 0)
     }
 
-    /// The account's list was never told, so the next launch brought it back.
     func testADeletedServerStaysDeleted() async throws {
         try prepare()
-        let account = MemoryUbiquitousStore()
         let context = container.mainContext
         context.insert(ServerProfileRecord(profile: profile, isSelected: true))
         try context.save()
         transport.goOffline()
-        let environment = makeEnvironment(account: account)
-        environment.publishSyncedProfiles()
+        let environment = makeEnvironment()
         try environment.renameProfile(profile, to: "Cabin")
-        XCTAssertEqual(ServerProfileSync.read(from: account).map(\.name), ["Cabin"])
 
         try await environment.deleteProfile(profile)
-        XCTAssertEqual(ServerProfileSync.read(from: account).count, 0)
-        let relaunched = makeEnvironment(account: account)
+        let relaunched = makeEnvironment()
         await relaunched.start()
         XCTAssertEqual(relaunched.phase, .onboarding)
         XCTAssertTrue(relaunched.profiles.isEmpty)
-    }
-
-    /// The real store, which every other test stands in for. Writing to it called
-    /// itself until the stack ran out. Without an Apple Account it keeps nothing,
-    /// so coming back at all is what is being tested.
-    func testWritingToTheAccountsOwnStoreReturns() {
-        let store: any UbiquitousStore = NSUbiquitousKeyValueStore()
-        store.set(Data("x".utf8), forKey: "tests.write")
-        store.set(nil, forKey: "tests.write")
-        XCTAssertNil(store.data(forKey: "tests.write"))
-    }
-
-    func testStartingOverTakesEveryServerOffTheAccount() async throws {
-        try prepare()
-        let account = MemoryUbiquitousStore()
-        container.mainContext.insert(ServerProfileRecord(profile: profile, isSelected: true))
-        try container.mainContext.save()
-        let environment = makeEnvironment(account: account)
-        environment.publishSyncedProfiles()
-        await environment.eraseEverything()
-        XCTAssertEqual(ServerProfileSync.read(from: account).count, 0)
     }
 
     func testADeletedServersRemindersGoWithIt() async throws {

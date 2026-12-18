@@ -59,16 +59,6 @@ final class RoutedTransport: HTTPTransport, @unchecked Sendable {
     }
 }
 
-/// The account's shared list, held in memory.
-final class MemoryUbiquitousStore: UbiquitousStore, @unchecked Sendable {
-    private let lock = NSLock()
-    private var values: [String: Data] = [:]
-
-    func data(forKey key: String) -> Data? { lock.withLock { values[key] } }
-    func set(_ data: Data?, forKey key: String) { lock.withLock { values[key] = data } }
-    @discardableResult func synchronize() -> Bool { true }
-}
-
 struct EmptyCredentialStore: CredentialStore {
     func save(_ credentials: StoredCredentials, profileID: UUID) throws {}
     func credentials(profileID: UUID) throws -> StoredCredentials? { nil }

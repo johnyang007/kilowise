@@ -86,13 +86,10 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 本项目不上架 App Store，用 GitHub Actions 打包后自行签名安装。
 
 1. 在仓库的 **Actions → Build iOS IPA → Run workflow** 手动运行，或执行 `gh workflow run main.yml --ref main`。
-2. 运行完成后下载产物 `Kilowise-unsigned-ipa`，解压得到 `Kilowise-unsigned.ipa`。
-3. 这是未签名的 IPA，用 Sideloadly、AltStore 等工具以你自己的 Apple ID 签名后安装。
+2. 运行完成后下载产物 `Kilowise-<版本号>-ipa`，解压得到 `Kilowise-<版本号>.ipa`。
+3. 这个 IPA 只带 ad-hoc 签名：在 Apple 芯片的 Mac 上可直接拖进 PlayCover 安装；装 iPhone 需用 Sideloadly、AltStore 等工具以你自己的 Apple ID 重新签名。
 
-自签名的说明：
-
-1. 免费 Apple ID 签的包 7 天后过期，需要重新签名；付费开发者账号可用一年。
-2. 自签名通常拿不到 iCloud 权限，服务器列表只保存在本机，不会跨设备同步；其余功能不受影响。
+免费 Apple ID 签的包 7 天后过期，需要重新签名；付费开发者账号可用一年。
 
 也可以用 Xcode 直接装：打开 `Kilowise.xcodeproj`，在 Signing 里选你自己的团队，必要时改包名（默认 `io.github.johnyang007.kilowise`），然后运行到真机。工程里没有设置签名团队。
 

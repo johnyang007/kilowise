@@ -11,7 +11,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build unsigned app
+      - name: Build app
         run: |
           xcodebuild -project Kilowise.xcodeproj \
             -scheme Kilowise \
@@ -22,14 +22,26 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
+      # Ad-hoc signature: PlayCover reads entitlements with codesign and
+      # refuses a binary that is "not signed at all". Sideloading tools re-sign
+      # with their own certificate anyway. The version comes from the built
+      # Info.plist, so the name cannot drift from project.yml.
       - name: Package IPA
+        id: package
         run: |
+          app=build/Build/Products/Release-iphoneos/Kilowise.app
+          version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Info.plist")
+          test -n "$version"
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/Kilowise.app Payload/
-          zip -r Kilowise-unsigned.ipa Payload
+          cp -r "$app" Payload/
+          codesign --force --sign - --timestamp=none Payload/Kilowise.app
+          codesign --verify --strict Payload/Kilowise.app
+          zip -qry "Kilowise-$version.ipa" Payload
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Kilowise-unsigned-ipa
-          path: Kilowise-unsigned.ipa
+          name: Kilowise-${{ steps.package.outputs.version }}-ipa
+          path: Kilowise-${{ steps.package.outputs.version }}.ipa
+          if-no-files-found: error

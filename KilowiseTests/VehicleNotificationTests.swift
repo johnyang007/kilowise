@@ -149,8 +149,7 @@ final class VehicleNotificationTests: XCTestCase {
             keychain: EmptyCredentialStore(),
             transport: transport,
             notifications: TestSupport.notifications(center: center, sharing: defaults),
-            userDefaults: defaults,
-            ubiquitousStore: nil
+            userDefaults: defaults
         )
         let profile = TestSupport.profile()
         environment.selectedProfile = profile
