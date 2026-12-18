@@ -287,6 +287,7 @@
 "Highest use" = "Highest use";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle.";
 "History sync" = "History sync";
+"Horizontal bar" = "Horizontal bar";
 "How far back" = "How far back";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "If recording began after the pack had aged, its capacity when new is underestimated.";
 "If these do not match, the code did not come from your dashboard. Deny it." = "If these do not match, the code did not come from your dashboard. Deny it.";
@@ -342,6 +343,7 @@
 "Maps" = "Maps";
 "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown." = "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown.";
 "Measured" = "Measured";
+"Menu & swipe" = "Menu & swipe";
 "Method" = "Method";
 "Metric" = "Metric";
 "Model" = "Model";
@@ -432,6 +434,7 @@
 "Opens the full screen map" = "Opens the full screen map";
 "Opens the map full screen" = "Opens the map full screen";
 "Opens the share sheet. Choose Tesla to send it to the car." = "Opens the share sheet. Choose Tesla to send it to the car.";
+"Opens the vehicle list. Swipe left or right to switch." = "Opens the vehicle list. Swipe left or right to switch.";
 "Outside %@" = "Outside %@";
 "Outside temperature" = "Outside temperature";
 "Over the session" = "Over the session";
@@ -554,6 +557,7 @@
 "Stream error" = "Stream error";
 "Streaming" = "Streaming";
 "Superseded" = "Superseded";
+"Swipe left or right on the header to switch vehicles." = "Swipe left or right on the header to switch vehicles.";
 "System" = "System";
 "Taken" = "Taken";
 "Tap a server to rename it, switch to it, or remove it." = "Tap a server to rename it, switch to it, or remove it.";
@@ -648,6 +652,7 @@
 "Vehicle %@" = "Vehicle %@";
 "Vehicle file" = "Vehicle file";
 "Vehicle location" = "Vehicle location";
+"Vehicle switcher" = "Vehicle switcher";
 "Vehicles" = "Vehicles";
 "Verify" = "Verify";
 "Version" = "Version";

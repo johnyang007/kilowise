@@ -287,6 +287,7 @@
 "Highest use" = "最悪の電費";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "走行・経路・充電セッション・バッテリー推定値・更新履歴は、オフラインで使うためにこの端末へ保存されることがあり、サーバーと車両ごとに分けて保管されます。";
 "History sync" = "履歴の同期";
+"Horizontal bar" = "横並びバー";
 "How far back" = "さかのぼる範囲";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "バッテリーが劣化した後に記録を始めた場合、新品時の容量は低めに推定されます。";
 "If these do not match, the code did not come from your dashboard. Deny it." = "一致しない場合、そのコードはあなたのダッシュボードからのものではありません。拒否してください。";
@@ -342,6 +343,7 @@
 "Maps" = "地図";
 "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown." = "地図・地名・経路画像は Apple マップから取得し、表示中の範囲が Apple マップに送信されます。";
 "Measured" = "実測";
+"Menu & swipe" = "メニューとスワイプ";
 "Method" = "方式";
 "Metric" = "メートル法";
 "Model" = "モデル";
@@ -432,6 +434,7 @@
 "Opens the full screen map" = "全画面地図を開きます";
 "Opens the map full screen" = "地図を全画面で開きます";
 "Opens the share sheet. Choose Tesla to send it to the car." = "共有シートを開きます。Tesla を選ぶと車に送信できます。";
+"Opens the vehicle list. Swipe left or right to switch." = "車両一覧を開きます。左右にスワイプして切り替えられます。";
 "Outside %@" = "車外 %@";
 "Outside temperature" = "外気温";
 "Over the session" = "充電中の推移";
@@ -554,6 +557,7 @@
 "Stream error" = "ストリームのエラー";
 "Streaming" = "受信中";
 "Superseded" = "以前のバージョン";
+"Swipe left or right on the header to switch vehicles." = "上部のタイトルを左右にスワイプしても車両を切り替えられます。";
 "System" = "システム";
 "Taken" = "取得時刻";
 "Tap a server to rename it, switch to it, or remove it." = "サーバーをタップすると、名前の変更・切り替え・削除ができます。";
@@ -648,6 +652,7 @@
 "Vehicle %@" = "車両 %@";
 "Vehicle file" = "車両情報";
 "Vehicle location" = "車両の位置";
+"Vehicle switcher" = "車両の切り替え";
 "Vehicles" = "車両";
 "Verify" = "確認";
 "Version" = "バージョン";

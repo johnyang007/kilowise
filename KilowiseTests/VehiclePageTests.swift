@@ -19,6 +19,60 @@ final class VehiclePageTests: XCTestCase {
         XCTAssertNil(item(state: nil, readAt: nil, isLive: false).caption(now: now, locale: english))
     }
 
+    func testSwitcherNeighborsWrapInBothDirections() {
+        let one = [VehicleSwitcherItem(id: 1, name: "Aurora", state: "Parked", readAt: now, isSelected: true, isLive: false)]
+        XCTAssertNil(VehicleSwitcherItem.neighbor(of: 1, in: one, step: 1))
+
+        let two = [
+            VehicleSwitcherItem(id: 1, name: "Aurora", state: "Parked", readAt: now, isSelected: true, isLive: false),
+            VehicleSwitcherItem(id: 2, name: "Comet", state: "Asleep", readAt: now, isSelected: false, isLive: false)
+        ]
+        XCTAssertEqual(VehicleSwitcherItem.neighbor(of: 1, in: two, step: 1)?.id, 2)
+        XCTAssertEqual(VehicleSwitcherItem.neighbor(of: 1, in: two, step: -1)?.id, 2)
+        XCTAssertEqual(VehicleSwitcherItem.neighbor(of: 2, in: two, step: 1)?.id, 1)
+
+        let three = two + [
+            VehicleSwitcherItem(id: 3, name: "Voyager", state: "Charging", readAt: now, isSelected: false, isLive: false)
+        ]
+        XCTAssertEqual(VehicleSwitcherItem.neighbor(of: 1, in: three, step: -1)?.id, 3)
+        XCTAssertEqual(VehicleSwitcherItem.neighbor(of: 3, in: three, step: 1)?.id, 1)
+    }
+
+    func testSwitcherSemanticTonesAndBatteryText() {
+        let driving = VehicleSwitcherItem(
+            id: 1, name: "Aurora", activity: .driving, state: "Driving",
+            batteryLevel: 71, batteryFraction: 0.71, readAt: now, isSelected: true, isLive: true
+        )
+        XCTAssertEqual(driving.batteryText, "71%")
+        XCTAssertEqual(driving.liveTone, .live)
+        XCTAssertEqual(driving.stateTone, .live)
+        XCTAssertTrue(driving.hasActiveDot)
+
+        let fastCharging = VehicleSwitcherItem(
+            id: 2, name: "Comet", activity: .charging, state: "Charging",
+            batteryLevel: 41, batteryFraction: 0.41, isFastCharging: true, readAt: now, isSelected: true, isLive: true
+        )
+        XCTAssertEqual(fastCharging.liveTone, .fast)
+        XCTAssertEqual(fastCharging.batteryTone, .fast)
+        XCTAssertTrue(fastCharging.hasActiveDot)
+
+        let lowParked = VehicleSwitcherItem(
+            id: 3, name: "Voyager", activity: .parked, state: "Parked",
+            batteryLevel: 9, batteryFraction: 0.09, readAt: now, isSelected: false, isLive: false
+        )
+        XCTAssertEqual(lowParked.batteryTone, .alert)
+        XCTAssertEqual(lowParked.stateTone, .neutral)
+        XCTAssertFalse(lowParked.hasActiveDot)
+    }
+
+    @MainActor
+    func testSwitcherSwipeRubberBandIsSymmetricAndBounded() {
+        XCTAssertEqual(VehicleSwitcherBar.rubberBand(0), 0)
+        XCTAssertEqual(VehicleSwitcherBar.rubberBand(-60), -VehicleSwitcherBar.rubberBand(60), accuracy: 0.0001)
+        XCTAssertLessThan(VehicleSwitcherBar.rubberBand(500, limit: 34), 34)
+        XCTAssertGreaterThan(VehicleSwitcherBar.rubberBand(60, limit: 34), 10)
+    }
+
     // MARK: - Charge chart
 
     private func session(_ readings: [(minutes: Double, level: Double, energy: Double)]) -> LiveChargeSession {

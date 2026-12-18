@@ -69,4 +69,29 @@ final class SettingsUITests: XCTestCase {
         expect("connection-url", in: app)
         expect("test-connection", in: app)
     }
+
+    func testVehicleSwitcherStyleCanBeChangedInSettings() {
+        let app = launchDemo("-ui-demo-two-cars")
+        expect("vehicle-switcher-button", in: app)
+
+        openSettings(in: app)
+        scroll(to: "vehicle-switcher-picker", in: app).tap()
+        let horizontal = labelled("Horizontal bar", in: app)
+        XCTAssertTrue(horizontal.waitForExistence(timeout: 5))
+        horizontal.tap()
+        expect("dismiss-button", in: app).tap()
+
+        expect("vehicle-tab-1", in: app)
+        expect("vehicle-tab-2", in: app)
+
+        // Restore the default style so later UI tests start from a clean slate.
+        openSettings(in: app)
+        scroll(to: "vehicle-switcher-picker", in: app).tap()
+        let menuAndSwipe = labelled("Menu & swipe", in: app)
+        XCTAssertTrue(menuAndSwipe.waitForExistence(timeout: 5))
+        menuAndSwipe.tap()
+        expect("dismiss-button", in: app).tap()
+
+        expect("vehicle-switcher-button", in: app)
+    }
 }

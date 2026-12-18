@@ -156,3 +156,10 @@ final class AppAppearanceTests: XCTestCase {
         XCTAssertEqual(AppAppearance.system.interfaceStyle, .unspecified)
     }
 }
+
+final class VehicleSwitcherStyleTests: XCTestCase {
+    /// Stored by raw value, so renaming a case would silently reset the choice.
+    func testTheStoredValuesAreFixed() {
+        XCTAssertEqual(VehicleSwitcherStyle.allCases.map(\.rawValue), ["sheet", "tabs"])
+    }
+}

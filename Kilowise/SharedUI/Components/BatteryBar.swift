@@ -10,11 +10,25 @@ struct BatteryBar: View {
     var tone: Tone = .neutral
     /// Runs a band of light along the filled part while energy is going in.
     var isFlowing = false
-    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 14
+    @ScaledMetric private var height: CGFloat
 
     @State private var isVisible = false
 
-    static func tone(level: Double?, isCharging: Bool, isFast: Bool = false) -> Tone {
+    init(
+        level: Double?,
+        limit: Double? = nil,
+        tone: Tone = .neutral,
+        isFlowing: Bool = false,
+        height: CGFloat = 14
+    ) {
+        self.level = level
+        self.limit = limit
+        self.tone = tone
+        self.isFlowing = isFlowing
+        _height = ScaledMetric(wrappedValue: height, relativeTo: .body)
+    }
+
+    nonisolated static func tone(level: Double?, isCharging: Bool, isFast: Bool = false) -> Tone {
         if isCharging { return isFast ? .fast : .charge }
         guard let level else { return .neutral }
         if level <= 0.1 { return .alert }

@@ -70,7 +70,7 @@ Three tabs: Vehicle, Activity and Insights. Settings opens as a sheet from the g
 
 ### Motion and haptics 动效与触觉
 - **数值滚动**：实时电量、功率、车速、续航均应用 `.contentTransition(.numericText())` + `.animation(.snappy(duration: 0.35))`。
-- **车辆切换**：顶部独立多车切换栏切换车辆时，触发 `UIImpactFeedbackGenerator(style: .light)` + `matchedGeometryEffect` 胶囊滑动 + 卡片内容平滑交叉淡入。
+- **车辆切换**：顶部车辆栏展示当前车名与电量百分比；默认样式支持左右横滑直接切换（带方向滑动与 `UIImpactFeedbackGenerator(style: .light)` 触觉反馈）及点击弹出完整车库概览面板；亦可在设置中切换为横排大标题切换栏（带 `matchedGeometryEffect` 底部短指示条滑动）。
 - **状态变形**：驻车 / 充电 / 行驶卡片切换使用 `.spring(response: 0.42, dampingFraction: 0.86)`。
 - **充电流光与呼吸点**：充电进度条叠加柔和线性光泽动画；在线/实时流状态指示点采用平滑脉冲呼吸。
 - **图表交互**：支持单指按压滑动查看时间节点数据胶囊，每次跨点位触发 `UISelectionFeedbackGenerator`。

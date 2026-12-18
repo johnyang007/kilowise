@@ -287,6 +287,7 @@
 "Highest use" = "Conso. la plus haute";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "Les trajets, itinéraires, sessions de charge, estimations de batterie et mises à jour peuvent être conservés sur cet appareil pour un usage hors ligne, séparés par serveur et par véhicule.";
 "History sync" = "Synchronisation";
+"Horizontal bar" = "Barre horizontale";
 "How far back" = "Profondeur";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "Si l'enregistrement a commencé alors que la batterie avait déjà vieilli, sa capacité à neuf est sous-estimée.";
 "If these do not match, the code did not come from your dashboard. Deny it." = "S'ils ne correspondent pas, le code ne vient pas de votre tableau de bord. Refusez-le.";
@@ -342,6 +343,7 @@
 "Maps" = "Plans";
 "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown." = "Les cartes, les noms de lieux et les images d'itinéraires proviennent d'Apple Plans, qui reçoit la zone affichée.";
 "Measured" = "Mesuré";
+"Menu & swipe" = "Menu et balayage";
 "Method" = "Méthode";
 "Metric" = "Métrique";
 "Model" = "Modèle";
@@ -432,6 +434,7 @@
 "Opens the full screen map" = "Ouvre la carte en plein écran";
 "Opens the map full screen" = "Ouvre la carte en plein écran";
 "Opens the share sheet. Choose Tesla to send it to the car." = "Ouvre le menu de partage. Choisissez Tesla pour l'envoyer à la voiture.";
+"Opens the vehicle list. Swipe left or right to switch." = "Ouvre la liste des véhicules. Balayez vers la gauche ou la droite pour changer.";
 "Outside %@" = "Ext. %@";
 "Outside temperature" = "Température extérieure";
 "Over the session" = "Au fil de la session";
@@ -554,6 +557,7 @@
 "Stream error" = "Erreur de flux";
 "Streaming" = "Diffusion";
 "Superseded" = "Remplacées";
+"Swipe left or right on the header to switch vehicles." = "Balayez l'en-tête vers la gauche ou la droite pour changer de véhicule.";
 "System" = "Système";
 "Taken" = "Relevé";
 "Tap a server to rename it, switch to it, or remove it." = "Touchez un serveur pour le renommer, y basculer ou le retirer.";
@@ -648,6 +652,7 @@
 "Vehicle %@" = "Véhicule %@";
 "Vehicle file" = "Fiche du véhicule";
 "Vehicle location" = "Position du véhicule";
+"Vehicle switcher" = "Sélecteur de véhicule";
 "Vehicles" = "Véhicules";
 "Verify" = "Vérifier";
 "Version" = "Version";

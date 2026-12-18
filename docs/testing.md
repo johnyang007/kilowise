@@ -68,6 +68,7 @@ UI tests start the app in network-free modes. None contains a backend URL, crede
 | `-ui-onboarding`, `-ui-preparing` | The first-run screens |
 | `-appLanguage <code>` | Start in that language |
 | `-app-appearance dark` | Start in that appearance |
+| `-vehicle-switcher-style tabs` | Start with the horizontal bar switcher (`sheet` is the default) |
 
 `-ui-demo-driving-live` is the only way to see a screen bound to a stream without a moving car. `-ui-demo-gappy-readings` reproduces a fault where a reading with no position removed the map from the card, so it flashed for the whole drive; `LiveDrivingUITests` holds the map on screen through it.
 

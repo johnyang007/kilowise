@@ -287,6 +287,7 @@
 "Highest use" = "最高能耗";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "历史行程、路线、充电记录、电池估算与更新记录可能保存在本设备上以供离线使用，并按服务器和车辆分开存放。";
 "History sync" = "历史同步";
+"Horizontal bar" = "横排切换";
 "How far back" = "回溯时长";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "如果开始记录时电池已经衰减，推算的出厂容量会偏低。";
 "If these do not match, the code did not come from your dashboard. Deny it." = "若两者不一致，说明该请求并非来自你的面板，请拒绝。";
@@ -342,6 +343,7 @@
 "Maps" = "地图";
 "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown." = "地图、地名和路线图片来自 Apple 地图，所显示的区域会发送给 Apple 地图。";
 "Measured" = "实测";
+"Menu & swipe" = "下拉与横滑";
 "Method" = "方式";
 "Metric" = "公制";
 "Model" = "车型";
@@ -432,6 +434,7 @@
 "Opens the full screen map" = "打开全屏地图";
 "Opens the map full screen" = "全屏打开地图";
 "Opens the share sheet. Choose Tesla to send it to the car." = "打开分享面板，选择 Tesla 即可发送到车辆。";
+"Opens the vehicle list. Swipe left or right to switch." = "打开车辆列表，也可左右滑动切换车辆。";
 "Outside %@" = "车外 %@";
 "Outside temperature" = "外部温度";
 "Over the session" = "充电过程";
@@ -554,6 +557,7 @@
 "Stream error" = "推流错误";
 "Streaming" = "推流中";
 "Superseded" = "历史版本";
+"Swipe left or right on the header to switch vehicles." = "在顶部标题栏左右滑动即可快速切换车辆。";
 "System" = "系统";
 "Taken" = "读取时间";
 "Tap a server to rename it, switch to it, or remove it." = "点按服务器可重命名、切换或移除。";
@@ -648,6 +652,7 @@
 "Vehicle %@" = "车辆 %@";
 "Vehicle file" = "车辆档案";
 "Vehicle location" = "车辆位置";
+"Vehicle switcher" = "多车切换样式";
 "Vehicles" = "车辆";
 "Verify" = "验证";
 "Version" = "版本";
