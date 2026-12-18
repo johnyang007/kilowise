@@ -23,7 +23,7 @@ final class WebPairingTests: XCTestCase {
     func testAValidPayloadParses() throws {
         let scanned = try XCTUnwrap(
             WebPairingCode(
-                scanned: "tessalytics://pair?v=1&id=200230a519038f0cc1cbbdb54321fe8e&code=YJBS-MRCB&origin=https%3A%2F%2Fcar.example.com%3A3022"
+                scanned: "kilowise://pair?v=1&id=200230a519038f0cc1cbbdb54321fe8e&code=YJBS-MRCB&origin=https%3A%2F%2Fcar.example.com%3A3022"
             )
         )
         XCTAssertEqual(scanned.pairingID, "200230a519038f0cc1cbbdb54321fe8e")
@@ -33,7 +33,7 @@ final class WebPairingTests: XCTestCase {
 
     func testAPayloadWithoutAnOriginStillParses() throws {
         // The origin is shown to the person approving, not required to approve.
-        let scanned = try XCTUnwrap(WebPairingCode(scanned: "tessalytics://pair?v=1&id=abcdef1234567890&code=ABCD-EFGH"))
+        let scanned = try XCTUnwrap(WebPairingCode(scanned: "kilowise://pair?v=1&id=abcdef1234567890&code=ABCD-EFGH"))
         XCTAssertNil(scanned.origin)
         XCTAssertEqual(scanned.code, "ABCD-EFGH")
     }
@@ -41,17 +41,24 @@ final class WebPairingTests: XCTestCase {
     func testACodeIsNormalisedRatherThanRejected() throws {
         // Case and the hyphen carry no information, and the server normalises the
         // same way. A code that round-trips through a hand-typed field must match.
-        let scanned = try XCTUnwrap(WebPairingCode(scanned: "tessalytics://pair?id=abcdef1234567890&code=yjbsmrcb"))
+        let scanned = try XCTUnwrap(WebPairingCode(scanned: "kilowise://pair?id=abcdef1234567890&code=yjbsmrcb"))
         XCTAssertEqual(scanned.code, "YJBS-MRCB")
     }
 
     func testTheThreeSlashFormParses() throws {
-        let scanned = try XCTUnwrap(WebPairingCode(scanned: "tessalytics:///pair?id=abcdef1234567890&code=ABCD-EFGH"))
+        let scanned = try XCTUnwrap(WebPairingCode(scanned: "kilowise:///pair?id=abcdef1234567890&code=ABCD-EFGH"))
         XCTAssertEqual(scanned.pairingID, "abcdef1234567890")
     }
 
+    /// The upstream backend, which this app also works with, still uses its own name.
+    func testTheUpstreamBackendsSchemeIsAccepted() throws {
+        let scanned = try XCTUnwrap(WebPairingCode(scanned: "tessalytics://pair?id=abcdef1234567890&code=ABCD-EFGH"))
+        XCTAssertEqual(scanned.pairingID, "abcdef1234567890")
+        XCTAssertNil(WebPairingCode(scanned: "example://pair?id=abcdef1234567890&code=ABCD-EFGH"))
+    }
+
     func testSurroundingWhitespaceIsTolerated() {
-        XCTAssertNotNil(WebPairingCode(scanned: "  tessalytics://pair?id=abcdef1234567890&code=ABCD-EFGH\n"))
+        XCTAssertNotNil(WebPairingCode(scanned: "  kilowise://pair?id=abcdef1234567890&code=ABCD-EFGH\n"))
     }
 
     func testEverythingThatIsNotAPairingCodeIsRefused() {
@@ -59,15 +66,15 @@ final class WebPairingTests: XCTestCase {
         // frame: a parcel's barcode, a URL on a poster, a Wi-Fi QR code.
         let rejected = [
             "https://example.com/pair?id=abcdef1234567890&code=ABCD-EFGH",   // right shape, wrong scheme
-            "tessalytics://other?id=abcdef1234567890&code=ABCD-EFGH",        // wrong action
-            "tessalytics://pair?id=not-hexadecimal&code=ABCD-EFGH",          // identifier is not one
-            "tessalytics://pair?id=abcdef1234567890",                        // no code
-            "tessalytics://pair?code=ABCD-EFGH",                            // no identifier
-            "tessalytics://pair?id=abcdef1234567890&code=ABC-EFGH",          // code too short
-            "tessalytics://pair?id=abc&code=ABCD-EFGH",                      // identifier too short
+            "kilowise://other?id=abcdef1234567890&code=ABCD-EFGH",        // wrong action
+            "kilowise://pair?id=not-hexadecimal&code=ABCD-EFGH",          // identifier is not one
+            "kilowise://pair?id=abcdef1234567890",                        // no code
+            "kilowise://pair?code=ABCD-EFGH",                            // no identifier
+            "kilowise://pair?id=abcdef1234567890&code=ABC-EFGH",          // code too short
+            "kilowise://pair?id=abc&code=ABCD-EFGH",                      // identifier too short
             "WIFI:S=Tesla;T=WPA;P=hunter2;;",
             "",
-            "tessalytics://pair"
+            "kilowise://pair"
         ]
         for payload in rejected {
             XCTAssertNil(WebPairingCode(scanned: payload), "should have refused: \(payload)")

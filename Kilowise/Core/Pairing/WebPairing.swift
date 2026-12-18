@@ -30,15 +30,17 @@ struct WebPairingCode: Equatable, Sendable {
 
     /// Parses a scanned string, or returns nil.
     ///
-    /// Accepts exactly what this project's servers emit:
-    /// `tessalytics://pair?v=1&id=<hex>&code=XXXX-XXXX&origin=<url>`.
+    /// Accepts what Kilowise Server emits:
+    /// `kilowise://pair?v=1&id=<hex>&code=XXXX-XXXX&origin=<url>`, and the same
+    /// under `tessalytics://`, which the upstream backend this app also works
+    /// with still emits.
     /// A custom scheme rather than an https URL, because a payload that a browser
     /// would happily open is a payload somebody will eventually open in a browser.
     init?(scanned raw: String) {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let components = URLComponents(string: trimmed),
-              components.scheme?.lowercased() == "tessalytics",
-              // `tessalytics://pair?…` puts "pair" in the host; a three-slash form
+              let scheme = components.scheme?.lowercased(), Self.schemes.contains(scheme),
+              // `kilowise://pair?…` puts "pair" in the host; a three-slash form
               // would put it in the path. Accept either rather than fail on a
               // difference that carries no meaning.
               (components.host?.lowercased() == "pair" || components.path.lowercased().hasSuffix("pair"))
@@ -60,6 +62,9 @@ struct WebPairingCode: Equatable, Sendable {
         self.code = code
         self.origin = items["origin"]
     }
+
+    /// Kilowise Server's, then the upstream backend's.
+    static let schemes: Set<String> = ["kilowise", "tessalytics"]
 
     init(pairingID: String, code: String, origin: String?) {
         self.pairingID = pairingID
