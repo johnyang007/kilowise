@@ -15,6 +15,7 @@ struct DriveDetailView: View {
     @State private var charts: [TelemetrySeries] = []
     @State private var errorMessage: String?
     @State private var shared: SummaryCardContent?
+    @State private var isShowingRoute = false
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
 
@@ -39,6 +40,7 @@ struct DriveDetailView: View {
             }
         }
         .sheet(item: $shared) { SummaryCardShareSheet(content: $0) }
+        .fullScreenCover(isPresented: $isShowingRoute) { RouteScreen(route: route) }
         // The charts are worked out in the units on screen, which can change
         // under an open page.
         .task(id: LoadKey(driveID: driveID, units: units)) { await load() }
@@ -68,7 +70,7 @@ struct DriveDetailView: View {
                 if isEmbedded { shareButton.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle) }
             }
             if route.count > 1 {
-                RouteMap(route: route)
+                RouteMap(route: route) { isShowingRoute = true }
             }
         }
         TileGrid {
@@ -206,15 +208,78 @@ extension DriveDetailDTO {
     }
 }
 
-/// The route, on a map that can be moved about.
+/// The route in the page: a picture of the map that opens the full one.
+///
+/// Not movable here. A map that pans inside a scrolling page catches the scroll,
+/// and at this size there is little to look at closely anyway.
 private struct RouteMap: View {
     let route: [CoordinateDTO]
-    @Environment(\.locale) private var locale
+    let open: () -> Void
     @State private var camera = MapCameraPosition.automatic
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
+        Button(action: open) {
+            RouteMapContent(route: route, camera: $camera, interactionModes: [])
+                .onAppear { camera = RouteMapContent.overview(of: route) }
+                .frame(height: 240)
+                .overlay(alignment: .topTrailing) {
+                    FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(10)
+                }
+                .clipShape(shape)
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Drive route from start to end")
+        .accessibilityHint("Opens the map full screen")
+        .accessibilityIdentifier("drive-route-map")
+    }
+}
+
+/// The route on the whole screen, to be moved about and zoomed into.
+private struct RouteScreen: View {
+    let route: [CoordinateDTO]
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var camera = MapCameraPosition.automatic
+
+    var body: some View {
+        RouteMapContent(route: route, camera: $camera, interactionModes: .all)
+            .ignoresSafeArea()
+            .onAppear { camera = RouteMapContent.overview(of: route) }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack(spacing: 10) {
+                    FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
+                        .accessibilityIdentifier("drive-route-close")
+                    Spacer(minLength: 0)
+                    FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
+                        Haptics.impact()
+                        withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = RouteMapContent.overview(of: route) }
+                    }
+                    .accessibilityIdentifier("drive-route-reset")
+                }
+                .padding(.horizontal, DS.pagePadding)
+                .padding(.vertical, 8)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("drive-route-screen")
+    }
+}
+
+/// The line, its two ends, and the muted base map, shared by both sizes.
+private struct RouteMapContent: View {
+    let route: [CoordinateDTO]
+    @Binding var camera: MapCameraPosition
+    let interactionModes: MapInteractionModes
+    @Environment(\.locale) private var locale
+
+    static func overview(of route: [CoordinateDTO]) -> MapCameraPosition {
+        .region(RoutePicture.region(for: route.map(\.mapCoordinate), minimumSpan: 0.004))
+    }
+
+    var body: some View {
         let points = route.map(\.mapCoordinate)
-        Map(position: $camera) {
+        Map(position: $camera, interactionModes: interactionModes) {
             MapPolyline(coordinates: points)
                 .stroke(Tone.live.fill.opacity(0.28), style: .init(lineWidth: 10, lineCap: .round, lineJoin: .round))
             MapPolyline(coordinates: points)
@@ -227,11 +292,6 @@ private struct RouteMap: View {
             }
         }
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
-        .onAppear { camera = .region(RoutePicture.region(for: points, minimumSpan: 0.004)) }
-        .frame(height: 240)
-        .clipShape(.rect(cornerRadius: DS.insetRadius, style: .continuous))
-        .accessibilityLabel("Drive route from start to end")
-        .accessibilityIdentifier("drive-route-map")
     }
 }
 

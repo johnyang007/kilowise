@@ -56,6 +56,17 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(power.isSelected)
     }
 
+    func testADrivesRouteOpensFullScreenAndCloses() {
+        let app = launchActivity()
+        openFirstDrive(app)
+        expect("drive-route-map", in: app).tap()
+        expect("drive-route-screen", in: app)
+        expect("drive-route-reset", in: app).tap()
+        expect("drive-route-close", in: app).tap()
+        XCTAssertTrue(waitUntil { !self.element("drive-route-screen", in: app).exists }, "Closing returns to the drive")
+        expect("drive-detail-screen", in: app)
+    }
+
     /// The system's own way back, by button and by the edge of the screen.
     func testBothWaysBackFromADrive() {
         let app = launchActivity()
