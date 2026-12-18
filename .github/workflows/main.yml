@@ -11,6 +11,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Every build gets its own version: major.minor from project.yml, the
+      # patch from this workflow's run number, and a build number from the
+      # time in Shanghai so that it only ever goes up.
+      - name: Number this build
+        id: version
+        run: |
+          base=$(sed -nE 's/^ *MARKETING_VERSION: *([0-9]+\.[0-9]+).*/\1/p' project.yml)
+          test -n "$base"
+          echo "marketing=$base.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "build=$(TZ=Asia/Shanghai date +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
+
       - name: Build app
         run: |
           xcodebuild -project Kilowise.xcodeproj \
@@ -18,20 +29,22 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
+            MARKETING_VERSION=${{ steps.version.outputs.marketing }} \
+            CURRENT_PROJECT_VERSION=${{ steps.version.outputs.build }} \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
       # Ad-hoc signature: PlayCover reads entitlements with codesign and
       # refuses a binary that is "not signed at all". Sideloading tools re-sign
-      # with their own certificate anyway. The version comes from the built
-      # Info.plist, so the name cannot drift from project.yml.
+      # with their own certificate anyway. The version is read back from the
+      # built Info.plist, so the name is what the app reports.
       - name: Package IPA
         id: package
         run: |
           app=build/Build/Products/Release-iphoneos/Kilowise.app
           version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Info.plist")
-          test -n "$version"
+          test "$version" = "${{ steps.version.outputs.marketing }}"
           mkdir -p Payload
           cp -r "$app" Payload/
           codesign --force --sign - --timestamp=none Payload/Kilowise.app
