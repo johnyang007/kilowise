@@ -650,6 +650,8 @@ final class AppEnvironment {
     /// Everything synchronized from one server.
     private func purgeRecords(serverID: UUID) {
         footprints.removeAll()
+        HistoryPreviews.shared.remove(serverID: serverID)
+        RouteSnapshotCache.shared.remove(serverID: serverID)
         let context = container.mainContext
         let identifier = serverID.uuidString
         delete(FetchDescriptor<DriveRecord>(predicate: #Predicate { $0.serverID == identifier }), in: context)
@@ -669,6 +671,8 @@ final class AppEnvironment {
 
     private func purgeAllRecords() {
         footprints.removeAll()
+        HistoryPreviews.shared.removeAll()
+        RouteSnapshotCache.shared.removeAll()
         let context = container.mainContext
         delete(FetchDescriptor<DriveRecord>(), in: context)
         delete(FetchDescriptor<ChargeRecord>(), in: context)

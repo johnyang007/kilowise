@@ -237,7 +237,7 @@ private struct LatestActivityCard: View {
     @ViewBuilder private var picture: some View {
         switch activity {
         case .drive(let entry):
-            RouteThumbnailView(cacheKey: entry.cacheKey, driveID: entry.id).frame(width: 74)
+            RouteThumbnailView(cacheKey: entry.cacheKey, driveID: entry.id, width: 74, isCompleted: entry.end != nil)
         case .charge(let entry):
             Image(systemName: entry.kind.symbol)
                 .font(.title2)

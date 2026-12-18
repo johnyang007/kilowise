@@ -36,7 +36,7 @@ private struct DriveRow: View {
 
     var body: some View {
         ActivityRow(isSelected: isSelected) {
-            RouteThumbnailView(cacheKey: entry.cacheKey, driveID: entry.id).frame(width: 74)
+            RouteThumbnailView(cacheKey: entry.cacheKey, driveID: entry.id, width: 74, isCompleted: entry.end != nil)
         } content: {
             Text(entry.route(locale: locale)).textRole(.title).foregroundStyle(DS.textPrimary).lineLimit(2)
             Text(line([

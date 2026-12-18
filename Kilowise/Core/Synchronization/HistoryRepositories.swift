@@ -140,13 +140,85 @@ final class DriveRepository: DriveRepositoryProtocol {
         try context.save()
     }
 
+    /// Keeps a batch of ended drives, encoding payloads and simplifying routes
+    /// off the main actor before writing to SwiftData in a single save.
+    @discardableResult
+    func keepBatch(_ results: [DriveDetailResult], serverID: UUID, carID: Int) async -> Int {
+        let ended = results.filter { $0.drive.endDate?.value != nil }
+        guard !ended.isEmpty else { return 0 }
+
+        var toEncode: [DriveDetailResult] = []
+        var seenIDs = Set<Int>()
+        for result in ended {
+            let driveID = result.drive.driveId
+            guard seenIDs.insert(driveID).inserted else { continue }
+            if let kept = cachedDetail(serverID: serverID, carID: carID, driveID: driveID),
+               !kept.isSampled || result.isSampled {
+                continue
+            }
+            toEncode.append(result)
+        }
+        guard !toEncode.isEmpty else { return 0 }
+        let itemsToEncode = toEncode
+
+        let encoded: [(DriveDetailResult, Data, [CoordinateDTO])] = await Task.detached(priority: .utility) {
+            let encoder = JSONEncoder()
+            return itemsToEncode.compactMap { result in
+                guard !Task.isCancelled,
+                      let payload = try? encoder.encode(result.drive) else { return nil }
+                let simplified = RouteSimplifier.simplify(
+                    result.drive.driveDetails.map(\.coordinate),
+                    tolerance: HistoryPreviews.routeTolerance
+                )
+                return (result, payload, simplified)
+            }
+        }.value
+
+        guard !Task.isCancelled, !encoded.isEmpty else { return 0 }
+
+        var written = 0
+        for (result, payload, simplified) in encoded {
+            let driveID = result.drive.driveId
+            let key = DriveRecord.key(serverID: serverID, carID: carID, id: driveID)
+            if let kept = cachedDetail(serverID: serverID, carID: carID, driveID: driveID) {
+                guard kept.isSampled, !result.isSampled else { continue }
+                kept.payload = payload
+                kept.isSampled = false
+                kept.cachedAt = .now
+                written += 1
+            } else {
+                context.insert(DetailCacheRecord(
+                    key: key, serverID: serverID, carID: carID, kind: "drive", backendID: driveID,
+                    payload: payload, completed: true, isSampled: result.isSampled
+                ))
+                written += 1
+            }
+            if !simplified.isEmpty {
+                HistoryPreviews.shared.store(route: simplified, for: key)
+            }
+        }
+        guard written > 0 else { return 0 }
+        do {
+            try context.save()
+            return written
+        } catch {
+            return 0
+        }
+    }
+
     /// Fetches the newest ended drives that are not kept here yet, sampled and in
     /// as few requests as the server allows, so the ones most likely to be opened
     /// next open without waiting.
     ///
     /// Stops at the first failure: a server that cannot answer one request will
     /// not answer the next either. Returns how many were kept.
-    func prefetchRecent(client: any VehicleDataAPI, serverID: UUID, carID: Int, limit: Int) async -> Int {
+    func prefetchRecent(
+        client: any VehicleDataAPI,
+        serverID: UUID,
+        carID: Int,
+        limit: Int,
+        batcher: DriveDetailBatcher = .shared
+    ) async -> Int {
         let server = serverID.uuidString
         var descriptor = FetchDescriptor<DriveRecord>(
             predicate: #Predicate { $0.serverID == server && $0.carID == carID && $0.endDate != nil },
@@ -157,15 +229,305 @@ final class DriveRepository: DriveRepositoryProtocol {
         let missing = Array(candidates
             .filter { cachedDetail(serverID: serverID, carID: carID, driveID: $0) == nil }
             .prefix(limit))
-        guard !missing.isEmpty, !Task.isCancelled,
-              let results = try? await client.drives(carID: carID, ids: missing, detail: .sampled)
-        else { return 0 }
-        var kept = 0
-        for result in results {
-            guard !Task.isCancelled, (try? await keep(result, serverID: serverID, carID: carID)) != nil else { break }
-            if result.drive.endDate?.value != nil { kept += 1 }
+        guard !missing.isEmpty, !Task.isCancelled else { return 0 }
+        let repository = self
+        @MainActor final class KeptCounter { var value = 0 }
+        let kept = KeptCounter()
+        _ = await batcher.prefetch(
+            serverID: serverID,
+            carID: carID,
+            driveIDs: missing,
+            client: client,
+            persist: { @MainActor fetched in
+                kept.value = await repository.keepBatch(fetched, serverID: serverID, carID: carID)
+            }
+        )
+        return kept.value
+    }
+}
+
+/// Coalesces concurrent drive-detail requests for scrolling list thumbnails
+/// into batched `detail=sampled` fetches, deduplicates against both sibling
+/// rows and background prefetches, and cancels unneeded work when rows leave
+/// the viewport.
+actor DriveDetailBatcher {
+    static let shared = DriveDetailBatcher()
+
+    typealias PersistHandler = @Sendable ([DriveDetailResult]) async -> Void
+
+    private struct Scope: Hashable, Sendable {
+        let serverID: UUID
+        let carID: Int
+    }
+
+    private struct DriveKey: Hashable, Sendable {
+        let scope: Scope
+        let driveID: Int
+    }
+
+    private struct PendingBucket {
+        var order: [Int] = []
+        var waiters: [Int: [UUID: CheckedContinuation<DriveDetailResult?, Never>]] = [:]
+        var client: (any VehicleDataAPI)?
+        var persist: PersistHandler?
+        var timer: Task<Void, Never>?
+    }
+
+    private struct InFlightBatch {
+        let id = UUID()
+        let scope: Scope
+        let driveIDs: [Int]
+        let isPrefetch: Bool
+        var task: Task<Void, Never>?
+    }
+
+    private let coalesceWindow: Duration
+    private let maxBatchSize: Int
+    private var pending: [Scope: PendingBucket] = [:]
+    private var inFlightWaiters: [DriveKey: [UUID: CheckedContinuation<DriveDetailResult?, Never>]] = [:]
+    private var inFlightBatchByDrive: [DriveKey: UUID] = [:]
+    private var batches: [UUID: InFlightBatch] = [:]
+
+    init(coalesceWindow: Duration = .milliseconds(40), maxBatchSize: Int = 20) {
+        self.coalesceWindow = coalesceWindow
+        self.maxBatchSize = max(1, maxBatchSize)
+    }
+
+    /// Requests one sampled drive detail, coalescing with neighbouring rows
+    /// requested within `coalesceWindow` or attaching to an already in-flight fetch.
+    func fetch(
+        serverID: UUID,
+        carID: Int,
+        driveID: Int,
+        client: any VehicleDataAPI,
+        persist: @escaping PersistHandler
+    ) async -> DriveDetailResult? {
+        guard !Task.isCancelled else { return nil }
+        let scope = Scope(serverID: serverID, carID: carID)
+        let key = DriveKey(scope: scope, driveID: driveID)
+        let waiterID = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                enqueue(
+                    key: key,
+                    waiterID: waiterID,
+                    continuation: continuation,
+                    client: client,
+                    persist: persist
+                )
+            }
+        } onCancel: {
+            Task { await self.cancelWaiter(key: key, waiterID: waiterID) }
         }
-        return kept
+    }
+
+    /// Runs a background prefetch batch immediately while registering its drive
+    /// IDs as in-flight so visible list rows share the same response instead of
+    /// issuing duplicate requests.
+    func prefetch(
+        serverID: UUID,
+        carID: Int,
+        driveIDs: [Int],
+        client: any VehicleDataAPI,
+        persist: @escaping PersistHandler
+    ) async -> [DriveDetailResult] {
+        guard !driveIDs.isEmpty, !Task.isCancelled else { return [] }
+        let scope = Scope(serverID: serverID, carID: carID)
+        var seen = Set<Int>()
+        let toFetch = driveIDs.filter { id in
+            guard seen.insert(id).inserted else { return false }
+            return inFlightBatchByDrive[DriveKey(scope: scope, driveID: id)] == nil
+        }
+        guard !toFetch.isEmpty else { return [] }
+
+        var absorbedWaiters: [Int: [UUID: CheckedContinuation<DriveDetailResult?, Never>]] = [:]
+        if var bucket = pending[scope] {
+            let fetchSet = Set(toFetch)
+            for id in toFetch {
+                if let waiting = bucket.waiters.removeValue(forKey: id) {
+                    absorbedWaiters[id] = waiting
+                }
+            }
+            bucket.order.removeAll { fetchSet.contains($0) }
+            if bucket.order.isEmpty {
+                bucket.timer?.cancel()
+                pending.removeValue(forKey: scope)
+            } else {
+                pending[scope] = bucket
+            }
+        }
+
+        let batch = InFlightBatch(scope: scope, driveIDs: toFetch, isPrefetch: true)
+        let batchID = batch.id
+        for id in toFetch {
+            let key = DriveKey(scope: scope, driveID: id)
+            inFlightBatchByDrive[key] = batchID
+            inFlightWaiters[key] = absorbedWaiters[id] ?? [:]
+        }
+        batches[batchID] = batch
+
+        let work = Task.detached(priority: .utility) { () -> [DriveDetailResult] in
+            let fetched = (try? await client.drives(carID: carID, ids: toFetch, detail: .sampled)) ?? []
+            if !fetched.isEmpty, !Task.isCancelled {
+                await persist(fetched)
+            }
+            return fetched
+        }
+
+        let fetched = await withTaskCancellationHandler {
+            await work.value
+        } onCancel: {
+            work.cancel()
+        }
+        completeBatch(batchID: batchID, results: fetched)
+        return fetched
+    }
+
+    private func enqueue(
+        key: DriveKey,
+        waiterID: UUID,
+        continuation: CheckedContinuation<DriveDetailResult?, Never>,
+        client: any VehicleDataAPI,
+        persist: @escaping PersistHandler
+    ) {
+        guard !Task.isCancelled else {
+            continuation.resume(returning: nil)
+            return
+        }
+
+        if inFlightBatchByDrive[key] != nil {
+            inFlightWaiters[key, default: [:]][waiterID] = continuation
+            return
+        }
+
+        var bucket = pending[key.scope] ?? PendingBucket()
+        if bucket.waiters[key.driveID] == nil {
+            bucket.order.append(key.driveID)
+        }
+        bucket.waiters[key.driveID, default: [:]][waiterID] = continuation
+        bucket.client = client
+        bucket.persist = persist
+
+        if bucket.order.count >= maxBatchSize {
+            bucket.timer?.cancel()
+            bucket.timer = nil
+            pending[key.scope] = bucket
+            flush(scope: key.scope)
+            return
+        }
+
+        if bucket.timer == nil {
+            let delay = coalesceWindow
+            let scope = key.scope
+            bucket.timer = Task.detached(priority: .userInitiated) { [weak self] in
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+                await self?.flush(scope: scope)
+            }
+        }
+        pending[key.scope] = bucket
+    }
+
+    private func flush(scope: Scope) {
+        guard var bucket = pending.removeValue(forKey: scope) else { return }
+        bucket.timer?.cancel()
+        bucket.timer = nil
+
+        let ids = bucket.order.filter { !(bucket.waiters[$0]?.isEmpty ?? true) }
+        guard !ids.isEmpty, let client = bucket.client, let persist = bucket.persist else { return }
+
+        let slice = Array(ids.prefix(maxBatchSize))
+        let overflow = Array(ids.dropFirst(maxBatchSize))
+        if !overflow.isEmpty {
+            var next = PendingBucket()
+            next.order = overflow
+            next.client = client
+            next.persist = persist
+            for id in overflow {
+                if let waiting = bucket.waiters[id] { next.waiters[id] = waiting }
+            }
+            let delay = coalesceWindow
+            next.timer = Task.detached(priority: .userInitiated) { [weak self] in
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+                await self?.flush(scope: scope)
+            }
+            pending[scope] = next
+        }
+
+        var batch = InFlightBatch(scope: scope, driveIDs: slice, isPrefetch: false)
+        let batchID = batch.id
+        for id in slice {
+            let key = DriveKey(scope: scope, driveID: id)
+            inFlightBatchByDrive[key] = batchID
+            inFlightWaiters[key] = bucket.waiters[id] ?? [:]
+        }
+
+        batch.task = Task.detached(priority: .userInitiated) { [weak self] in
+            let fetched = (try? await client.drives(carID: scope.carID, ids: slice, detail: .sampled)) ?? []
+            if !fetched.isEmpty, !Task.isCancelled {
+                await persist(fetched)
+            }
+            await self?.completeBatch(batchID: batchID, results: fetched)
+        }
+        batches[batchID] = batch
+    }
+
+    private func completeBatch(batchID: UUID, results: [DriveDetailResult]) {
+        guard let batch = batches.removeValue(forKey: batchID) else { return }
+        let byID = Dictionary(results.map { ($0.drive.driveId, $0) }, uniquingKeysWith: { first, _ in first })
+        for id in batch.driveIDs {
+            let key = DriveKey(scope: batch.scope, driveID: id)
+            if inFlightBatchByDrive[key] == batchID {
+                inFlightBatchByDrive.removeValue(forKey: key)
+            }
+            if let waiters = inFlightWaiters.removeValue(forKey: key) {
+                let value = byID[id]
+                for continuation in waiters.values {
+                    continuation.resume(returning: value)
+                }
+            }
+        }
+    }
+
+    private func cancelWaiter(key: DriveKey, waiterID: UUID) {
+        if var bucket = pending[key.scope],
+           let continuation = bucket.waiters[key.driveID]?.removeValue(forKey: waiterID) {
+            continuation.resume(returning: nil)
+            if bucket.waiters[key.driveID]?.isEmpty == true {
+                bucket.waiters.removeValue(forKey: key.driveID)
+                bucket.order.removeAll { $0 == key.driveID }
+            }
+            if bucket.order.isEmpty {
+                bucket.timer?.cancel()
+                pending.removeValue(forKey: key.scope)
+            } else {
+                pending[key.scope] = bucket
+            }
+            return
+        }
+
+        if let continuation = inFlightWaiters[key]?.removeValue(forKey: waiterID) {
+            continuation.resume(returning: nil)
+            if let batchID = inFlightBatchByDrive[key],
+               let batch = batches[batchID],
+               !batch.isPrefetch {
+                let anyRemaining = batch.driveIDs.contains { id in
+                    !(inFlightWaiters[DriveKey(scope: batch.scope, driveID: id)]?.isEmpty ?? true)
+                }
+                if !anyRemaining {
+                    batches.removeValue(forKey: batchID)
+                    for id in batch.driveIDs {
+                        let itemKey = DriveKey(scope: batch.scope, driveID: id)
+                        if inFlightBatchByDrive[itemKey] == batchID {
+                            inFlightBatchByDrive.removeValue(forKey: itemKey)
+                        }
+                        inFlightWaiters.removeValue(forKey: itemKey)
+                    }
+                    batch.task?.cancel()
+                }
+            }
+        }
     }
 }
 

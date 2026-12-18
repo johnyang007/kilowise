@@ -1,5 +1,5 @@
+import Foundation
 import MapKit
-import os
 import SwiftUI
 
 /// A route drawn over a map, as a bitmap.
@@ -76,21 +76,64 @@ enum RoutePicture {
         let snapshot: MKMapSnapshotter.Snapshot
     }
 
+    /// Coordinates cancellation, timeout, and completion of one `MKMapSnapshotter`
+    /// so the continuation is resumed at most once and the snapshotter is
+    /// cancelled whenever the caller leaves or times out.
+    private final class SnapshotGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<SnapshotBox?, Never>?
+        private var result: SnapshotBox??
+        private var snapshotter: MKMapSnapshotter?
+
+        init(_ snapshotter: MKMapSnapshotter) {
+            self.snapshotter = snapshotter
+        }
+
+        /// Returns the snapshotter to start, or `nil` if cancellation already
+        /// resolved the gate before the snapshotter was started.
+        func attach(_ continuation: CheckedContinuation<SnapshotBox?, Never>) -> MKMapSnapshotter? {
+            let outcome: (immediate: SnapshotBox??, snapshotter: MKMapSnapshotter?) = lock.withLock {
+                if let resolved = result { return (resolved, nil) }
+                self.continuation = continuation
+                return (nil, snapshotter)
+            }
+            if let resolved = outcome.immediate {
+                continuation.resume(returning: resolved)
+                return nil
+            }
+            return outcome.snapshotter
+        }
+
+        func finish(_ box: SnapshotBox?, cancelSnapshotter: Bool = false) {
+            let outcome: (continuation: CheckedContinuation<SnapshotBox?, Never>?, snapshotter: MKMapSnapshotter?) = lock.withLock {
+                guard result == nil else { return (nil, nil) }
+                result = .some(box)
+                let cont = continuation
+                continuation = nil
+                let snap = cancelSnapshotter ? snapshotter : nil
+                snapshotter = nil
+                return (cont, snap)
+            }
+            outcome.snapshotter?.cancel()
+            outcome.continuation?.resume(returning: box)
+        }
+    }
+
     private nonisolated static func snapshot(_ options: MKMapSnapshotter.Options, timeout: TimeInterval) async -> SnapshotBox? {
-        let snapshotter = MKMapSnapshotter(options: options)
-        return await withCheckedContinuation { continuation in
-            let hasResumed = OSAllocatedUnfairLock(initialState: false)
-            @Sendable func finish(_ box: SnapshotBox?) {
-                let isFirst = hasResumed.withLock { resumed in
-                    defer { resumed = true }
-                    return !resumed
+        guard !Task.isCancelled else { return nil }
+        let gate = SnapshotGate(MKMapSnapshotter(options: options))
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard let snapshotter = gate.attach(continuation) else { return }
+                snapshotter.start(with: .global(qos: .userInitiated)) { snapshot, _ in
+                    gate.finish(snapshot.map(SnapshotBox.init))
                 }
-                if isFirst { continuation.resume(returning: box) }
+                DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+                    gate.finish(nil, cancelSnapshotter: true)
+                }
             }
-            snapshotter.start(with: .global(qos: .userInitiated)) { snapshot, _ in
-                finish(snapshot.map(SnapshotBox.init))
-            }
-            DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { finish(nil) }
+        } onCancel: {
+            gate.finish(nil, cancelSnapshotter: true)
         }
     }
 
@@ -187,5 +230,111 @@ struct RouteTrace: Shape {
 
     func path(in rect: CGRect) -> Path {
         Path { $0.addLines(Self.points(route, in: rect)) }
+    }
+}
+
+/// Bounds concurrent map snapshot renders, prioritises the most recently
+/// requested visible rows (LIFO), deduplicates requests for the same key, and
+/// cancels an in-flight render when every caller waiting on it leaves.
+actor RouteSnapshotCoordinator {
+    static let shared = RouteSnapshotCoordinator()
+
+    typealias Renderer = @Sendable () async -> UIImage?
+
+    private struct Job {
+        let id = UUID()
+        let key: String
+        let render: Renderer
+        var waiters: [UUID: CheckedContinuation<UIImage?, Never>] = [:]
+        var task: Task<Void, Never>?
+    }
+
+    private let maxConcurrent: Int
+    private var jobs: [String: Job] = [:]
+    private var waitingOrder: [String] = []
+    private var activeJobIDs: Set<UUID> = []
+
+    init(maxConcurrent: Int = 3) {
+        self.maxConcurrent = max(1, maxConcurrent)
+    }
+
+    func render(key: String, work: @escaping Renderer) async -> UIImage? {
+        guard !Task.isCancelled else { return nil }
+        let waiterID = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                enqueue(key: key, waiterID: waiterID, continuation: continuation, work: work)
+            }
+        } onCancel: {
+            Task { await self.cancelWaiter(key: key, waiterID: waiterID) }
+        }
+    }
+
+    private func enqueue(
+        key: String,
+        waiterID: UUID,
+        continuation: CheckedContinuation<UIImage?, Never>,
+        work: @escaping Renderer
+    ) {
+        guard !Task.isCancelled else {
+            continuation.resume(returning: nil)
+            return
+        }
+        if var existing = jobs[key] {
+            existing.waiters[waiterID] = continuation
+            jobs[key] = existing
+            if existing.task == nil, let index = waitingOrder.firstIndex(of: key) {
+                waitingOrder.remove(at: index)
+                waitingOrder.append(key)
+            }
+            return
+        }
+
+        var job = Job(key: key, render: work)
+        job.waiters[waiterID] = continuation
+        jobs[key] = job
+        waitingOrder.append(key)
+        pump()
+    }
+
+    private func pump() {
+        while activeJobIDs.count < maxConcurrent, let nextKey = waitingOrder.popLast() {
+            guard var job = jobs[nextKey], job.task == nil else { continue }
+            let jobID = job.id
+            let render = job.render
+            activeJobIDs.insert(jobID)
+            job.task = Task.detached(priority: .userInitiated) { [weak self] in
+                let image = await render()
+                await self?.finish(key: nextKey, jobID: jobID, image: image)
+            }
+            jobs[nextKey] = job
+        }
+    }
+
+    private func finish(key: String, jobID: UUID, image: UIImage?) {
+        activeJobIDs.remove(jobID)
+        if let existing = jobs[key], existing.id == jobID {
+            jobs.removeValue(forKey: key)
+            for continuation in existing.waiters.values {
+                continuation.resume(returning: image)
+            }
+        }
+        pump()
+    }
+
+    private func cancelWaiter(key: String, waiterID: UUID) {
+        guard var job = jobs[key],
+              let continuation = job.waiters.removeValue(forKey: waiterID) else { return }
+        continuation.resume(returning: nil)
+        if job.waiters.isEmpty {
+            jobs.removeValue(forKey: key)
+            if let task = job.task {
+                task.cancel()
+            } else if let index = waitingOrder.firstIndex(of: key) {
+                waitingOrder.remove(at: index)
+            }
+        } else {
+            jobs[key] = job
+        }
     }
 }
