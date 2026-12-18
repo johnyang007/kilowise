@@ -8,6 +8,7 @@ enum InsightsRoute: Hashable { case battery, charging, driving }
 struct InsightsHomeView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var context
+    @Environment(\.colorScheme) private var colorScheme
     @SceneStorage("insights-period") private var period = InsightsPeriod.month
     @State private var model = InsightsModel()
     @State private var path = NavigationPath()
@@ -56,7 +57,7 @@ struct InsightsHomeView: View {
         }
         .fullScreenCover(isPresented: $isShowingFootprint) {
             if let snapshot = model.snapshot {
-                FullScreenFootprintView(snapshot: snapshot, footprint: model.footprint)
+                FullScreenFootprintView(snapshot: snapshot, footprint: model.footprint, appearance: colorScheme)
             }
         }
     }

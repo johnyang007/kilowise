@@ -8,9 +8,12 @@ struct FullScreenFootprintView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("footprint-base-map") private var baseMap = FootprintBaseMap.night
+    @AppStorage("footprint-base-map") private var baseMap = FootprintBaseMap.automatic
     let snapshot: InsightsSnapshot
     let footprint: Footprint?
+    /// The appearance of the screen that opened the map. Read there, because the
+    /// scheme set here would otherwise answer for it and never change again.
+    let appearance: ColorScheme
     @State private var detent = DrawerDetent.collapsed
     @State private var camera: MapCameraPosition = .automatic
     @State private var selection: VisitedPlace.ID?
@@ -47,8 +50,8 @@ struct FullScreenFootprintView: View {
             }
         }
         .background(Color.black.ignoresSafeArea())
-        .preferredColorScheme(baseMap.scheme)
-        .environment(\.colorScheme, baseMap.scheme)
+        .preferredColorScheme(baseMap.scheme(following: appearance))
+        .environment(\.colorScheme, baseMap.scheme(following: appearance))
         .sheet(item: $shared) { ShareSheet(artifact: $0) }
         .onAppear { camera = overview }
         .onChange(of: footprint) { if selection == nil { camera = overview } }

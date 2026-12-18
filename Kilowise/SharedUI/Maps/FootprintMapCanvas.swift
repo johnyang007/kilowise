@@ -8,11 +8,12 @@ extension VisitedPlace {
 /// What lies under the footprint. MapKit has no custom palettes, so these are its
 /// own maps with the points of interest off.
 enum FootprintBaseMap: String, CaseIterable, Identifiable {
-    case night, pale, satellite
+    case automatic, night, pale, satellite
     var id: Self { self }
 
     var title: String {
         switch self {
+        case .automatic: "Automatic"
         case .night: "Dark"
         case .pale: "Light"
         case .satellite: "Satellite"
@@ -21,15 +22,22 @@ enum FootprintBaseMap: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .automatic: "circle.lefthalf.filled"
         case .night: "moon.fill"
         case .pale: "sun.max.fill"
         case .satellite: "globe.americas.fill"
         }
     }
 
-    /// Fixed by the map rather than by the app's appearance, and worn by the
-    /// controls over it, which have to be read against it.
-    var scheme: ColorScheme { self == .pale ? .light : .dark }
+    /// Worn by the controls over the map, which have to be read against it.
+    /// Automatic takes the appearance of the screen beneath; the others fix it.
+    func scheme(following appearance: ColorScheme) -> ColorScheme {
+        switch self {
+        case .automatic: appearance
+        case .pale: .light
+        case .night, .satellite: .dark
+        }
+    }
 
     var style: MapStyle {
         self == .satellite

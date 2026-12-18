@@ -1,4 +1,5 @@
 import SwiftData
+import SwiftUI
 import XCTest
 @testable import Kilowise
 
@@ -195,6 +196,16 @@ final class MapDrawerTests: XCTestCase {
 
     func testFullyOpenLeavesTheMapsControlsInReach() {
         XCTAssertLessThanOrEqual(DrawerDetent.full.height(in: 800, header: 80), 740)
+    }
+
+    func testOnlyTheAutomaticMapFollowsTheAppearance() {
+        XCTAssertEqual(FootprintBaseMap.automatic.scheme(following: .light), .light)
+        XCTAssertEqual(FootprintBaseMap.automatic.scheme(following: .dark), .dark)
+        for appearance in [ColorScheme.light, .dark] {
+            XCTAssertEqual(FootprintBaseMap.night.scheme(following: appearance), .dark)
+            XCTAssertEqual(FootprintBaseMap.pale.scheme(following: appearance), .light)
+            XCTAssertEqual(FootprintBaseMap.satellite.scheme(following: appearance), .dark)
+        }
     }
 }
 
