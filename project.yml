@@ -1,0 +1,91 @@
+name: Kilowise
+options:
+  bundleIdPrefix: io.github.johnyang007
+  # The languages the app ships. Without these Xcode can strip every .lproj but
+  # the development region, and the Chinese bundle would be absent from the
+  # archive while working perfectly in a debug build.
+  developmentLanguage: en
+  knownRegions: [en, de, fr, ja, zh-Hans, zh-Hant, Base]
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    CODE_SIGN_STYLE: Automatic
+    CURRENT_PROJECT_VERSION: 202612180000
+    MARKETING_VERSION: 1.0.0
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+targets:
+  Kilowise:
+    type: application
+    platform: iOS
+    sources:
+      - path: Kilowise
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.johnyang007.kilowise
+        PRODUCT_NAME: Kilowise
+        INFOPLIST_KEY_CFBundleDisplayName: Kilowise
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # Approving a browser asks for the device owner. Without this key iOS will
+        # not let the app use Face ID. Both prompts are translated in
+        # Resources/<code>.lproj/InfoPlist.strings.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Confirm it is you before a browser gets read-only access.
+        # Scanning the pairing code the web dashboard displays. The camera is used
+        # for nothing else: no photos are taken, kept, or sent anywhere.
+        INFOPLIST_KEY_NSCameraUsageDescription: Scan the pairing code shown by the Tessalytics dashboard to sign a browser in.
+        GENERATE_INFOPLIST_FILE: YES
+        # Merged into the generated plist. Needed because NSAppTransportSecurity
+        # is a dictionary and INFOPLIST_KEY_* can only set top-level scalars —
+        # the setting that used to be here produced no key at all.
+        INFOPLIST_FILE: SupportingFiles/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # Runs on Apple Silicon Macs as the iPad build, unmodified. Not Catalyst:
+        # there is no Mac-specific UI here to justify a second target, its own
+        # provisioning and its own screenshots, and the sidebar-adaptable
+        # tab view already behaves in a resizable window.
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+        SUPPORTS_MACCATALYST: NO
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: Kilowise/Kilowise.entitlements
+    scheme:
+      testTargets:
+        - KilowiseTests
+        - KilowiseUITests
+  KilowiseTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: KilowiseTests
+    dependencies:
+      - target: Kilowise
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.johnyang007.kilowise.tests
+        GENERATE_INFOPLIST_FILE: YES
+        # Merged into the generated plist. Needed because NSAppTransportSecurity
+        # is a dictionary and INFOPLIST_KEY_* can only set top-level scalars —
+        # the setting that used to be here produced no key at all.
+        INFOPLIST_FILE: SupportingFiles/Info.plist
+  KilowiseUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: KilowiseUITests
+    dependencies:
+      - target: Kilowise
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.johnyang007.kilowise.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        # Merged into the generated plist. Needed because NSAppTransportSecurity
+        # is a dictionary and INFOPLIST_KEY_* can only set top-level scalars —
+        # the setting that used to be here produced no key at all.
+        INFOPLIST_FILE: SupportingFiles/Info.plist

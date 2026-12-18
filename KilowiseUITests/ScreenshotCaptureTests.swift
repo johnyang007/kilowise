@@ -1,0 +1,128 @@
+import ImageIO
+import UIKit
+import UniformTypeIdentifiers
+import XCTest
+
+/// Takes the README pictures from the demo.
+///
+/// A test rather than a manual pass: the set has to be taken again for every
+/// device class and every time the pages change. Demo data is deliberate, because
+/// the pictures are published and a real car's addresses must never be in them.
+///
+/// Skipped unless `KILOWISE_SCREENSHOT_DIR` is set, so a normal run is
+/// unaffected. `.github/workflows/screenshots.yml` sets it.
+@MainActor
+final class ScreenshotCaptureTests: XCTestCase {
+    private func directory() throws -> URL {
+        guard let path = ProcessInfo.processInfo.environment["KILOWISE_SCREENSHOT_DIR"], !path.isEmpty else {
+            throw XCTSkip("Set KILOWISE_SCREENSHOT_DIR to take the pictures.")
+        }
+        let url = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        XCUIDevice.shared.orientation = UIDevice.current.userInterfaceIdiom == .pad ? .landscapeLeft : .portrait
+        return url
+    }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    func testTheVehiclePage() throws {
+        let directory = try directory()
+        var app = launchDemo()
+        expect("parked-hero-card", in: app)
+        try capture("parked", in: directory)
+
+        app = launchDemo("-ui-demo-charging")
+        expect("charge-forecast-chart", in: app)
+        try capture("charging", in: directory)
+
+        app = launchDemo("-ui-demo-driving")
+        expect("hero-live-map", in: app)
+        try capture("driving", in: directory, settling: 6)
+
+        expect("hero-live-map", in: app).tap()
+        expect("live-map-readout", in: app)
+        try capture("live-map", in: directory, settling: 8)
+    }
+
+    func testTheLists() throws {
+        let directory = try directory()
+        let app = launchActivity()
+        XCTAssertTrue(first("drive-card-", in: app).waitForExistence(timeout: 10))
+        try capture("drives", in: directory, settling: 5)
+
+        if !isPad { first("drive-card-", in: app).tap() }
+        expect("drive-route-map", in: app, timeout: 15)
+        try capture("drive-detail", in: directory, settling: 6)
+        if !isPad { goBack(in: app) }
+
+        expect("segment-charges", in: app).tap()
+        XCTAssertTrue(first("charge-card-", in: app).waitForExistence(timeout: 10))
+        try capture("charges", in: directory)
+
+        if !isPad { first("charge-card-", in: app).tap() }
+        XCTAssertTrue(first("telemetry-chart-", in: app).waitForExistence(timeout: 15))
+        try capture("charge-detail", in: directory)
+    }
+
+    func testTheInsights() throws {
+        let directory = try directory()
+        var app = launchInsights()
+        expect("segment-year", in: app).tap()
+        try capture("insights", in: directory, settling: 8)
+
+        expect("footprint-card", in: app).tap()
+        expect("footprint-screen", in: app)
+        if !isPad { expect("map-drawer", in: app).tap() }
+        try capture("footprint", in: directory, settling: 8)
+        expect("footprint-close", in: app).tap()
+
+        scroll(to: "battery-health-card", in: app).tap()
+        expect("battery-health-screen", in: app)
+        try capture("battery", in: directory)
+
+        // Launched again rather than sent back: an iPad on its side keeps the
+        // sidebar open, and the first button in a navigation bar is then the one
+        // that hides the sidebar, not the one that goes back.
+        app = launchInsights()
+        expect("segment-year", in: app).tap()
+        scroll(to: "charging-ledger-card", in: app).tap()
+        expect("charging-ledger-screen", in: app)
+        try capture("ledger", in: directory)
+    }
+
+    /// Writes the whole screen at the device's own resolution. `settling` is how
+    /// long a map is given to fetch its tiles.
+    private func capture(_ name: String, in directory: URL, settling: TimeInterval = 2) throws {
+        RunLoop.current.run(until: Date().addingTimeInterval(settling))
+        let screenshot = XCUIScreen.main.screenshot()
+        try uprightPNG(screenshot.image).write(to: directory.appendingPathComponent("\(name).png"))
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Drawn again the right way up: a landscape screenshot is the portrait pixels
+    /// and a note to turn them, and a PNG does not keep the note.
+    ///
+    /// Written through a bitmap with no alpha channel: a screenshot has nothing
+    /// transparent, and an opaque `UIGraphicsImageRenderer` still writes one.
+    private func uprightPNG(_ image: UIImage) throws -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        format.opaque = true
+        let upright = UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }
+        let source = try XCTUnwrap(upright.cgImage)
+        let bitmap = try XCTUnwrap(CGContext(
+            data: nil, width: source.width, height: source.height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ))
+        bitmap.draw(source, in: CGRect(x: 0, y: 0, width: source.width, height: source.height))
+        let data = NSMutableData()
+        let file = try XCTUnwrap(CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(file, try XCTUnwrap(bitmap.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(file))
+        return data as Data
+    }
+}

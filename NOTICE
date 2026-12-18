@@ -1,0 +1,23 @@
+Kilowise
+An open-source, read-only TeslaMate client for iPhone and iPad.
+https://github.com/johnyang007/kilowise
+
+Kilowise is a modified version of Tessalytics for iOS
+(https://github.com/echo-cool/tessalytics-ios), by Yuyang Wang and
+contributors, licensed under the GNU Affero General Public License,
+version 3 or later.
+
+Modifications by johnyang007, from December 2026: every page rebuilt
+around three tabs (Vehicle, Activity, Insights), a new design system and
+app icon, per-vehicle state and alerts, removal of the Owner API,
+achievements and forecast features, fixes, and renaming to Kilowise.
+The full source of this modified version is at the address above.
+
+Kilowise as a whole, including the modifications, is licensed under the
+GNU Affero General Public License, version 3 or later. See LICENSE.
+
+Kilowise is an unofficial community tool and is not affiliated with,
+endorsed by, or supported by the Tessalytics project, the TeslaMate
+project, or Tesla, Inc. "Tessalytics", "TeslaMate" and "Tesla" are the
+trademarks of their respective owners and are used only to state where
+this software comes from and what it connects to.

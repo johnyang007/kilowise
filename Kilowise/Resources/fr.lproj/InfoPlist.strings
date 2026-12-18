@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Scannez le code d’association affiché par le tableau de bord Tessalytics pour connecter un navigateur.";
+"NSFaceIDUsageDescription" = "Confirmez votre identité avant d’accorder l’accès en lecture seule à un navigateur.";

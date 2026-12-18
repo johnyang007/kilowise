@@ -1,0 +1,203 @@
+import SwiftData
+import SwiftUI
+import XCTest
+@testable import Kilowise
+
+final class ActivityDetailsTests: XCTestCase {
+    private func drive(_ json: String) throws -> DriveDetailDTO {
+        try JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: Data(json.utf8))
+    }
+
+    private func charge(_ fields: String, points: String = "") throws -> ChargeDetailDTO {
+        try JSONDecoder.tessalytics.decode(
+            ChargeDetailDTO.self, from: Data("{\"charge_id\":1,\(fields)\"charge_details\":[\(points)]}".utf8)
+        )
+    }
+
+    private func point(_ id: Int, power: Double, voltage: Double, current: Double, level: Int = 50, fast: Bool = false) -> String {
+        """
+        {"detail_id":\(id),"date":"2026-01-01T10:0\(id):00Z","battery_level":\(level),
+         "charger_details":{"charger_power":\(power),"charger_voltage":\(voltage),"charger_actual_current":\(current)},
+         "fast_charger_info":{"fast_charger_present":\(fast),"fast_charger_brand":"<invalid>","fast_charger_type":"CCS"}}
+        """
+    }
+
+    func testClimbsAndDescentsAreCountedApart() throws {
+        let points = [10.0, 30, 25, 45].enumerated().map {
+            "{\"detail_id\":\($0.offset),\"latitude\":1,\"longitude\":1,\"elevation\":\($0.element),\"battery_level\":\(80 - $0.offset)}"
+        }.joined(separator: ",")
+        let figures = DriveFigures(try drive(
+            "{\"drive_id\":1,\"duration_min\":30,\"odometer_details\":{\"odometer_distance\":40},\"drive_details\":[\(points)]}"
+        ))
+        XCTAssertEqual(figures.climbed, 40)
+        XCTAssertEqual(figures.descended, 5)
+        XCTAssertEqual(figures.averageSpeed, 80, "Worked out when the server gives none")
+        XCTAssertEqual(figures.startLevel, 80)
+        XCTAssertEqual(figures.endLevel, 77)
+        XCTAssertNil(figures.outsideTemperature)
+    }
+
+    func testTilesNeverLeaveOneOnItsOwn() {
+        let columns = { (count: Int, width: CGFloat) in
+            TileLayout.columns(count: count, width: width, minimumWidth: 140, spacing: 8)
+        }
+        XCTAssertEqual(columns(4, 360), 2)
+        XCTAssertEqual(columns(4, 450), 2, "Three fit, and would strand the fourth")
+        XCTAssertEqual(columns(4, 700), 4)
+        XCTAssertEqual(columns(6, 450), 3)
+        XCTAssertEqual(columns(3, 360), 2, "Nothing better fits")
+        XCTAssertEqual(columns(3, 100), 1)
+        XCTAssertEqual(columns(1, 900), 1)
+    }
+
+    func testEfficiencyNeedsBothFiguresToAgree() throws {
+        XCTAssertEqual(ChargeFigures(try charge("\"charge_energy_added\":45,\"charge_energy_used\":50,")).efficiency, 0.9)
+        XCTAssertNil(ChargeFigures(try charge("\"charge_energy_added\":45,")).efficiency)
+        XCTAssertNil(
+            ChargeFigures(try charge("\"charge_energy_added\":45,\"charge_energy_used\":40,")).efficiency,
+            "More reached the pack than was drawn: one of the two is wrong"
+        )
+    }
+
+    func testAZeroCostIsNoCost() throws {
+        let free = ChargeFigures(try charge("\"charge_energy_added\":45,\"cost\":0,"))
+        XCTAssertNil(free.cost)
+        XCTAssertNil(free.pricePerKWh)
+        XCTAssertEqual(ChargeFigures(try charge("\"charge_energy_added\":45,\"charge_energy_used\":50,\"cost\":10,")).pricePerKWh, 0.2)
+    }
+
+    func testTheChargerIsNamedWithoutItsPlaceholders() throws {
+        let figures = ChargeFigures(try charge("", points: point(0, power: 120, voltage: 390, current: 0, fast: true)))
+        XCTAssertEqual(figures.charger, "CCS")
+        XCTAssertEqual(figures.kind, .fast)
+        XCTAssertEqual(figures.peakPower, 120)
+    }
+
+    /// The detail of a session TeslaMate took no samples of says nothing about the
+    /// charger. Read as "not fast", it turned a fast charge slow once opened.
+    func testADetailThatSaysNothingLeavesTheAveragePowerToDecide() throws {
+        let quick = "\"charge_energy_added\":40,\"duration_min\":30,"
+        let silent = try charge(quick)
+        XCTAssertNil(silent.isFastCharger)
+        XCTAssertEqual(silent.kind, .fast)
+        XCTAssertEqual(ChargeFigures(silent).kind, .fast)
+        XCTAssertEqual(ChargePreview(silent).kind, .fast)
+        XCTAssertNil(ChargeFigures(try charge("", points: point(0, power: 0, voltage: 0, current: 0))).peakPower)
+
+        let wallbox = try charge(quick, points: point(0, power: 11, voltage: 230, current: 16))
+        XCTAssertEqual(wallbox.isFastCharger, false)
+        XCTAssertEqual(wallbox.kind, .slow)
+        XCTAssertEqual(try charge(quick, points: point(0, power: 0, voltage: 0, current: 0)).isFastCharger, false, "It was asked, and said no")
+    }
+
+    func testTheEndOfASessionIsNotDrawnAsAReading() throws {
+        let detail = try charge("", points: [
+            point(0, power: 7, voltage: 230, current: 32), point(1, power: 7, voltage: 231, current: 31),
+            point(2, power: 0, voltage: 2, current: 0)
+        ].joined(separator: ","))
+        let charts = Dictionary(uniqueKeysWithValues: detail.charts().map { ($0.id, $0) })
+        XCTAssertEqual(charts["voltage"]?.samples.map(\.value), [230, 231])
+        XCTAssertEqual(charts["power"]?.samples.count, 3)
+        let dc = try charge("", points: point(0, power: 120, voltage: 390, current: 0))
+        XCTAssertEqual(dc.charts().first { $0.id == "current" }?.samples.isEmpty, true, "The AC sensor reads nothing on DC")
+    }
+
+    func testADrivesChartsAreInTheUnitsOnScreen() throws {
+        let detail = try drive("""
+        {"drive_id":1,"drive_details":[
+        {"detail_id":1,"date":"2026-01-01T10:00:00Z","latitude":1,"longitude":1,"speed":100},
+        {"detail_id":2,"date":"2026-01-01T10:01:00Z","latitude":1,"longitude":1,"speed":null}]}
+        """)
+        let speed = try XCTUnwrap(detail.charts(units: .metricDefaults).first)
+        XCTAssertEqual(speed.unit, "km/h")
+        XCTAssertEqual(speed.samples.map(\.value), [100])
+    }
+
+    // MARK: - Kept on the session
+
+    @MainActor
+    func testReadingADetailRecordsWhatTheListCannotKnow() async throws {
+        let container = try ModelContainer(
+            for: ChargeRecord.self, DetailCacheRecord.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let server = UUID()
+        let summary = #"{"charge_id":1,"start_date":"2026-01-01T10:00:00Z","charge_energy_added":5,"duration_min":60}"#
+        let record = ChargeRecord(
+            serverID: server, carID: 1,
+            dto: try JSONDecoder.tessalytics.decode(ChargeSummaryDTO.self, from: Data(summary.utf8))
+        )
+        context.insert(record)
+        XCTAssertEqual(ChargeEntry(record).kind, .slow)
+
+        let detail = try charge("\"end_date\":\"2026-01-01T11:00:00Z\",", points: point(0, power: 130, voltage: 390, current: 0, fast: true))
+        context.insert(DetailCacheRecord(
+            key: record.cacheKey, serverID: server, carID: 1, kind: "charge", backendID: 1,
+            payload: try JSONEncoder().encode(detail), completed: true
+        ))
+        _ = try await ChargeRepository(context: context).detail(
+            client: TessalyticsBackendClient(baseURL: URL(string: "https://example.com")!, authentication: .none), serverID: server, carID: 1, chargeID: 1
+        )
+        XCTAssertEqual(record.peakPower, 130)
+        XCTAssertEqual(ChargeEntry(record).kind, .fast)
+    }
+
+    @MainActor
+    func testADetailThatSaysNothingIsNotKeptAsAnAnswer() async throws {
+        let container = try TestSupport.container()
+        let context = container.mainContext
+        let server = UUID()
+        let summary = #"{"charge_id":1,"start_date":"2026-01-01T10:00:00Z","charge_energy_added":40,"duration_min":30}"#
+        let record = ChargeRecord(
+            serverID: server, carID: 1,
+            dto: try JSONDecoder.tessalytics.decode(ChargeSummaryDTO.self, from: Data(summary.utf8))
+        )
+        context.insert(record)
+        context.insert(DetailCacheRecord(
+            key: record.cacheKey, serverID: server, carID: 1, kind: "charge", backendID: 1,
+            payload: try JSONEncoder().encode(try charge("\"end_date\":\"2026-01-01T10:30:00Z\",")), completed: true
+        ))
+        _ = try await ChargeRepository(context: context).detail(
+            client: TessalyticsBackendClient(baseURL: TestSupport.baseURL, authentication: .none), serverID: server, carID: 1, chargeID: 1
+        )
+        XCTAssertNil(record.isFastCharger)
+        XCTAssertEqual(ChargeEntry(record).kind, .fast)
+    }
+
+    // MARK: - The shared card
+
+    private let card = SummaryCardContent(
+        id: "x", title: "A/B Street → Office", subtitle: "Aurora",
+        figures: [.init(label: "Distance", value: "12 km")],
+        picture: .route([.init(latitude: 31, longitude: 121), .init(latitude: 31.1, longitude: 121.2)])
+    )
+
+    func testTheWordsBesideTheCardSayWhatItShows() {
+        XCTAssertEqual(card.text, "A/B Street → Office\nAurora\nDistance: 12 km")
+        XCTAssertEqual(ShareArtifact(image: nil, text: "", title: card.title).fileName, "kilowise-a-b-street-office.png")
+    }
+
+    @MainActor
+    func testTheCardRendersWithAndWithoutItsMap() throws {
+        let plain = try XCTUnwrap(SummaryCardShareSheet.render(card, map: nil, colorScheme: .dark, locale: .init(identifier: "en")))
+        XCTAssertEqual(plain.size.width, SummaryCard.width)
+        XCTAssertGreaterThan(plain.size.height, SummaryCard.pictureHeight)
+        let map = UIGraphicsImageRenderer(size: .init(width: 360, height: 200)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(.init(x: 0, y: 0, width: 360, height: 200))
+        }
+        let mapped = try XCTUnwrap(SummaryCardShareSheet.render(card, map: map, colorScheme: .dark, locale: .init(identifier: "en")))
+        XCTAssertEqual(mapped.size, plain.size)
+        XCTAssertNotEqual(mapped.pngData(), plain.pngData(), "The map is in the picture")
+    }
+
+    func testATraceKeepsTheRoutesProportionsAndStaysInside() {
+        let rect = CGRect(x: 0, y: 0, width: 200, height: 100)
+        let points = RouteTrace.points([.init(latitude: 0, longitude: 0), .init(latitude: 1, longitude: 1)], in: rect)
+        XCTAssertEqual(points.count, 2)
+        XCTAssertEqual(points[1].x - points[0].x, points[0].y - points[1].y, accuracy: 0.1, "North is up, and a square stays square")
+        XCTAssertTrue(points.allSatisfy { rect.insetBy(dx: -0.01, dy: -0.01).contains($0) })
+        XCTAssertTrue(RouteTrace.points([.init(latitude: 1, longitude: 1), .init(latitude: 1, longitude: 1)], in: rect).isEmpty)
+    }
+}

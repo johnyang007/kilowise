@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Tessalyticsダッシュボードに表示されたペアリングコードを読み取り、ブラウザをサインインさせます。";
+"NSFaceIDUsageDescription" = "ブラウザに読み取り専用アクセスを許可する前に、本人であることを確認します。";

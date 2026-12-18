@@ -1,0 +1,106 @@
+name: Tests
+
+# Runs only when started by hand (Actions → Tests → Run workflow), so pushes
+# spend no macOS minutes. The app is not on the store; Build iOS IPA is the
+# only workflow in regular use.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  strings:
+    name: Every string is translated
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check-localizations.py
+
+  test:
+    name: ${{ matrix.name }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Unit tests
+            id: unit
+            family: iPhone
+            only: -only-testing:KilowiseTests
+          - name: UI tests (iPhone)
+            id: ui-iphone
+            family: iPhone
+            only: -only-testing:KilowiseUITests -skip-testing:KilowiseUITests/WideLayoutUITests
+          - name: UI tests (iPad)
+            id: ui-ipad
+            family: iPad
+            only: -only-testing:KilowiseUITests/WideLayoutUITests
+    steps:
+      - uses: actions/checkout@v4
+
+      # Beside the unit tests rather than a job of its own: macOS machines are the
+      # scarce part of a run.
+      - name: The project file matches project.yml
+        if: matrix.id == 'unit'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Pinned: another version writes a different project file.
+          XCODEGEN_VERSION: 2.49.1
+        run: |
+          gh release download "$XCODEGEN_VERSION" -R yonaskolb/XcodeGen -p xcodegen.zip -D "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          git diff --exit-code -- Kilowise.xcodeproj
+
+      - name: Pick a simulator
+        id: simulator
+        run: |
+          xcodebuild -version
+          python3 scripts/pick-simulator.py "${{ matrix.family }}" >> "$GITHUB_OUTPUT"
+
+      # A simulator that is still starting made the first test take over three
+      # minutes, and once longer than a query is allowed.
+      - name: Start it
+        run: xcrun simctl bootstatus "${{ steps.simulator.outputs.udid }}" -b
+
+      - name: Test
+        run: |
+          log="$RUNNER_TEMP/${{ matrix.id }}.log"
+          status=0
+          xcodebuild test \
+            -project Kilowise.xcodeproj \
+            -scheme Kilowise \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -resultBundlePath "$RUNNER_TEMP/${{ matrix.id }}.xcresult" \
+            ${{ matrix.only }} \
+            CODE_SIGNING_ALLOWED=NO > "$log" 2>&1 || status=$?
+          grep -E "error:|Test Case .*(passed|failed|skipped)|Executed|Testing failed|\*\* TEST" "$log" || tail -50 "$log"
+          exit $status
+
+      - name: Pick out what the failures looked like
+        if: failure()
+        run: |
+          xcrun xcresulttool export attachments --only-failures \
+            --path "$RUNNER_TEMP/${{ matrix.id }}.xcresult" \
+            --output-path "$RUNNER_TEMP/failures" || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ${{ matrix.id }}-failures
+          path: ${{ runner.temp }}/failures
+
+      - name: Keep the results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.id }}-results
+          path: |
+            ${{ runner.temp }}/${{ matrix.id }}.xcresult
+            ${{ runner.temp }}/${{ matrix.id }}.log

@@ -1,0 +1,232 @@
+import SwiftUI
+
+/// The drive in progress, given the whole screen: as a map, or as instruments.
+///
+/// Read from a phone on a mount, so the figures stay where they are and the map
+/// is what moves.
+struct LiveMapScreen: View {
+    enum Mode: String, CaseIterable, Identifiable {
+        case map = "Map"
+        case instruments = "Instruments"
+        var id: Self { self }
+    }
+
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+    @AppStorage("live-screen-mode") private var mode = Mode.map
+
+    /// Off as soon as the map is dragged: a camera that snaps back to the car
+    /// every second makes the map impossible to look ahead on.
+    @State private var followsCar = true
+
+    private var status: VehicleStatus? { environment.status }
+    private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
+
+    var body: some View {
+        ZStack {
+            DS.canvas.ignoresSafeArea()
+            switch mode {
+            case .map: map
+            case .instruments: LiveInstruments(status: status, units: units)
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if mode == .map { readout } }
+        // Contained rather than named outright: an identifier on a view wrapping
+        // controls is inherited by all of them, and the close button ends up
+        // called after the screen.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("live-map-screen")
+    }
+
+    @ViewBuilder private var map: some View {
+        if let coordinate = environment.liveMapCoordinate {
+            LiveLocationMap(
+                coordinate: coordinate.mapCoordinate,
+                heading: status?.drivingDetails?.heading,
+                route: environment.liveMapRoute,
+                isInteractive: true,
+                followsCar: followsCar
+            )
+            .ignoresSafeArea()
+            // A drag is the only reliable statement that the reader wants to look
+            // somewhere other than at the car.
+            .simultaneousGesture(DragGesture().onChanged { _ in followsCar = false })
+        } else {
+            EmptyState(
+                title: "No position",
+                message: "The vehicle has not reported a location for this drive yet.",
+                symbol: "mappin.slash"
+            )
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
+                .accessibilityIdentifier("live-map-close")
+            Picker("View", selection: $mode) {
+                ForEach(Mode.allCases) { Text(locale.appString($0.rawValue)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 320)
+            .background(.regularMaterial, in: .rect(cornerRadius: 9, style: .continuous))
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("live-screen-mode")
+            FloatingControl(
+                title: "Follow the vehicle",
+                symbol: followsCar ? "location.fill" : "location",
+                isOn: followsCar
+            ) { followsCar = true }
+                .disabled(followsCar)
+                .opacity(mode == .map ? 1 : 0)
+                .accessibilityHidden(mode != .map)
+                .accessibilityIdentifier("live-map-follow")
+        }
+        .padding(.horizontal, DS.pagePadding)
+        .padding(.vertical, 8)
+    }
+
+    /// On a material rather than a solid card: the road under it is still worth a
+    /// glance.
+    private var readout: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                LiveIndicator(isStreaming: environment.isStreamingLive)
+                if let place = environment.livePlace.name {
+                    Text(place).textRole(.caption).foregroundStyle(DS.textSecondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            LiveMetricGrid(metrics: LiveMetrics.expanded(
+                status: status, totals: environment.liveDriveTotals, units: units
+            ))
+        }
+        .padding(14)
+        .background(.regularMaterial, in: .rect(cornerRadius: DS.cardRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous).strokeBorder(DS.hairline, lineWidth: 1)
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .readableColumn()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("live-map-readout")
+    }
+}
+
+/// Large figures and the last few minutes, for a glance rather than a read.
+private struct LiveInstruments: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.locale) private var locale
+    @AppStorage(LiveChartPreferences.metricsKey) private var storedMetrics = LiveChartPreferences.defaultEncodedMetrics
+    @AppStorage(LiveChartPreferences.windowKey) private var storedWindow = LiveChartPreferences.defaultWindowMinutes
+    let status: VehicleStatus?
+    let units: UnitsDTO
+
+    private var preferences: LiveChartPreferences {
+        LiveChartPreferences.decode(metrics: storedMetrics, windowMinutes: storedWindow)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: DS.cardSpacing) {
+                GlassCard(spacing: 14) {
+                    AdaptiveRow {
+                        LiveIndicator(isStreaming: environment.isStreamingLive)
+                        Spacer(minLength: 0)
+                        if let mode = status?.selfDrivingMode { SelfDrivingBadge(mode: mode) }
+                        if let gear = status?.drivingDetails?.shiftState?.nilIfEmpty { ShiftStateBadge(gear: gear) }
+                    }
+                    SpeedFigure(speed: status?.liveSpeed, units: units).frame(maxWidth: .infinity)
+                    PowerBar(power: status?.livePower)
+                }
+                GlassCard { LiveMetricGrid(metrics: metrics) }
+                charts
+            }
+            .padding(.horizontal, DS.pagePadding)
+            .padding(.vertical, 8)
+            .readableColumn()
+        }
+        .accessibilityIdentifier("live-instruments")
+    }
+
+    /// Everything the dials above do not already say.
+    private var metrics: [LiveMetric] {
+        LiveMetrics.expanded(status: status, totals: environment.liveDriveTotals, units: units)
+            .filter { !["speed", "power"].contains($0.id) }
+    }
+
+    @ViewBuilder private var charts: some View {
+        let samples = environment.liveTelemetry.plotted(within: preferences.window)
+        ForEach(preferences.metrics) { metric in
+            let series = metric.series(from: samples, units: units)
+            SectionCard(metric.title, subtitle: locale.appFormat("Last %@ min", "\(preferences.windowMinutes)")) {
+                if series.isDrawable {
+                    TelemetryLineChart(series: series, height: 140, identifier: "live-chart-\(metric.rawValue)")
+                } else {
+                    ChartNeedsMoreHistory(needs: "a few more readings")
+                }
+            }
+        }
+    }
+}
+
+extension LiveChartMetric {
+    func series(from samples: [LiveTelemetrySample], units: UnitsDTO) -> TelemetrySeries {
+        let unit: String
+        let tone: Tone
+        switch self {
+        case .speed: (unit, tone) = (units.speedSymbol, .live)
+        case .power: (unit, tone) = ("kW", .fast)
+        case .batteryLevel: (unit, tone) = ("%", .charge)
+        case .elevation: (unit, tone) = ("m", .neutral)
+        }
+        return TelemetrySeries(
+            id: rawValue,
+            title: title,
+            unit: unit,
+            tone: tone,
+            baseline: self == .speed || self == .power ? .zero : .focused,
+            readings: samples.map { sample in
+                (sample.date, self == .speed ? units.displaySpeed(reading(of: sample)) : reading(of: sample))
+            }
+        )
+    }
+}
+
+/// One live figure: a value, what it is, and an icon.
+private struct LiveMetricTile: View {
+    @Environment(\.locale) private var locale
+    let metric: LiveMetric
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(locale.appString(metric.value))
+                .textRole(.title)
+                .foregroundStyle(DS.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .rollingNumber(metric.value)
+            Text(locale.appString(metric.label)).textRole(.micro).foregroundStyle(DS.textSecondary).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(locale.appString(metric.label))
+        .accessibilityValue(locale.appString(metric.value))
+        .accessibilityIdentifier("live-metric-\(metric.id)")
+    }
+}
+
+struct LiveMetricGrid: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let metrics: [LiveMetric]
+
+    var body: some View {
+        let minimum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 150 : 92
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 8)], spacing: 10) {
+            ForEach(metrics) { LiveMetricTile(metric: $0) }
+        }
+    }
+}

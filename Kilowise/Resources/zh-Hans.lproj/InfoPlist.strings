@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "扫描 Tessalytics 面板上显示的配对码，让浏览器登录。";
+"NSFaceIDUsageDescription" = "在授予浏览器只读权限之前，确认是你本人操作。";

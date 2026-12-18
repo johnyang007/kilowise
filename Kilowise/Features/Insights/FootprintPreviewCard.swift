@@ -1,0 +1,152 @@
+import SwiftUI
+
+/// Where the car went in the chosen period, as a picture that opens the map.
+struct FootprintPreviewCard: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
+    let snapshot: InsightsSnapshot
+    let footprint: Footprint?
+    let height: CGFloat
+    let retry: () -> Void
+    let open: () -> Void
+    @State private var picture: Picture?
+    @State private var size = CGSize.zero
+
+    private struct Picture {
+        let image: UIImage
+        let drawing: FootprintDrawing
+    }
+
+    private var drawing: FootprintDrawing? { FootprintDrawing(footprint, snapshot: snapshot) }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
+        Button(action: open) {
+            ZStack {
+                DS.elevated
+                if let picture, picture.drawing.canStandIn(for: drawing) {
+                    Image(uiImage: picture.image).resizable().scaledToFill().transition(.opacity)
+                } else {
+                    FootprintTrace(segments: drawing?.segments ?? [])
+                }
+            }
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+            .clipped()
+            .overlay(alignment: .topTrailing) {
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(12)
+            }
+            .overlay(alignment: .topLeading) { if footprint == nil { ProgressView().padding(20) } }
+            .overlay(alignment: .bottomLeading) {
+                // Clear of the map's attribution, which has to stay readable.
+                badge.padding(.leading, 12).padding(.bottom, 30)
+            }
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(DS.hairline, lineWidth: 1) }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Footprint")
+        .accessibilityValue([summary, note].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityHint("Opens the map full screen")
+        .accessibilityIdentifier("footprint-card")
+        .task(id: PictureKey(size: size, isDark: colorScheme == .dark, drawing: drawing)) {
+            await draw()
+        }
+        if case .failed = footprint {
+            Button("Try again", action: retry).buttonStyle(.bordered).accessibilityIdentifier("footprint-retry")
+        }
+    }
+
+    private struct PictureKey: Equatable {
+        let size: CGSize
+        let isDark: Bool
+        let drawing: FootprintDrawing?
+    }
+
+    private func draw() async {
+        guard let drawing, size.width > 1 else { return }
+        let image = await RoutePicture.footprint(
+            segments: drawing.segments, places: drawing.places, size: size, isDark: colorScheme == .dark
+        )
+        guard !Task.isCancelled else { return }
+        picture = image.map { Picture(image: $0, drawing: drawing) }
+    }
+
+    private var summary: String {
+        FootprintText.summary(snapshot, units: environment.statusUnits, locale: locale)
+    }
+
+    private var note: String? { FootprintText.note(footprint, locale: locale) }
+
+    private var badge: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Footprint").textRole(.micro).foregroundStyle(DS.textSecondary)
+            Text(summary).textRole(.title).foregroundStyle(DS.textPrimary)
+            if let note {
+                Label(note, systemImage: "icloud.slash").textRole(.micro).foregroundStyle(Tone.fast.text)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(.regularMaterial, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
+    }
+}
+
+/// What the picture on the card is a picture of.
+///
+/// Kept with the image, because drawing one takes seconds and can fail: without
+/// it, the path for all time stayed up under the heading of the last 30 days.
+struct FootprintDrawing: Equatable, Sendable {
+    let period: InsightsPeriod
+    let segments: [[CoordinateDTO]]
+    let places: [CoordinateDTO]
+
+    /// Nil while the path is still being fetched. Having none to show, offline or
+    /// after a failure, is an answer, and the places are drawn without it.
+    init?(_ footprint: Footprint?, snapshot: InsightsSnapshot) {
+        guard let footprint else { return nil }
+        period = snapshot.period
+        if case .ready(let segments) = footprint { self.segments = segments } else { segments = [] }
+        places = snapshot.places.prefix(40).map { CoordinateDTO(latitude: $0.latitude, longitude: $0.longitude) }
+    }
+
+    /// Whether this may stay up while the next one is drawn: a drive having
+    /// arrived since is fine, another period is not, nor is a path that is gone.
+    func canStandIn(for next: FootprintDrawing?) -> Bool {
+        guard let next else { return false }
+        return next.period == period && (segments.isEmpty || !next.segments.isEmpty)
+    }
+}
+
+enum FootprintText {
+    /// "17 places · 1,248 km"
+    static func summary(_ snapshot: InsightsSnapshot, units: UnitsDTO?, locale: Locale) -> String {
+        let count = snapshot.places.count
+        let places = count == 1 ? locale.appString("1 place") : locale.appFormat("%@ places", count.formatted())
+        return "\(places) · \(ValueFormatting.distance(snapshot.drives.distance, units: units, digits: 0))"
+    }
+
+    /// Why the path is missing. The places are worked out on the device and stay.
+    static func note(_ footprint: Footprint?, locale: Locale) -> String? {
+        switch footprint {
+        case .offline: locale.appString("Offline, only the all-time footprint is available")
+        case .failed(let message): message
+        case .ready, nil: nil
+        }
+    }
+
+    /// The panel over the map, for VoiceOver, which reads the whole of it as one.
+    static func spoken(_ snapshot: InsightsSnapshot, footprint: Footprint?, units: UnitsDTO?, locale: Locale) -> String {
+        [summary(snapshot, units: units, locale: locale), locale.appString(snapshot.period.title), note(footprint, locale: locale)]
+            .compactMap { $0 }
+            .joined(separator: ", ")
+    }
+
+    static func visits(_ count: Int, locale: Locale) -> String {
+        count == 1 ? locale.appString("1 visit") : locale.appFormat("%@ visits", count.formatted())
+    }
+}

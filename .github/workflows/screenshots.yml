@@ -1,0 +1,56 @@
+name: Screenshots
+
+# Takes the README pictures from demo mode. Runs only by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: ${{ matrix.family }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The largest phone and the largest tablet.
+          - family: iPhone
+            model: "^iPhone \\d+ Pro Max$"
+          - family: iPad
+            model: "^iPad Pro 13-inch"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick a simulator
+        id: simulator
+        run: python3 scripts/pick-simulator.py "${{ matrix.family }}" '${{ matrix.model }}' >> "$GITHUB_OUTPUT"
+
+      - name: Give it a tidy status bar
+        run: |
+          xcrun simctl bootstatus "${{ steps.simulator.outputs.udid }}" -b
+          xcrun simctl status_bar "${{ steps.simulator.outputs.udid }}" override \
+            --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 \
+            --batteryState charged --batteryLevel 100
+
+      - name: Capture
+        env:
+          TEST_RUNNER_KILOWISE_SCREENSHOT_DIR: ${{ runner.temp }}/shots
+        run: |
+          status=0
+          xcodebuild test \
+            -project Kilowise.xcodeproj \
+            -scheme Kilowise \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -only-testing:KilowiseUITests/ScreenshotCaptureTests \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/capture.log" 2>&1 || status=$?
+          grep -E "error:|Test Case .*(passed|failed|skipped)|\*\* TEST" "$RUNNER_TEMP/capture.log" || tail -50 "$RUNNER_TEMP/capture.log"
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.family }}
+          path: ${{ runner.temp }}/shots

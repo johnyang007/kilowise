@@ -1,0 +1,85 @@
+import MapKit
+import SwiftUI
+
+/// Where the car is, on the whole screen, with the way back to it.
+struct CarLocationView: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+    let coordinate: CoordinateDTO
+    @State private var camera: MapCameraPosition
+
+    init(coordinate: CoordinateDTO) {
+        self.coordinate = coordinate
+        _camera = State(initialValue: Self.position(coordinate))
+    }
+
+    private static func position(_ coordinate: CoordinateDTO) -> MapCameraPosition {
+        .region(MKCoordinateRegion(center: coordinate.mapCoordinate, latitudinalMeters: 700, longitudinalMeters: 700))
+    }
+
+    /// When the position was read, which for a sleeping car is when it stopped
+    /// being able to report one.
+    private var readAt: Date? {
+        environment.status?.carGeodata?.location?.isReported == true
+            ? environment.statusFetchedAt
+            : environment.lastLiveStatusAt
+    }
+
+    var body: some View {
+        Map(position: $camera) {
+            Annotation(environment.selectedVehicle?.name?.nilIfEmpty ?? "Tesla", coordinate: coordinate.mapCoordinate) {
+                VehicleMarker()
+            }
+            UserAnnotation()
+        }
+        .mapStyle(.standard(emphasis: .muted))
+        .mapControls { MapScaleView() }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
+                    .accessibilityIdentifier("car-location-close")
+                Spacer()
+                FloatingControl(title: "Show the vehicle", symbol: "location.fill") {
+                    Haptics.impact()
+                    withAnimation { camera = Self.position(coordinate) }
+                }
+                .accessibilityIdentifier("car-location-recenter")
+            }
+            .padding(.horizontal, DS.pagePadding)
+            .padding(.vertical, 8)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { panel }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("car-location-screen")
+    }
+
+    private var panel: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(environment.livePlace.name ?? locale.appString("Vehicle location"))
+                    .textRole(.title)
+                    .foregroundStyle(DS.textPrimary)
+                if let readAt {
+                    Text(locale.appFormat("updated at %@", ValueFormatting.readingTime(readAt)))
+                        .textRole(.caption)
+                        .foregroundStyle(DS.textSecondary)
+                }
+            }
+            Button(action: openDirections) {
+                Label("Directions in Maps", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+            }
+            .buttonStyle(.prominent)
+            .accessibilityIdentifier("car-location-directions")
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .readableColumn()
+    }
+
+    private func openDirections() {
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: coordinate.mapCoordinate))
+        item.name = environment.selectedVehicle?.name?.nilIfEmpty ?? "Tesla"
+        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDefault])
+    }
+}

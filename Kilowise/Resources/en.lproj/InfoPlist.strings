@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Scan the pairing code shown by the Tessalytics dashboard to sign a browser in.";
+"NSFaceIDUsageDescription" = "Confirm it is you before a browser gets read-only access.";
