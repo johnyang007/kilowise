@@ -63,10 +63,12 @@ struct RouteThumbnailView: View {
         ) {
             simplified = await HistoryPreviews.route(from: payload)
         } else {
-            // Asked for directly rather than through the repository, so the row
-            // does not pay for the write; opening the drive is what caches it.
+            // Kept as well as drawn: the row has paid for the download already,
+            // and opening the drive would otherwise pay for it again.
             guard !environment.isDemoMode, let client = try? environment.client(for: profile),
-                  let detail = try? await client.drive(carID: vehicle.id, driveID: driveID).drive else { return }
+                  let detail = try? await DriveRepository(context: context).fetchAndKeep(
+                      client: client, serverID: profile.id, carID: vehicle.id, driveID: driveID
+                  ) else { return }
             simplified = await HistoryPreviews.route(from: detail.driveDetails.map(\.coordinate))
         }
         guard !Task.isCancelled else { return }

@@ -221,6 +221,7 @@ final class AppEnvironment {
     private var historyTask: Task<Void, Never>?
     private var historyRefreshTask: Task<Void, Never>?
     private var historyRefreshID: UUID?
+    private var detailPrefetchTask: Task<Void, Never>?
     private var otherVehiclesReadAt: Date?
     private var otherVehiclesTask: Task<Void, Never>?
 
@@ -543,6 +544,8 @@ final class AppEnvironment {
 
     /// Gives up on the sync in flight, so the next car does not wait behind it.
     private func cancelHistoryRefresh() {
+        detailPrefetchTask?.cancel()
+        detailPrefetchTask = nil
         historyRefreshTask?.cancel()
         historyRefreshTask = nil
         historyRefreshID = nil
@@ -1608,6 +1611,35 @@ final class AppEnvironment {
         historyRefreshTask = nil
         historyRefreshID = nil
         isSyncingHistory = false
+        startDetailPrefetch(profile: profile, vehicle: vehicle)
+    }
+
+    /// How many of the newest drives are fetched ahead of being opened. About
+    /// 70 KB each once compressed; after the first time, only new drives.
+    static let prefetchedDrives = 10
+
+    /// Fetches the newest drives' details after a sync, so that opening one
+    /// does not wait on the largest download the app makes.
+    ///
+    /// Its own task rather than part of the sync, so the sync is reported as
+    /// finished without waiting for it; a car switch cancels it with the sync.
+    private func startDetailPrefetch(profile: ServerProfile, vehicle: Vehicle) {
+        guard !isDemoMode, !isOffline, isSelected(vehicle, on: profile),
+              let client = try? client(for: profile) else { return }
+        detailPrefetchTask?.cancel()
+        // The container, not just its context: a context whose container has
+        // gone crashes on use, and this can outlive the environment that started it.
+        let container = container
+        detailPrefetchTask = Task {
+            _ = await DriveRepository(context: container.mainContext).prefetchRecent(
+                client: client, serverID: profile.id, carID: vehicle.id, limit: Self.prefetchedDrives
+            )
+        }
+    }
+
+    /// For tests: waits for the drives being fetched ahead, if any.
+    func finishDetailPrefetch() async {
+        await detailPrefetchTask?.value
     }
 
     private func isSelected(_ vehicle: Vehicle, on profile: ServerProfile) -> Bool {

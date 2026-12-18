@@ -69,18 +69,56 @@ final class DriveRepository: DriveRepositoryProtocol {
         return (try? context.fetch(descriptor).first)?.payload
     }
 
+    /// Decoded away from the main actor: a long drive is twenty thousand samples.
     func detail(client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailDTO {
+        if let payload = cachedDetailPayload(serverID: serverID, carID: carID, driveID: driveID),
+           let decoded = await Task.detached(priority: .userInitiated, operation: {
+               try? JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: payload)
+           }).value { return decoded }
+        return try await fetchAndKeep(client: client(), serverID: serverID, carID: carID, driveID: driveID)
+    }
+
+    /// Asks the server for a drive and keeps it once it has ended, so that it is
+    /// downloaded once however many times it is drawn or opened.
+    ///
+    /// Encoded away from the main actor, for the same reason it is decoded there.
+    /// A drive still in progress is not kept: it would be missing the rest.
+    func fetchAndKeep(client: any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailDTO {
+        let detail = try await client.drive(carID: carID, driveID: driveID).drive
+        guard detail.endDate?.value != nil else { return detail }
+        let payload = try await Task.detached(priority: .utility) { try JSONEncoder().encode(detail) }.value
+        // Another caller may have kept it while this one was waiting.
+        guard cachedDetailPayload(serverID: serverID, carID: carID, driveID: driveID) == nil else { return detail }
         let key = DriveRecord.key(serverID: serverID, carID: carID, id: driveID)
-        let descriptor = FetchDescriptor<DetailCacheRecord>(predicate: #Predicate { $0.cacheKey == key })
-        if let cache = try context.fetch(descriptor).first,
-           let decoded = try? JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: cache.payload) { return decoded }
-        let detail = try await client().drive(carID: carID, driveID: driveID).drive
-        if detail.endDate?.value != nil {
-            let payload = try JSONEncoder().encode(detail)
-            context.insert(DetailCacheRecord(key: key, serverID: serverID, carID: carID, kind: "drive", backendID: driveID, payload: payload, completed: true))
-            try context.save()
-        }
+        context.insert(DetailCacheRecord(key: key, serverID: serverID, carID: carID, kind: "drive", backendID: driveID, payload: payload, completed: true))
+        try context.save()
         return detail
+    }
+
+    /// Fetches the newest ended drives that are not kept here yet, one at a time,
+    /// so the ones most likely to be opened next open without waiting.
+    ///
+    /// Stops at the first failure: a server that cannot answer one will not
+    /// answer the next either. Returns how many were kept.
+    func prefetchRecent(client: any VehicleDataAPI, serverID: UUID, carID: Int, limit: Int) async -> Int {
+        let server = serverID.uuidString
+        var descriptor = FetchDescriptor<DriveRecord>(
+            predicate: #Predicate { $0.serverID == server && $0.carID == carID && $0.endDate != nil },
+            sortBy: [SortDescriptor(\.startDate, order: .reverse)]
+        )
+        descriptor.fetchLimit = limit * 4
+        let candidates = ((try? context.fetch(descriptor)) ?? []).map(\.driveID)
+        let missing = candidates
+            .filter { cachedDetailPayload(serverID: serverID, carID: carID, driveID: $0) == nil }
+            .prefix(limit)
+        var kept = 0
+        for driveID in missing {
+            guard !Task.isCancelled,
+                  (try? await fetchAndKeep(client: client, serverID: serverID, carID: carID, driveID: driveID)) != nil
+            else { break }
+            kept += 1
+        }
+        return kept
     }
 }
 
