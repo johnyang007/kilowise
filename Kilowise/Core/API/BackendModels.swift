@@ -21,6 +21,16 @@ struct BackendMeta: Decodable, Sendable {
     let units: BackendUnits?
     let page: BackendPage?
     let freshness: BackendFreshness?
+    /// Present when a drive detail was asked for with `detail=`; absent from a
+    /// server that does not know the parameter, which then sent every sample.
+    let detail: BackendDetailMeta?
+    /// Ids a batch request named that this vehicle has no drive for.
+    let missing: [Int]?
+}
+
+struct BackendDetailMeta: Decodable, Sendable {
+    let mode: String?
+    var isSampled: Bool { mode == DriveDetailMode.sampled.rawValue }
 }
 
 struct BackendUnits: Decodable, Sendable {
@@ -71,8 +81,14 @@ struct BackendCapabilities: Decodable, Sendable {
         let actions: Actions?
         let liveState: LiveState?
         let units: [String]?
+        let driveDetail: DriveDetail?
 
         struct Analytics: Decodable, Sendable { let queries: Int? }
+        /// Sampled and batched drive details. Absent on servers without them.
+        struct DriveDetail: Decodable, Sendable {
+            let modes: [String]?
+            let batchLimit: Int?
+        }
         struct Actions: Decodable, Sendable { let enabled: Bool?; let upstream: String? }
         struct LiveState: Decodable, Sendable { let enabled: Bool?; let connected: Bool? }
     }
@@ -82,7 +98,16 @@ struct BackendCapabilities: Decodable, Sendable {
     /// Whether lock, sentry and openings will have real values.
     var supportsLiveState: Bool { capabilities?.liveState?.enabled ?? false }
     var analyticsQueryCount: Int { capabilities?.analytics?.queries ?? 0 }
+    /// How many drives one detail request may name; nil when the server cannot batch.
+    var driveBatchLimit: Int? {
+        guard let detail = capabilities?.driveDetail,
+              detail.modes?.contains(DriveDetailMode.sampled.rawValue) == true,
+              let limit = detail.batchLimit, limit > 0 else { return nil }
+        return limit
+    }
 }
+
+struct BackendDriveBatchDTO: Decodable, Sendable { let drives: [BackendDrive] }
 
 // MARK: - Vehicles
 
@@ -429,7 +454,9 @@ struct BackendDrive: Decodable, Sendable {
             consumptionNet: energy?.consumption,
             driveDetails: (samples ?? []).enumerated().compactMap { index, sample in
                 sample.drivePointDTO(id: id * 100_000 + index)
-            }
+            },
+            ascent: elevation?.ascent,
+            descent: elevation?.descent
         )
     }
 }

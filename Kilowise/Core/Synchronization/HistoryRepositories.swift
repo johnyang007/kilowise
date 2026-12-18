@@ -7,7 +7,7 @@ protocol DriveRepositoryProtocol {
     func refresh(client: any VehicleDataAPI, serverID: UUID, carID: Int, page: Int, filter: DateRangeFilter) async throws -> [DriveRecord]
     /// The client is only made when the drive is not stored here already: making one
     /// reads the keychain, and what is on the phone has to open without it.
-    func detail(client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailDTO
+    func detail(client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailResult
 }
 
 @MainActor
@@ -64,42 +64,88 @@ final class DriveRepository: DriveRepositoryProtocol {
     /// twenty thousand samples belongs off the main actor, and this hands over the
     /// bytes so it can happen there.
     func cachedDetailPayload(serverID: UUID, carID: Int, driveID: Int) -> Data? {
-        let key = DriveRecord.key(serverID: serverID, carID: carID, id: driveID)
-        let descriptor = FetchDescriptor<DetailCacheRecord>(predicate: #Predicate { $0.cacheKey == key })
-        return (try? context.fetch(descriptor).first)?.payload
+        cachedDetail(serverID: serverID, carID: carID, driveID: driveID)?.payload
     }
 
+    private func cachedDetail(serverID: UUID, carID: Int, driveID: Int) -> DetailCacheRecord? {
+        let key = DriveRecord.key(serverID: serverID, carID: carID, id: driveID)
+        let descriptor = FetchDescriptor<DetailCacheRecord>(predicate: #Predicate { $0.cacheKey == key })
+        return try? context.fetch(descriptor).first
+    }
+
+    /// The drive as listed, for the page to show while its detail loads.
+    func record(serverID: UUID, carID: Int, driveID: Int) -> DriveRecord? {
+        let key = DriveRecord.key(serverID: serverID, carID: carID, id: driveID)
+        let descriptor = FetchDescriptor<DriveRecord>(predicate: #Predicate { $0.cacheKey == key })
+        return try? context.fetch(descriptor).first
+    }
+
+    /// What is kept here, sampled or full, or else the sampled drive from the server.
     /// Decoded away from the main actor: a long drive is twenty thousand samples.
-    func detail(client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailDTO {
-        if let payload = cachedDetailPayload(serverID: serverID, carID: carID, driveID: driveID),
-           let decoded = await Task.detached(priority: .userInitiated, operation: {
-               try? JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: payload)
-           }).value { return decoded }
+    func detail(client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailResult {
+        if let kept = await decodedDetail(serverID: serverID, carID: carID, driveID: driveID) { return kept }
         return try await fetchAndKeep(client: client(), serverID: serverID, carID: carID, driveID: driveID)
+    }
+
+    /// Every sample, for the full-screen map: from here if the full drive is kept,
+    /// otherwise from the server, replacing a sampled copy.
+    func fullDetail(client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailResult {
+        if let kept = await decodedDetail(serverID: serverID, carID: carID, driveID: driveID), !kept.isSampled { return kept }
+        return try await fetchAndKeep(client: client(), serverID: serverID, carID: carID, driveID: driveID, detail: .full)
+    }
+
+    private func decodedDetail(serverID: UUID, carID: Int, driveID: Int) async -> DriveDetailResult? {
+        guard let record = cachedDetail(serverID: serverID, carID: carID, driveID: driveID) else { return nil }
+        let payload = record.payload, isSampled = record.isSampled
+        guard let decoded = await Task.detached(priority: .userInitiated, operation: {
+            try? JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: payload)
+        }).value else { return nil }
+        return DriveDetailResult(drive: decoded, isSampled: isSampled)
     }
 
     /// Asks the server for a drive and keeps it once it has ended, so that it is
     /// downloaded once however many times it is drawn or opened.
-    ///
-    /// Encoded away from the main actor, for the same reason it is decoded there.
-    /// A drive still in progress is not kept: it would be missing the rest.
-    func fetchAndKeep(client: any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailDTO {
-        let detail = try await client.drive(carID: carID, driveID: driveID).drive
-        guard detail.endDate?.value != nil else { return detail }
-        let payload = try await Task.detached(priority: .utility) { try JSONEncoder().encode(detail) }.value
-        // Another caller may have kept it while this one was waiting.
-        guard cachedDetailPayload(serverID: serverID, carID: carID, driveID: driveID) == nil else { return detail }
-        let key = DriveRecord.key(serverID: serverID, carID: carID, id: driveID)
-        context.insert(DetailCacheRecord(key: key, serverID: serverID, carID: carID, kind: "drive", backendID: driveID, payload: payload, completed: true))
-        try context.save()
-        return detail
+    func fetchAndKeep(
+        client: any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int, detail: DriveDetailMode = .sampled
+    ) async throws -> DriveDetailResult {
+        let result = try await client.drive(carID: carID, driveID: driveID, detail: detail)
+        try await keep(result, serverID: serverID, carID: carID)
+        return result
     }
 
-    /// Fetches the newest ended drives that are not kept here yet, one at a time,
-    /// so the ones most likely to be opened next open without waiting.
+    /// Keeps a drive that has ended. A drive still in progress is not kept: it
+    /// would be missing the rest. A full copy replaces a sampled one, never the
+    /// other way round.
     ///
-    /// Stops at the first failure: a server that cannot answer one will not
-    /// answer the next either. Returns how many were kept.
+    /// Encoded away from the main actor, for the same reason it is decoded there.
+    private func keep(_ result: DriveDetailResult, serverID: UUID, carID: Int) async throws {
+        let detail = result.drive
+        guard detail.endDate?.value != nil else { return }
+        if let kept = cachedDetail(serverID: serverID, carID: carID, driveID: detail.driveId),
+           !kept.isSampled || result.isSampled { return }
+        let payload = try await Task.detached(priority: .utility) { try JSONEncoder().encode(detail) }.value
+        // Looked up again: another caller may have kept it while this one was encoding.
+        if let kept = cachedDetail(serverID: serverID, carID: carID, driveID: detail.driveId) {
+            guard kept.isSampled, !result.isSampled else { return }
+            kept.payload = payload
+            kept.isSampled = false
+            kept.cachedAt = .now
+        } else {
+            let key = DriveRecord.key(serverID: serverID, carID: carID, id: detail.driveId)
+            context.insert(DetailCacheRecord(
+                key: key, serverID: serverID, carID: carID, kind: "drive", backendID: detail.driveId,
+                payload: payload, completed: true, isSampled: result.isSampled
+            ))
+        }
+        try context.save()
+    }
+
+    /// Fetches the newest ended drives that are not kept here yet, sampled and in
+    /// as few requests as the server allows, so the ones most likely to be opened
+    /// next open without waiting.
+    ///
+    /// Stops at the first failure: a server that cannot answer one request will
+    /// not answer the next either. Returns how many were kept.
     func prefetchRecent(client: any VehicleDataAPI, serverID: UUID, carID: Int, limit: Int) async -> Int {
         let server = serverID.uuidString
         var descriptor = FetchDescriptor<DriveRecord>(
@@ -108,15 +154,16 @@ final class DriveRepository: DriveRepositoryProtocol {
         )
         descriptor.fetchLimit = limit * 4
         let candidates = ((try? context.fetch(descriptor)) ?? []).map(\.driveID)
-        let missing = candidates
-            .filter { cachedDetailPayload(serverID: serverID, carID: carID, driveID: $0) == nil }
-            .prefix(limit)
+        let missing = Array(candidates
+            .filter { cachedDetail(serverID: serverID, carID: carID, driveID: $0) == nil }
+            .prefix(limit))
+        guard !missing.isEmpty, !Task.isCancelled,
+              let results = try? await client.drives(carID: carID, ids: missing, detail: .sampled)
+        else { return 0 }
         var kept = 0
-        for driveID in missing {
-            guard !Task.isCancelled,
-                  (try? await fetchAndKeep(client: client, serverID: serverID, carID: carID, driveID: driveID)) != nil
-            else { break }
-            kept += 1
+        for result in results {
+            guard !Task.isCancelled, (try? await keep(result, serverID: serverID, carID: carID)) != nil else { break }
+            if result.drive.endDate?.value != nil { kept += 1 }
         }
         return kept
     }

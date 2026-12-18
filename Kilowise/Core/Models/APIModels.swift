@@ -389,7 +389,29 @@ struct DriveDetailDTO: Codable, Identifiable, Sendable {
     let startAddress: String?; let endAddress: String?; let odometerDetails: OdometerDetailsDTO?
     let durationMin: Int?; let durationStr: String?; let speedMax: Double?; let speedAvg: Double?
     let energyConsumedNet: Double?; let consumptionNet: Double?; let driveDetails: [DrivePointDTO]
+    /// Metres climbed and descended as the server worked them out from every
+    /// sample. Preferred over summing `driveDetails`, which may be thinned.
+    /// Optional so drives kept before these existed still decode.
+    var ascent: Double?
+    var descent: Double?
     var id: Int { driveId }
+}
+
+/// How many of a drive's samples to ask for.
+enum DriveDetailMode: String, Sendable {
+    /// Every sample.
+    case full
+    /// The ones that shape the route and the charts: ends, turns, stops, peaks.
+    case sampled
+}
+
+/// A drive as the server sent it, and whether its samples were thinned.
+///
+/// A server without sampling answers every request in full, so this is what came
+/// back, not what was asked for.
+struct DriveDetailResult: Sendable {
+    let drive: DriveDetailDTO
+    let isSampled: Bool
 }
 struct DrivePointDTO: Codable, Identifiable, Sendable {
     let detailId: Int; let date: FlexibleDate?; let latitude: Double; let longitude: Double

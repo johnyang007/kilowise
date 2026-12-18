@@ -22,8 +22,9 @@ struct DriveFigures: Equatable, Sendable {
         }()
         let heights = detail.driveDetails.compactMap(\.elevation)
         let steps = zip(heights.dropFirst(), heights).map { $0.0 - $0.1 }
-        climbed = steps.isEmpty ? nil : steps.filter { $0 > 0 }.reduce(0, +)
-        descended = steps.isEmpty ? nil : steps.filter { $0 < 0 }.map(abs).reduce(0, +)
+        // The server's figures come from every sample; the ones here may be thinned.
+        climbed = detail.ascent ?? (steps.isEmpty ? nil : steps.filter { $0 > 0 }.reduce(0, +))
+        descended = detail.descent ?? (steps.isEmpty ? nil : steps.filter { $0 < 0 }.map(abs).reduce(0, +))
         let temperatures = detail.driveDetails.compactMap { $0.climateInfo?.outsideTemp }
         outsideTemperature = temperatures.isEmpty ? nil : temperatures.reduce(0, +) / Double(temperatures.count)
     }

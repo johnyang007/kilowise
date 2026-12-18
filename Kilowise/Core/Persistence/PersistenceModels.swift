@@ -168,9 +168,13 @@ final class ChargeRecord {
 final class DetailCacheRecord {
     @Attribute(.unique) var cacheKey: String; var serverID: String; var carID: Int; var kind: String; var backendID: Int
     @Attribute(.externalStorage) var payload: Data; var completed: Bool; var cachedAt: Date
-    init(key: String, serverID: UUID, carID: Int, kind: String, backendID: Int, payload: Data, completed: Bool) {
+    /// A drive kept with thinned samples, to be replaced by the full one when that
+    /// is fetched. Defaults to false so everything kept before sampling existed,
+    /// which was always full, stays full.
+    var isSampled: Bool = false
+    init(key: String, serverID: UUID, carID: Int, kind: String, backendID: Int, payload: Data, completed: Bool, isSampled: Bool = false) {
         cacheKey = key; self.serverID = serverID.uuidString; self.carID = carID; self.kind = kind; self.backendID = backendID
-        self.payload = payload; self.completed = completed; cachedAt = .now
+        self.payload = payload; self.completed = completed; cachedAt = .now; self.isSampled = isSampled
     }
 }
 

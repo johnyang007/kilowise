@@ -25,8 +25,8 @@ final class DriveDetailCacheTests: XCTestCase {
 
         let offline = DetailAPI(ended: [], isDown: true)
         let opened = try await repository.detail(client: offline, serverID: server, carID: 1, driveID: 7)
-        XCTAssertEqual(opened.driveId, 7)
-        XCTAssertEqual(opened.driveDetails.count, 2)
+        XCTAssertEqual(opened.drive.driveId, 7)
+        XCTAssertEqual(opened.drive.driveDetails.count, 2)
         XCTAssertEqual(offline.asked, [])
     }
 
@@ -91,12 +91,12 @@ final class DriveDetailCacheTests: XCTestCase {
         let profile = TestSupport.profile()
         environment.selectedProfile = profile
         environment.selectedVehicle = TestSupport.vehicle(1, server: profile.id)
-        let drives = (1...12).map { id in
+        let drives = (1...22).map { id in
             #"{"id":\#(id),"start_date":"2026-08-\#(String(format: "%02d", id))T10:00:00Z","end_date":"2026-08-\#(String(format: "%02d", id))T10:30:00Z","distance":5}"#
         }
         transport.on("/v1/vehicles/1/drives", #"{"data":{"drives":[\#(drives.reversed().joined(separator: ","))]},"meta":{}}"#)
         transport.on("/v1/vehicles/1/charges", #"{"data":{"charges":[]},"meta":{}}"#)
-        for id in 1...12 {
+        for id in 1...22 {
             transport.on("/v1/vehicles/1/drives/\(id)", """
             {"data":{"drive":{"id":\(id),"start_date":"2026-08-01T10:00:00Z","end_date":"2026-08-01T10:30:00Z",
             "samples":[{"date":"2026-08-01T10:00:00Z","latitude":1,"longitude":1}]}},"meta":{}}
@@ -111,9 +111,14 @@ final class DriveDetailCacheTests: XCTestCase {
             guard parts.count == 5, parts[3] == "drives" else { return nil }
             return Int(parts[4])
         }
-        XCTAssertEqual(fetched, Array((3...12).reversed()), "The ten newest, newest first")
+        // No `/v1` here, so the server is not known to batch: one at a time.
+        XCTAssertEqual(fetched, Array((3...22).reversed()), "The twenty newest, newest first")
+        XCTAssertTrue(transport.requests.allSatisfy { request in
+            !(request.url?.path ?? "").hasPrefix("/v1/vehicles/1/drives/")
+                || request.url?.query?.contains("detail=sampled") == true
+        }, "Sampled, ahead of being opened")
         let repository = DriveRepository(context: container.mainContext)
-        XCTAssertNotNil(repository.cachedDetailPayload(serverID: profile.id, carID: 1, driveID: 12))
+        XCTAssertNotNil(repository.cachedDetailPayload(serverID: profile.id, carID: 1, driveID: 22))
         XCTAssertNil(repository.cachedDetailPayload(serverID: profile.id, carID: 1, driveID: 2))
     }
 

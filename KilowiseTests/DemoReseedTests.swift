@@ -29,7 +29,7 @@ final class DemoReseedTests: XCTestCase {
             XCTAssertFalse(driven.isEmpty)
             for record in driven {
                 let detail = try await drives.detail(client: self.noClient(), serverID: profile, carID: 1, driveID: record.driveID)
-                XCTAssertFalse(detail.driveDetails.isEmpty)
+                XCTAssertFalse(detail.drive.driveDetails.isEmpty)
             }
 
             let charges = ChargeRepository(context: context)

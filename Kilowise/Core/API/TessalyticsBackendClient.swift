@@ -21,6 +21,7 @@ struct TessalyticsBackendClient: VehicleDataAPI, Sendable {
     private let transport: any HTTPTransport
     private let decoder: JSONDecoder
     private let timeout: TimeInterval
+    private let driveDetailSupport: DriveDetailSupport
 
     /// Ask for the units the server itself is configured for, so the app keeps
     /// rendering in the owner's chosen scale without having to convert.
@@ -34,8 +35,10 @@ struct TessalyticsBackendClient: VehicleDataAPI, Sendable {
         baseURL: URL,
         authentication: Authentication,
         transport: any HTTPTransport = URLSession.shared,
-        timeout: TimeInterval = 30
+        timeout: TimeInterval = 30,
+        driveDetailSupport: DriveDetailSupport = .shared
     ) {
+        self.driveDetailSupport = driveDetailSupport
         self.baseURL = baseURL
         self.authentication = authentication
         self.transport = transport
@@ -122,6 +125,53 @@ struct TessalyticsBackendClient: VehicleDataAPI, Sendable {
             drive: response.data.drive.detailDTO,
             units: response.meta?.units?.unitsDTO
         )
+    }
+
+    func drive(carID: Int, driveID: Int, detail: DriveDetailMode) async throws -> DriveDetailResult {
+        // A server without sampling ignores the parameter and sends every sample,
+        // and its answer then carries no `meta.detail` to say otherwise.
+        let response = try await get(
+            "v1/vehicles/\(carID)/drives/\(driveID)",
+            query: [
+                URLQueryItem(name: "units", value: Self.unitSystem),
+                URLQueryItem(name: "samples", value: "true"),
+                URLQueryItem(name: "detail", value: detail.rawValue)
+            ],
+            as: BackendEnvelope<BackendDriveWrapperDTO>.self
+        )
+        return DriveDetailResult(drive: response.data.drive.detailDTO, isSampled: response.meta?.detail?.isSampled ?? false)
+    }
+
+    func drives(carID: Int, ids: [Int], detail: DriveDetailMode) async throws -> [DriveDetailResult] {
+        var seen = Set<Int>()
+        let unique = ids.filter { seen.insert($0).inserted }
+        guard !unique.isEmpty else { return [] }
+        let limit: Int?
+        do {
+            limit = try await driveDetailSupport.batchLimit(for: baseURL) { try await capabilities() }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            limit = nil
+        }
+        guard let limit else { return try await drivesOneAtATime(carID: carID, ids: unique, detail: detail) }
+
+        var results: [DriveDetailResult] = []
+        for start in stride(from: 0, to: unique.count, by: limit) {
+            let chunk = unique[start..<min(start + limit, unique.count)]
+            let response = try await get(
+                "v1/vehicles/\(carID)/drives/details",
+                query: [
+                    URLQueryItem(name: "ids", value: chunk.map(String.init).joined(separator: ",")),
+                    URLQueryItem(name: "detail", value: detail.rawValue),
+                    URLQueryItem(name: "units", value: Self.unitSystem)
+                ],
+                as: BackendEnvelope<BackendDriveBatchDTO>.self
+            )
+            let isSampled = response.meta?.detail?.isSampled ?? false
+            results += response.data.drives.map { DriveDetailResult(drive: $0.detailDTO, isSampled: isSampled) }
+        }
+        return results
     }
 
     func charges(carID: Int, page: Int, show: Int = 30, filter: DateRangeFilter = .init()) async throws -> ChargesDataDTO {
@@ -398,5 +448,23 @@ private extension DateRangeFilter {
         if let minimumDistance { items.append(URLQueryItem(name: "min_distance", value: String(minimumDistance))) }
         if let maximumDistance { items.append(URLQueryItem(name: "max_distance", value: String(maximumDistance))) }
         return items
+    }
+}
+
+/// Whether each server can send several drives at once, asked once per server.
+///
+/// The answer comes from `/v1`, which says nothing that changes while the app
+/// runs. A failed probe is not remembered, so the next batch asks again.
+actor DriveDetailSupport {
+    static let shared = DriveDetailSupport()
+
+    /// A stored nil means the server was asked and cannot batch.
+    private var limits: [URL: Int?] = [:]
+
+    func batchLimit(for server: URL, probe: @Sendable () async throws -> BackendCapabilities) async throws -> Int? {
+        if let known = limits[server] { return known }
+        let limit = try await probe().driveBatchLimit
+        limits[server] = .some(limit)
+        return limit
     }
 }

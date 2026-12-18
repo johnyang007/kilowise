@@ -16,6 +16,14 @@ struct DriveDetailView: View {
     @State private var errorMessage: String?
     @State private var shared: SummaryCardContent?
     @State private var isShowingRoute = false
+    /// What the list knows about the drive, shown until its samples arrive.
+    @State private var preview: Preview?
+    /// Whether `detail` has thinned samples, so the full-screen map should fetch
+    /// every one.
+    @State private var isSampled = false
+    /// The route from every sample, simplified finely enough to zoom into. Only
+    /// once the full-screen map has asked for it.
+    @State private var detailedRoute: [CoordinateDTO]?
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
 
@@ -28,6 +36,8 @@ struct DriveDetailView: View {
                     self.errorMessage = nil
                     Task { await load() }
                 }
+            } else if let preview {
+                content(preview.detail, preview: preview)
             } else {
                 LoadingPanel(title: "Loading route")
             }
@@ -40,7 +50,9 @@ struct DriveDetailView: View {
             }
         }
         .sheet(item: $shared) { SummaryCardShareSheet(content: $0) }
-        .fullScreenCover(isPresented: $isShowingRoute) { RouteScreen(route: route) }
+        .fullScreenCover(isPresented: $isShowingRoute) { RouteScreen(route: detailedRoute ?? route) }
+        // Every sample, only when someone wants to look closely.
+        .task(id: isShowingRoute) { if isShowingRoute { await loadFull() } }
         // The charts are worked out in the units on screen, which can change
         // under an open page.
         .task(id: LoadKey(driveID: driveID, units: units)) { await load() }
@@ -53,8 +65,10 @@ struct DriveDetailView: View {
         let units: UnitsDTO
     }
 
-    @ViewBuilder private func content(_ detail: DriveDetailDTO) -> some View {
+    @ViewBuilder private func content(_ detail: DriveDetailDTO, preview: Preview? = nil) -> some View {
         let figures = DriveFigures(detail)
+        let startLevel = preview?.startLevel ?? figures.startLevel
+        let endLevel = preview?.endLevel ?? figures.endLevel
         GlassCard {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -69,7 +83,13 @@ struct DriveDetailView: View {
                 if detail.endDate?.value == nil { StatusPill(text: "In progress", tone: .live) }
                 if isEmbedded { shareButton.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle) }
             }
-            if route.count > 1 {
+            if preview != nil {
+                RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
+                    .fill(DS.track)
+                    .frame(height: 240)
+                    .overlay { ProgressView() }
+                    .accessibilityLabel("Loading route")
+            } else if route.count > 1 {
                 RouteMap(route: route) { isShowingRoute = true }
             }
         }
@@ -98,15 +118,19 @@ struct DriveDetailView: View {
             )
             MetricTile(
                 title: "Battery",
-                value: levels(figures.startLevel, figures.endLevel) ?? "Not reported",
-                detail: zip(figures.startLevel, figures.endLevel).map {
+                value: levels(startLevel, endLevel) ?? "Not reported",
+                detail: zip(startLevel, endLevel).map {
                     locale.appFormat("%@ points used", "\(max($0 - $1, 0))")
                 },
                 isInset: true
             )
         }
-        TelemetryChartCard(title: "Along the way", series: charts)
-        if figures.climbed != nil || figures.outsideTemperature != nil {
+        if preview != nil {
+            SkeletonCard(height: 220)
+        } else {
+            TelemetryChartCard(title: "Along the way", series: charts)
+        }
+        if preview == nil, figures.climbed != nil || figures.outsideTemperature != nil {
             SectionCard("Conditions") {
                 if let climbed = figures.climbed, let descended = figures.descended {
                     DetailRow(title: "Climbed", value: ValueFormatting.number(climbed, unit: "m", digits: 0))
@@ -159,22 +183,81 @@ struct DriveDetailView: View {
 
     private func load() async {
         guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else { return }
+        let repository = DriveRepository(context: context)
+        if detail == nil, preview == nil, let record = repository.record(serverID: profile.id, carID: vehicle.id, driveID: driveID) {
+            preview = Preview(record)
+        }
         do {
-            let loaded = try await DriveRepository(context: context).detail(
+            let loaded = try await repository.detail(
                 client: environment.client(for: profile), serverID: profile.id, carID: vehicle.id, driveID: driveID
             )
-            let units = units
-            // Twenty thousand samples, simplified and thinned away from the main actor.
-            let prepared = await Task.detached(priority: .userInitiated) {
-                (RouteSimplifier.simplify(loaded.driveDetails.map(\.coordinate)), loaded.charts(units: units))
-            }.value
-            guard !Task.isCancelled else { return }
-            (route, charts) = prepared
-            detail = loaded
+            await show(loaded)
         } catch {
             if error is CancellationError || Task.isCancelled { return }
             errorMessage = error.userFacingMessage
         }
+    }
+
+    /// Replaces a sampled drive with every sample. A failure leaves the sampled
+    /// one on screen: it is the same route, just less of it.
+    private func loadFull() async {
+        guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle,
+              detail != nil, isSampled || detailedRoute == nil else { return }
+        guard let full = try? await DriveRepository(context: context).fullDetail(
+            client: environment.client(for: profile), serverID: profile.id, carID: vehicle.id, driveID: driveID
+        ) else { return }
+        await show(full)
+        guard !Task.isCancelled else { return }
+        let coordinates = full.drive.driveDetails.map(\.coordinate), tolerance = Self.detailedTolerance
+        detailedRoute = await Task.detached(priority: .userInitiated) {
+            RouteSimplifier.simplify(coordinates, tolerance: tolerance)
+        }.value
+    }
+
+    /// About a metre: close to what a phone shows zoomed in on a street.
+    private static let detailedTolerance = 0.00001
+
+    private func show(_ loaded: DriveDetailResult) async {
+        let units = units
+        let drive = loaded.drive
+        // Twenty thousand samples, simplified and thinned away from the main actor.
+        let prepared = await Task.detached(priority: .userInitiated) {
+            (RouteSimplifier.simplify(drive.driveDetails.map(\.coordinate)), drive.charts(units: units))
+        }.value
+        guard !Task.isCancelled else { return }
+        (route, charts) = prepared
+        detail = drive
+        isSampled = loaded.isSampled
+        preview = nil
+    }
+}
+
+/// The drive as the list has it: every figure but the samples.
+private struct Preview {
+    let detail: DriveDetailDTO
+    let startLevel: Int?
+    let endLevel: Int?
+
+    @MainActor init(_ record: DriveRecord) {
+        detail = DriveDetailDTO(
+            driveId: record.driveID,
+            startDate: record.startDate.map { FlexibleDate($0) },
+            endDate: record.endDate.map { FlexibleDate($0) },
+            startAddress: record.startAddress,
+            endAddress: record.endAddress,
+            odometerDetails: OdometerDetailsDTO(
+                odometerStart: record.odometerStart, odometerEnd: record.odometerEnd, odometerDistance: record.distance
+            ),
+            durationMin: record.durationMinutes,
+            durationStr: nil,
+            speedMax: record.speedMax,
+            speedAvg: record.speedAverage,
+            energyConsumedNet: record.energy,
+            consumptionNet: record.efficiency,
+            driveDetails: []
+        )
+        startLevel = record.startLevel
+        endLevel = record.endLevel
     }
 }
 

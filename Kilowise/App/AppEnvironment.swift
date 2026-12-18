@@ -1614,9 +1614,10 @@ final class AppEnvironment {
         startDetailPrefetch(profile: profile, vehicle: vehicle)
     }
 
-    /// How many of the newest drives are fetched ahead of being opened. About
-    /// 70 KB each once compressed; after the first time, only new drives.
-    static let prefetchedDrives = 10
+    /// How many of the newest drives are fetched ahead of being opened: one
+    /// request of sampled drives on a server that batches, a few kilobytes each
+    /// once compressed. After the first time, only new drives.
+    static let prefetchedDrives = 20
 
     /// Fetches the newest drives' details after a sync, so that opening one
     /// does not wait on the largest download the app makes.

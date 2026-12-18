@@ -69,7 +69,7 @@ struct RouteThumbnailView: View {
                   let detail = try? await DriveRepository(context: context).fetchAndKeep(
                       client: client, serverID: profile.id, carID: vehicle.id, driveID: driveID
                   ) else { return }
-            simplified = await HistoryPreviews.route(from: detail.driveDetails.map(\.coordinate))
+            simplified = await HistoryPreviews.route(from: detail.drive.driveDetails.map(\.coordinate))
         }
         guard !Task.isCancelled else { return }
         HistoryPreviews.shared.store(route: simplified, for: cacheKey)

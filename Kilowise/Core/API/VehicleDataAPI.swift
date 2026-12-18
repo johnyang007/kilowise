@@ -21,12 +21,44 @@ protocol VehicleDataAPI: Sendable {
     func status(carID: Int) async throws -> StatusDataDTO
     func drives(carID: Int, page: Int, show: Int, filter: DateRangeFilter) async throws -> DrivesDataDTO
     func drive(carID: Int, driveID: Int) async throws -> DriveDataDTO
+    /// One drive with as many samples as `detail` asks for, or all of them from a
+    /// server that cannot thin them.
+    func drive(carID: Int, driveID: Int, detail: DriveDetailMode) async throws -> DriveDetailResult
+    /// Several drives, in as few requests as the server allows. Ids the vehicle
+    /// has no drive for are left out.
+    func drives(carID: Int, ids: [Int], detail: DriveDetailMode) async throws -> [DriveDetailResult]
     func charges(carID: Int, page: Int, show: Int, filter: DateRangeFilter) async throws -> ChargesDataDTO
     func charge(carID: Int, chargeID: Int) async throws -> ChargeDataDTO
     func currentCharge(carID: Int) async throws -> ChargeDataDTO
     func batteryHealth(carID: Int) async throws -> BatteryHealthDataDTO
     func updates(carID: Int) async throws -> UpdatesDataDTO
     func globalSettings() async throws -> GlobalSettingsDataDTO
+}
+
+extension VehicleDataAPI {
+    /// For servers, and test doubles, that only know the full drive.
+    func drive(carID: Int, driveID: Int, detail: DriveDetailMode) async throws -> DriveDetailResult {
+        DriveDetailResult(drive: try await drive(carID: carID, driveID: driveID).drive, isSampled: false)
+    }
+
+    func drives(carID: Int, ids: [Int], detail: DriveDetailMode) async throws -> [DriveDetailResult] {
+        try await drivesOneAtATime(carID: carID, ids: ids, detail: detail)
+    }
+
+    /// One request per drive. Stops at the first failure: a server that cannot
+    /// answer one will not answer the next.
+    func drivesOneAtATime(carID: Int, ids: [Int], detail: DriveDetailMode) async throws -> [DriveDetailResult] {
+        var results: [DriveDetailResult] = []
+        for driveID in ids {
+            try Task.checkCancellation()
+            do {
+                results.append(try await drive(carID: carID, driveID: driveID, detail: detail))
+            } catch ClientError.notFound {
+                continue
+            }
+        }
+        return results
+    }
 }
 
 enum ClientError: Error, Equatable, LocalizedError, Sendable {
