@@ -718,7 +718,7 @@ struct RouteThumbnailView: View {
         let persist = isCompleted
         let cache = RouteSnapshotCache.shared
         let onComplete: RouteSnapshotCoordinator.CompletionHandler? = persist ? { rendered in
-            Task { @MainActor in
+            _ = Task { @MainActor in
                 cache.store(rendered, forKey: renderKey, persist: true)
             }
         } : nil
@@ -859,7 +859,7 @@ struct RouteSnapshotView: View {
         let persist = isCompleted
         let cache = RouteSnapshotCache.shared
         let onComplete: RouteSnapshotCoordinator.CompletionHandler? = persist ? { rendered in
-            Task { @MainActor in
+            _ = Task { @MainActor in
                 cache.store(rendered, forKey: cacheKey, persist: true)
             }
         } : nil
