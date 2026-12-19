@@ -146,6 +146,70 @@ final class RouteThumbnailOptimizationTests: XCTestCase {
         XCTAssertEqual(afterRemoveAll, 0)
     }
 
+    func testDiskStoreExcludesBackupWritesJPEGAndReadsLegacyPNG() async throws {
+        let defaultDir = try XCTUnwrap(RouteThumbnailDiskStore.defaultDirectory)
+        XCTAssertEqual(defaultDir.lastPathComponent, "RouteThumbnails")
+        XCTAssertEqual(defaultDir.deletingLastPathComponent().lastPathComponent, "Application Support")
+
+        let cache = RouteSnapshotCache(directory: tempDirectory, memoryCountLimit: 10, diskFileLimit: 20)
+        let server = UUID()
+        let legacyKey = RouteSnapshotCache.cacheKey(
+            recordKey: DriveRecord.key(serverID: server, carID: 1, id: 101),
+            size: CGSize(width: 74, height: 58),
+            isDark: false
+        )
+        let freshKey = RouteSnapshotCache.cacheKey(
+            recordKey: DriveRecord.key(serverID: server, carID: 1, id: 102),
+            size: CGSize(width: 74, height: 58),
+            isDark: true
+        )
+
+        let pngData = try XCTUnwrap(solidImage(.systemOrange).pngData())
+        let legacyURL = tempDirectory.appendingPathComponent(
+            RouteThumbnailDiskStore.filename(forKey: legacyKey, ext: "png")
+        )
+        try pngData.write(to: legacyURL, options: .atomic)
+
+        let hasLegacy = await cache.hasCachedImage(forKey: legacyKey)
+        XCTAssertTrue(hasLegacy)
+        let restoredLegacy = await cache.cachedImage(forKey: legacyKey, persistable: true)
+        XCTAssertNotNil(restoredLegacy, "Existing PNG thumbnails remain readable after format upgrade")
+
+        await cache.storeAndPersist(solidImage(.systemPurple), forKey: freshKey)
+        let jpegURL = tempDirectory.appendingPathComponent(
+            RouteThumbnailDiskStore.filename(forKey: freshKey, ext: "jpg")
+        )
+        XCTAssertTrue(FileManager.default.fileExists(atPath: jpegURL.path), "New thumbnails persist as JPEG")
+
+        let freshDirURL = URL(fileURLWithPath: tempDirectory.path)
+        let values = try freshDirURL.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(values.isExcludedFromBackup, true, "Thumbnail directory is excluded from backups")
+    }
+
+    func testWarmMemoryLoadsDiskThumbnailsInParallel() async {
+        let cache = RouteSnapshotCache(directory: tempDirectory, memoryCountLimit: 20, diskFileLimit: 20)
+        let server = UUID()
+        let keys = (1...4).map { id in
+            RouteSnapshotCache.cacheKey(
+                recordKey: DriveRecord.key(serverID: server, carID: 1, id: id),
+                size: CGSize(width: 74, height: 58),
+                isDark: false
+            )
+        }
+        for key in keys {
+            await cache.storeAndPersist(solidImage(.systemIndigo), forKey: key)
+        }
+        cache.clearMemory()
+        for key in keys {
+            XCTAssertNil(cache.memoryImage(forKey: key))
+        }
+
+        await cache.warmMemory(keys: keys)
+        for key in keys {
+            XCTAssertNotNil(cache.memoryImage(forKey: key), "warmMemory populates NSCache synchronously for frame 1")
+        }
+    }
+
     // MARK: - RouteSnapshotCoordinator (Concurrency, LIFO, Dedup, Cancellation)
 
     func testCoordinatorBoundsConcurrencyAndPrioritisesNewestRequestLIFO() async throws {
@@ -318,6 +382,231 @@ final class RouteThumbnailOptimizationTests: XCTestCase {
         let soloResult = await solo.value
         XCTAssertNil(soloResult)
         try await waitUntil { cancelledFlag.withLock { $0 } }
+    }
+
+    func testCoordinatorKeepInFlightOnCancelPersistsAndReusesRunningRender() async throws {
+        let coordinator = RouteSnapshotCoordinator(maxConcurrent: 1)
+        let started = AsyncGate()
+        let release = AsyncGate()
+        let tracker = ConcurrencyTracker()
+        let completedCount = OSAllocatedUnfairLock(initialState: 0)
+        let sample = solidImage(.systemGreen)
+
+        let firstWaiter = Task {
+            await coordinator.render(
+                key: "in-flight",
+                priority: .foreground,
+                keepInFlightOnCancel: true,
+                onComplete: { _ in completedCount.withLock { $0 += 1 } }
+            ) {
+                tracker.enter("in-flight")
+                await started.open()
+                await release.wait()
+                tracker.leave()
+                return sample
+            }
+        }
+        await started.wait()
+
+        // Queued job (not yet started) still cancels cleanly even with keepInFlightOnCancel.
+        let queued = Task {
+            await coordinator.render(
+                key: "queued",
+                priority: .foreground,
+                keepInFlightOnCancel: true
+            ) {
+                tracker.enter("queued")
+                tracker.leave()
+                return sample
+            }
+        }
+        try await Task.sleep(for: .milliseconds(15))
+        queued.cancel()
+        let queuedResult = await queued.value
+        XCTAssertNil(queuedResult)
+
+        // Cancel the initial waiter once the render is already running.
+        firstWaiter.cancel()
+        let firstResult = await firstWaiter.value
+        XCTAssertNil(firstResult)
+
+        // Returning waiter re-attaches to the running job without invoking the renderer twice.
+        let returningWaiter = Task {
+            await coordinator.render(
+                key: "in-flight",
+                priority: .foreground,
+                keepInFlightOnCancel: true,
+                onComplete: { _ in completedCount.withLock { $0 += 1 } }
+            ) {
+                tracker.enter("in-flight-duplicate")
+                tracker.leave()
+                return sample
+            }
+        }
+        try await Task.sleep(for: .milliseconds(15))
+        await release.open()
+
+        let returned = await returningWaiter.value
+        XCTAssertNotNil(returned)
+        XCTAssertEqual(tracker.startedOrder, ["in-flight"], "Queued job never ran and in-flight render was not duplicated")
+        XCTAssertEqual(completedCount.withLock { $0 }, 1, "onComplete runs once per render")
+    }
+
+    func testCoordinatorCancelAllCancelsKeepInFlightJobsAndSuppressesOnComplete() async throws {
+        let coordinator = RouteSnapshotCoordinator(maxConcurrent: 1)
+        let started = AsyncGate()
+        let cancelledFlag = OSAllocatedUnfairLock(initialState: false)
+        let completedCount = OSAllocatedUnfairLock(initialState: 0)
+        let sample = solidImage()
+
+        let waiter = Task {
+            await coordinator.render(
+                key: "serverA:1:drive:1",
+                priority: .foreground,
+                keepInFlightOnCancel: true,
+                onComplete: { _ in completedCount.withLock { $0 += 1 } }
+            ) {
+                await started.open()
+                return await withTaskCancellationHandler {
+                    try? await Task.sleep(for: .seconds(10))
+                    return sample
+                } onCancel: {
+                    cancelledFlag.withLock { $0 = true }
+                }
+            }
+        }
+        await started.wait()
+        waiter.cancel()
+        _ = await waiter.value
+
+        await coordinator.cancelAll(matchingPrefix: "serverA:")
+        try await waitUntil { cancelledFlag.withLock { $0 } }
+        XCTAssertEqual(completedCount.withLock { $0 }, 0)
+    }
+
+    func testCoordinatorForegroundPreemptsAndPromotesBackgroundJobs() async throws {
+        let coordinator = RouteSnapshotCoordinator(maxConcurrent: 3, maxBackgroundConcurrent: 1)
+        let bgGate = AsyncGate()
+        let fgGate = AsyncGate()
+        let tracker = ConcurrencyTracker()
+        let sample = solidImage()
+
+        let bg1 = Task {
+            await coordinator.render(key: "bg1", priority: .background) {
+                tracker.enter("bg1")
+                await bgGate.wait()
+                tracker.leave()
+                return sample
+            }
+        }
+        try await waitUntil { tracker.startedOrder == ["bg1"] }
+
+        let bg2 = Task {
+            await coordinator.render(key: "bg2", priority: .background) {
+                tracker.enter("bg2")
+                tracker.leave()
+                return sample
+            }
+        }
+        let bg3 = Task {
+            await coordinator.render(key: "bg3", priority: .background) {
+                tracker.enter("bg3")
+                await fgGate.wait()
+                tracker.leave()
+                return sample
+            }
+        }
+        try await Task.sleep(for: .milliseconds(20))
+        XCTAssertEqual(tracker.startedOrder, ["bg1"], "Background concurrency stays bounded at 1")
+
+        // Foreground row starts immediately in a spare slot without waiting on bg1.
+        let fg1 = Task {
+            await coordinator.render(key: "fg1", priority: .foreground) {
+                tracker.enter("fg1")
+                await fgGate.wait()
+                tracker.leave()
+                return sample
+            }
+        }
+        try await waitUntil { tracker.startedOrder.contains("fg1") }
+
+        // Requesting queued bg3 from foreground promotes it ahead of bg2 immediately.
+        let fgPromote = Task {
+            await coordinator.render(key: "bg3", priority: .foreground) {
+                tracker.enter("bg3-dup")
+                tracker.leave()
+                return sample
+            }
+        }
+        try await waitUntil { tracker.startedOrder.contains("bg3") }
+        XCTAssertFalse(tracker.startedOrder.contains("bg2"), "Promoted bg3 jumps ahead of queued bg2")
+
+        await fgGate.open()
+        await bgGate.open()
+        _ = await (bg1.value, bg2.value, bg3.value, fg1.value, fgPromote.value)
+        XCTAssertEqual(Set(tracker.startedOrder), Set(["bg1", "bg2", "bg3", "fg1"]))
+    }
+
+    func testPrewarmerSkipsCachedAndShortRoutesAndPersistsRenderedDrives() async {
+        let cache = RouteSnapshotCache(directory: tempDirectory, memoryCountLimit: 20, diskFileLimit: 20)
+        let coordinator = RouteSnapshotCoordinator(maxConcurrent: 2, maxBackgroundConcurrent: 1)
+        let renderedSizes = OSAllocatedUnfairLock(initialState: [Int]())
+        let sample = solidImage(.systemTeal)
+        let prewarmer = RouteThumbnailPrewarmer(
+            cache: cache,
+            coordinator: coordinator,
+            renderer: { route, _, _ in
+                renderedSizes.withLock { $0.append(route.count) }
+                return sample
+            }
+        )
+
+        let server = UUID()
+        let cachedKey = DriveRecord.key(serverID: server, carID: 1, id: 1)
+        let missingKey = DriveRecord.key(serverID: server, carID: 1, id: 2)
+        let shortKey = DriveRecord.key(serverID: server, carID: 1, id: 3)
+
+        let preseededImageKey = RouteSnapshotCache.cacheKey(
+            recordKey: cachedKey,
+            size: RouteThumbnailPrewarmer.listThumbnailSize,
+            isDark: false
+        )
+        await cache.storeAndPersist(sample, forKey: preseededImageKey)
+        cache.clearMemory()
+
+        let candidates = [
+            RouteThumbnailPrewarmer.Candidate(cacheKey: cachedKey, driveID: 1),
+            RouteThumbnailPrewarmer.Candidate(cacheKey: missingKey, driveID: 2),
+            RouteThumbnailPrewarmer.Candidate(cacheKey: shortKey, driveID: 3)
+        ]
+        let count = await prewarmer.prewarm(candidates: candidates, isDark: false) { candidate in
+            switch candidate.driveID {
+            case 2:
+                return [
+                    CoordinateDTO(latitude: 37.38, longitude: -122.08),
+                    CoordinateDTO(latitude: 37.39, longitude: -122.07)
+                ]
+            case 3:
+                return [CoordinateDTO(latitude: 37.38, longitude: -122.08)]
+            default:
+                return [
+                    CoordinateDTO(latitude: 37.38, longitude: -122.08),
+                    CoordinateDTO(latitude: 37.40, longitude: -122.06)
+                ]
+            }
+        }
+
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(renderedSizes.withLock { $0 }, [2])
+
+        let missingImageKey = RouteSnapshotCache.cacheKey(
+            recordKey: missingKey,
+            size: RouteThumbnailPrewarmer.listThumbnailSize,
+            isDark: false
+        )
+        cache.clearMemory()
+        let restored = await cache.cachedImage(forKey: missingImageKey, persistable: true)
+        XCTAssertNotNil(restored, "Prewarmed thumbnail persists to disk")
     }
 
     // MARK: - DriveDetailBatcher (Coalescing, Cancellation, Prefetch Dedup)

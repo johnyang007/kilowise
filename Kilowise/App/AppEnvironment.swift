@@ -213,6 +213,7 @@ final class AppEnvironment {
     private let transport: any HTTPTransport
     private let notifications: IntelligenceNotificationService
     private let userDefaults: UserDefaults
+    @ObservationIgnored private let thumbnailPrewarmer: RouteThumbnailPrewarmer
     private var statusTask: Task<Void, Never>?
     private var pollingTarget: PollingTarget?
     private var liveStreamTask: Task<Void, Never>?
@@ -242,6 +243,9 @@ final class AppEnvironment {
     private var detailPrefetchTask: Task<Void, Never>?
     private var detailPrefetchTarget: CarIdentity?
     private var detailPrefetchID: UUID?
+    private var thumbnailPrewarmTask: Task<Void, Never>?
+    private var thumbnailPrewarmTarget: CarIdentity?
+    private var thumbnailPrewarmID: UUID?
     private var otherVehiclesReadAt: Date?
     private var otherVehiclesTask: Task<Void, Never>?
 
@@ -355,13 +359,15 @@ final class AppEnvironment {
         keychain: any CredentialStore = KeychainCredentialStore(),
         transport: any HTTPTransport = URLSession.shared,
         notifications: IntelligenceNotificationService = .shared,
-        userDefaults: UserDefaults = .standard
+        userDefaults: UserDefaults = .standard,
+        thumbnailPrewarmer: RouteThumbnailPrewarmer = RouteThumbnailPrewarmer()
     ) {
         self.container = container
         self.keychain = keychain
         self.transport = transport
         self.notifications = notifications
         self.userDefaults = userDefaults
+        self.thumbnailPrewarmer = thumbnailPrewarmer
         if let stored = userDefaults.string(forKey: AppLanguage.storageKey),
            let restored = AppLanguage(rawValue: stored) {
             language = restored
@@ -492,6 +498,7 @@ final class AppEnvironment {
         }
         restoreOtherVehicleStatuses()
         phase = .ready
+        warmRecentThumbnails()
 
         startStatusPolling()
         recomputeFleetStatistics()
@@ -619,6 +626,7 @@ final class AppEnvironment {
 
     /// Gives up on the sync in flight, so the next car does not wait behind it.
     private func cancelHistoryRefresh() {
+        cancelThumbnailPrewarm()
         detailPrefetchTask?.cancel()
         detailPrefetchTask = nil
         detailPrefetchTarget = nil
@@ -627,6 +635,13 @@ final class AppEnvironment {
         historyRefreshTask = nil
         historyRefreshID = nil
         isSyncingHistory = false
+    }
+
+    private func cancelThumbnailPrewarm() {
+        thumbnailPrewarmTask?.cancel()
+        thumbnailPrewarmTask = nil
+        thumbnailPrewarmTarget = nil
+        thumbnailPrewarmID = nil
     }
 
     private func resetSessionState() {
@@ -988,6 +1003,7 @@ final class AppEnvironment {
         await refreshVehicles(profile: profile)
         guard selectedProfile?.id == profile.id else { return }
         loadChargeCurve()
+        warmRecentThumbnails()
         recomputeFleetStatistics()
         startHistoryPolling()
     }
@@ -1016,6 +1032,7 @@ final class AppEnvironment {
         if let profile = selectedProfile { restoreCachedStatus(profile: profile, vehicle: vehicle) }
         else { statusUnits = nil }
         restoreOtherVehicleStatuses()
+        warmRecentThumbnails()
         recomputeFleetStatistics()
         startStatusPolling()
         startHistoryPolling()
@@ -1123,6 +1140,7 @@ final class AppEnvironment {
     /// the server.
     func handleForegroundEntry() {
         guard !isDemoMode else { return }
+        warmRecentThumbnails()
         startStatusPolling()
         startHistoryPolling()
         startLiveStream()
@@ -1135,6 +1153,11 @@ final class AppEnvironment {
         // an hour at a Supercharger should not be lost because the phone was put
         // away before the cable came out.
         persistChargeCurve()
+        cancelThumbnailPrewarm()
+        let coordinator = thumbnailPrewarmer.coordinator
+        Task.detached(priority: .utility) {
+            await coordinator.cancelBackgroundJobs()
+        }
         stopStatusPolling()
         stopHistoryPolling()
         // The stream is the expensive one: it holds a connection open and wakes on
@@ -1867,6 +1890,84 @@ final class AppEnvironment {
                 self.detailPrefetchTask = nil
                 self.detailPrefetchTarget = nil
                 self.detailPrefetchID = nil
+                self.startThumbnailPrewarm(profile: profile, vehicle: vehicle)
+            }
+        }
+    }
+
+    /// Loads existing disk-cached thumbnails for recent completed drives into
+    /// memory in parallel so cold launches and foreground returns render
+    /// immediately without placeholder flashes.
+    func warmRecentThumbnails(isDark: Bool? = nil, limit: Int = RouteThumbnailPrewarmer.memoryWarmLimit) {
+        guard !isDemoMode, let profile = selectedProfile, let vehicle = selectedVehicle else { return }
+        let keys = DriveRepository(context: container.mainContext)
+            .cachedCompleted(serverID: profile.id, carID: vehicle.id, limit: limit)
+            .map(\.cacheKey)
+        guard !keys.isEmpty else { return }
+        let resolvedDark = isDark ?? AppAppearance.resolvedIsDark(userDefaults: userDefaults)
+        let prewarmer = thumbnailPrewarmer
+        Task(priority: .userInitiated) {
+            await prewarmer.warmMemory(recordKeys: keys, isDark: resolvedDark)
+        }
+    }
+
+    /// Pre-renders missing thumbnails for recently completed drives at low
+    /// background priority so the activity list hits disk on first visit.
+    private func startThumbnailPrewarm(profile: ServerProfile, vehicle: Vehicle) {
+        guard !isDemoMode, !isOffline, isSelected(vehicle, on: profile) else { return }
+        let target = CarIdentity(serverID: profile.id, carID: vehicle.id)
+        if thumbnailPrewarmTask != nil, thumbnailPrewarmTarget == target { return }
+        cancelThumbnailPrewarm()
+        thumbnailPrewarmTarget = target
+        let prewarmID = UUID()
+        thumbnailPrewarmID = prewarmID
+        let container = container
+        let prewarmer = thumbnailPrewarmer
+        let serverID = profile.id
+        let carID = vehicle.id
+        let primaryDark = AppAppearance.resolvedIsDark(userDefaults: userDefaults)
+        let warmSecondary = AppAppearance.isSystem(userDefaults: userDefaults)
+
+        thumbnailPrewarmTask = Task(priority: .utility) { [weak self] in
+            let records = DriveRepository(context: container.mainContext).cachedCompleted(
+                serverID: serverID,
+                carID: carID,
+                limit: RouteThumbnailPrewarmer.recentPrewarmLimit
+            )
+            let candidates = records.map {
+                RouteThumbnailPrewarmer.Candidate(cacheKey: $0.cacheKey, driveID: $0.driveID)
+            }
+            let resolveRoute: @MainActor @Sendable (RouteThumbnailPrewarmer.Candidate) async -> [CoordinateDTO] = { candidate in
+                if let cached = HistoryPreviews.shared.route(for: candidate.cacheKey) {
+                    return cached
+                }
+                guard let payload = DriveRepository(context: container.mainContext).cachedDetailPayload(
+                    serverID: serverID, carID: carID, driveID: candidate.driveID
+                ) else { return [] }
+                let simplified = await HistoryPreviews.route(from: payload)
+                if !simplified.isEmpty {
+                    HistoryPreviews.shared.store(route: simplified, for: candidate.cacheKey)
+                }
+                return simplified
+            }
+
+            _ = await prewarmer.prewarm(
+                candidates: candidates,
+                isDark: primaryDark,
+                resolveRoute: resolveRoute
+            )
+            if warmSecondary, !Task.isCancelled {
+                let secondary = Array(candidates.prefix(RouteThumbnailPrewarmer.secondaryAppearancePrewarmLimit))
+                _ = await prewarmer.prewarm(
+                    candidates: secondary,
+                    isDark: !primaryDark,
+                    resolveRoute: resolveRoute
+                )
+            }
+            if let self, self.thumbnailPrewarmID == prewarmID {
+                self.thumbnailPrewarmTask = nil
+                self.thumbnailPrewarmTarget = nil
+                self.thumbnailPrewarmID = nil
             }
         }
     }
@@ -1874,6 +1975,11 @@ final class AppEnvironment {
     /// For tests: waits for the drives being fetched ahead, if any.
     func finishDetailPrefetch() async {
         await detailPrefetchTask?.value
+    }
+
+    /// For tests: waits for background thumbnail prewarming, if any.
+    func finishThumbnailPrewarm() async {
+        await thumbnailPrewarmTask?.value
     }
 
     private func isSelected(_ vehicle: Vehicle, on profile: ServerProfile) -> Bool {

@@ -24,6 +24,27 @@ enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
         case .dark: .dark
         }
     }
+
+    @MainActor
+    static func resolvedIsDark(userDefaults: UserDefaults = .standard) -> Bool {
+        let stored = userDefaults.string(forKey: storageKey)
+            .flatMap(AppAppearance.init(rawValue:)) ?? .system
+        switch stored {
+        case .light: return false
+        case .dark: return true
+        case .system:
+            let style = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first?.traitCollection.userInterfaceStyle ?? UITraitCollection.current.userInterfaceStyle
+            return style == .dark
+        }
+    }
+
+    static func isSystem(userDefaults: UserDefaults = .standard) -> Bool {
+        let stored = userDefaults.string(forKey: storageKey)
+            .flatMap(AppAppearance.init(rawValue:)) ?? .system
+        return stored == .system
+    }
 }
 
 extension View {

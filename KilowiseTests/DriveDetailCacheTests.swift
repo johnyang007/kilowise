@@ -1,4 +1,6 @@
+import os
 import SwiftData
+import UIKit
 import XCTest
 @testable import Kilowise
 
@@ -207,6 +209,91 @@ final class DriveDetailCacheTests: XCTestCase {
         XCTAssertEqual(transport.requests(endingWith: "/v2/vehicles/1/drives/details").count, 1)
         let repository = DriveRepository(context: container.mainContext)
         XCTAssertNotNil(repository.cachedDetailPayload(serverID: profile.id, carID: 1, driveID: 7))
+    }
+
+    func testSyncPrewarmsRecentCompletedThumbnailsInBackground() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kilowise-prewarm-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let defaults = TestSupport.defaults()
+        defaults.set(AppAppearance.light.rawValue, forKey: AppAppearance.storageKey)
+        let transport = RoutedTransport()
+        let baseURL = URL(string: "https://thumb-prewarm-\(UUID().uuidString.lowercased()).invalid")!
+        let profile = ServerProfile(
+            id: UUID(), name: "Garage", baseURL: baseURL, authenticationMethod: .none, allowsLocalHTTP: false
+        )
+        let discovery = #"{"data":{"service":"Kilowise Server","capabilities":{"drive_detail":{"modes":["full","sampled"],"batch_limit":20}}}}"#
+        transport.on("/v2", discovery)
+        transport.on("/v2/vehicles/1/drives", """
+        {"data":{"drives":[
+          {"id":12,"start_date":"2026-08-12T10:00:00Z","distance":2},
+          {"id":11,"start_date":"2026-08-11T10:00:00Z","end_date":"2026-08-11T10:30:00Z","distance":8},
+          {"id":10,"start_date":"2026-08-10T10:00:00Z","end_date":"2026-08-10T10:30:00Z","distance":6}
+        ]},"meta":{}}
+        """)
+        transport.on("/v2/vehicles/1/charges", #"{"data":{"charges":[]},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/drives/details", """
+        {"data":{"drives":[
+          {"id":11,"start_date":"2026-08-11T10:00:00Z","end_date":"2026-08-11T10:30:00Z",
+           "samples":[{"date":"2026-08-11T10:00:00Z","latitude":37.38,"longitude":-122.08},{"date":"2026-08-11T10:15:00Z","latitude":37.40,"longitude":-122.06}]},
+          {"id":10,"start_date":"2026-08-10T10:00:00Z","end_date":"2026-08-10T10:30:00Z",
+           "samples":[{"date":"2026-08-10T10:00:00Z","latitude":37.41,"longitude":-122.05},{"date":"2026-08-10T10:15:00Z","latitude":37.43,"longitude":-122.03}]}
+        ]},"meta":{"detail":{"mode":"sampled","rate":0.05}}}
+        """)
+
+        let cache = RouteSnapshotCache(directory: tempDir, memoryCountLimit: 20, diskFileLimit: 20)
+        let coordinator = RouteSnapshotCoordinator(maxConcurrent: 2, maxBackgroundConcurrent: 1)
+        let renderCalls = OSAllocatedUnfairLock(initialState: [Bool]())
+        let sample = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 10)).image { ctx in
+            UIColor.systemBlue.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 12, height: 10))
+        }
+        let prewarmer = RouteThumbnailPrewarmer(
+            cache: cache,
+            coordinator: coordinator,
+            renderer: { _, _, isDark in
+                renderCalls.withLock { $0.append(isDark) }
+                return sample
+            }
+        )
+
+        let environment = AppEnvironment(
+            container: container,
+            keychain: EmptyCredentialStore(),
+            transport: transport,
+            notifications: TestSupport.notifications(center: RecordingNotificationCenter(), sharing: defaults),
+            userDefaults: defaults,
+            thumbnailPrewarmer: prewarmer
+        )
+        environment.selectedProfile = profile
+        environment.selectedVehicle = TestSupport.vehicle(1, server: profile.id)
+        defer { HistoryPreviews.shared.remove(serverID: profile.id) }
+
+        await environment.refreshHistory()
+        await environment.finishDetailPrefetch()
+        await environment.finishThumbnailPrewarm()
+
+        XCTAssertEqual(renderCalls.withLock { $0 }, [false, false], "Prewarms completed drives in configured light mode only")
+        cache.clearMemory()
+
+        for id in [10, 11] {
+            let key = RouteSnapshotCache.cacheKey(
+                recordKey: DriveRecord.key(serverID: profile.id, carID: 1, id: id),
+                size: RouteThumbnailPrewarmer.listThumbnailSize,
+                isDark: false
+            )
+            let restored = await cache.cachedImage(forKey: key, persistable: true)
+            XCTAssertNotNil(restored, "Drive \(id) thumbnail was prewarmed to disk")
+        }
+        let inProgressKey = RouteSnapshotCache.cacheKey(
+            recordKey: DriveRecord.key(serverID: profile.id, carID: 1, id: 12),
+            size: RouteThumbnailPrewarmer.listThumbnailSize,
+            isDark: false
+        )
+        let inProgressRestored = await cache.cachedImage(forKey: inProgressKey, persistable: true)
+        XCTAssertNil(inProgressRestored, "In-progress drive is never prewarmed to disk")
     }
 }
 

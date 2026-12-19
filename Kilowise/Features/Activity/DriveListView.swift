@@ -2,14 +2,22 @@ import SwiftUI
 
 struct DriveListView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.colorScheme) private var colorScheme
     let entries: [DriveEntry]
     /// The row whose detail is open beside the list.
     var selected: Int?
     let open: (Int) -> Void
 
+    private struct WarmKey: Equatable {
+        let firstKey: String?
+        let count: Int
+        let isDark: Bool
+    }
+
     var body: some View {
         let totals = DriveTotals(entries)
         let units = environment.statusUnits
+        let isDark = colorScheme == .dark
         LazyVStack(spacing: 8) {
             TotalsStrip(figures: [
                 .init(title: "Distance", value: ValueFormatting.distance(totals.distance, units: units, digits: 0)),
@@ -24,6 +32,19 @@ struct DriveListView: View {
                     .buttonStyle(TapOnlyButtonStyle())
                     .accessibilityIdentifier("drive-card-\(entry.id)")
             }
+        }
+        .task(id: WarmKey(firstKey: entries.first?.cacheKey, count: entries.count, isDark: isDark)) {
+            let keys = entries
+                .prefix(RouteThumbnailPrewarmer.memoryWarmLimit)
+                .filter { $0.end != nil }
+                .map {
+                    RouteSnapshotCache.cacheKey(
+                        recordKey: $0.cacheKey,
+                        size: RouteThumbnailPrewarmer.listThumbnailSize,
+                        isDark: isDark
+                    )
+                }
+            await RouteSnapshotCache.shared.warmMemory(keys: keys)
         }
     }
 }

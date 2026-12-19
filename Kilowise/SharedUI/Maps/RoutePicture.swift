@@ -252,45 +252,110 @@ struct RouteTrace: Shape {
 }
 
 /// Bounds concurrent map snapshot renders, prioritises the most recently
-/// requested visible rows (LIFO), deduplicates requests for the same key, and
-/// cancels an in-flight render when every caller waiting on it leaves.
+/// requested visible rows (LIFO) ahead of background prewarming (FIFO),
+/// deduplicates requests for the same key, and optionally lets already-started
+/// persistable renders finish so scrolling past a row does not discard work.
 actor RouteSnapshotCoordinator {
     static let shared = RouteSnapshotCoordinator()
 
+    enum Priority: Sendable {
+        case foreground
+        case background
+    }
+
     typealias Renderer = @Sendable () async -> UIImage?
+    typealias CompletionHandler = @Sendable (UIImage) -> Void
 
     private struct Job {
         let id = UUID()
         let key: String
+        var priority: Priority
+        var keepInFlightOnCancel: Bool
         let render: Renderer
+        var onComplete: CompletionHandler?
         var waiters: [UUID: CheckedContinuation<UIImage?, Never>] = [:]
         var task: Task<Void, Never>?
     }
 
     private let maxConcurrent: Int
+    private let maxBackgroundConcurrent: Int
     private var jobs: [String: Job] = [:]
-    private var waitingOrder: [String] = []
-    private var activeJobIDs: Set<UUID> = []
+    private var foregroundWaiting: [String] = []
+    private var backgroundWaiting: [String] = []
+    private var activeJobs: [UUID: Priority] = [:]
 
-    init(maxConcurrent: Int = 3) {
-        self.maxConcurrent = max(1, maxConcurrent)
+    init(maxConcurrent: Int = 5, maxBackgroundConcurrent: Int = 2) {
+        let limit = max(1, maxConcurrent)
+        self.maxConcurrent = limit
+        self.maxBackgroundConcurrent = min(limit, max(1, maxBackgroundConcurrent))
     }
 
-    func render(key: String, work: @escaping Renderer) async -> UIImage? {
+    func render(
+        key: String,
+        priority: Priority = .foreground,
+        keepInFlightOnCancel: Bool = false,
+        onComplete: CompletionHandler? = nil,
+        work: @escaping Renderer
+    ) async -> UIImage? {
         guard !Task.isCancelled else { return nil }
         let waiterID = UUID()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                enqueue(key: key, waiterID: waiterID, continuation: continuation, work: work)
+                enqueue(
+                    key: key,
+                    waiterID: waiterID,
+                    priority: priority,
+                    keepInFlightOnCancel: keepInFlightOnCancel,
+                    onComplete: onComplete,
+                    continuation: continuation,
+                    work: work
+                )
             }
         } onCancel: {
             Task { await self.cancelWaiter(key: key, waiterID: waiterID) }
         }
     }
 
+    /// Cancels queued and in-flight jobs matching `prefix` (or all jobs when
+    /// `prefix` is nil), suppressing `onComplete` so purged servers never write
+    /// stale thumbnails back to disk.
+    func cancelAll(matchingPrefix prefix: String? = nil) {
+        let keysToCancel = jobs.keys.filter { key in
+            guard let prefix else { return true }
+            return key.hasPrefix(prefix)
+        }
+        for key in keysToCancel {
+            guard let job = jobs.removeValue(forKey: key) else { continue }
+            removeFromWaiting(key)
+            for continuation in job.waiters.values {
+                continuation.resume(returning: nil)
+            }
+            job.task?.cancel()
+        }
+    }
+
+    /// Stops queued and in-flight background prewarm jobs when the app enters
+    /// the background so Metal/MapKit snapshots do not run while suspended.
+    func cancelBackgroundJobs() {
+        let keysToCancel = jobs.compactMap { key, job -> String? in
+            job.priority == .background ? key : nil
+        }
+        for key in keysToCancel {
+            guard let job = jobs.removeValue(forKey: key) else { continue }
+            removeFromWaiting(key)
+            for continuation in job.waiters.values {
+                continuation.resume(returning: nil)
+            }
+            job.task?.cancel()
+        }
+    }
+
     private func enqueue(
         key: String,
         waiterID: UUID,
+        priority: Priority,
+        keepInFlightOnCancel: Bool,
+        onComplete: CompletionHandler?,
         continuation: CheckedContinuation<UIImage?, Never>,
         work: @escaping Renderer
     ) {
@@ -300,39 +365,81 @@ actor RouteSnapshotCoordinator {
         }
         if var existing = jobs[key] {
             existing.waiters[waiterID] = continuation
+            existing.keepInFlightOnCancel = existing.keepInFlightOnCancel || keepInFlightOnCancel
+            if existing.onComplete == nil, let onComplete {
+                existing.onComplete = onComplete
+            }
+            if priority == .foreground {
+                let wasBackground = existing.priority == .background
+                existing.priority = .foreground
+                if existing.task != nil {
+                    activeJobs[existing.id] = .foreground
+                } else {
+                    if wasBackground {
+                        removeFromWaiting(key)
+                        foregroundWaiting.append(key)
+                    } else if let index = foregroundWaiting.firstIndex(of: key) {
+                        foregroundWaiting.remove(at: index)
+                        foregroundWaiting.append(key)
+                    }
+                }
+            }
             jobs[key] = existing
-            if existing.task == nil, let index = waitingOrder.firstIndex(of: key) {
-                waitingOrder.remove(at: index)
-                waitingOrder.append(key)
+            if existing.task == nil, priority == .foreground {
+                pump()
             }
             return
         }
 
-        var job = Job(key: key, render: work)
+        var job = Job(
+            key: key,
+            priority: priority,
+            keepInFlightOnCancel: keepInFlightOnCancel,
+            render: work,
+            onComplete: onComplete
+        )
         job.waiters[waiterID] = continuation
         jobs[key] = job
-        waitingOrder.append(key)
+        switch priority {
+        case .foreground:
+            foregroundWaiting.append(key)
+        case .background:
+            backgroundWaiting.append(key)
+        }
         pump()
     }
 
     private func pump() {
-        while activeJobIDs.count < maxConcurrent, let nextKey = waitingOrder.popLast() {
-            guard var job = jobs[nextKey], job.task == nil else { continue }
+        while activeJobs.count < maxConcurrent {
+            let nextKey: String?
+            if let fgKey = foregroundWaiting.popLast() {
+                nextKey = fgKey
+            } else if activeJobs.count < maxBackgroundConcurrent, !backgroundWaiting.isEmpty {
+                nextKey = backgroundWaiting.removeFirst()
+            } else {
+                nextKey = nil
+            }
+            guard let key = nextKey else { break }
+            guard var job = jobs[key], job.task == nil else { continue }
             let jobID = job.id
             let render = job.render
-            activeJobIDs.insert(jobID)
-            job.task = Task.detached(priority: .userInitiated) { [weak self] in
+            let taskPriority: TaskPriority = job.priority == .foreground ? .userInitiated : .utility
+            activeJobs[jobID] = job.priority
+            job.task = Task.detached(priority: taskPriority) { [weak self] in
                 let image = await render()
-                await self?.finish(key: nextKey, jobID: jobID, image: image)
+                await self?.finish(key: key, jobID: jobID, image: image)
             }
-            jobs[nextKey] = job
+            jobs[key] = job
         }
     }
 
     private func finish(key: String, jobID: UUID, image: UIImage?) {
-        activeJobIDs.remove(jobID)
+        activeJobs.removeValue(forKey: jobID)
         if let existing = jobs[key], existing.id == jobID {
             jobs.removeValue(forKey: key)
+            if let image, let onComplete = existing.onComplete {
+                onComplete(image)
+            }
             for continuation in existing.waiters.values {
                 continuation.resume(returning: image)
             }
@@ -345,14 +452,28 @@ actor RouteSnapshotCoordinator {
               let continuation = job.waiters.removeValue(forKey: waiterID) else { return }
         continuation.resume(returning: nil)
         if job.waiters.isEmpty {
-            jobs.removeValue(forKey: key)
             if let task = job.task {
-                task.cancel()
-            } else if let index = waitingOrder.firstIndex(of: key) {
-                waitingOrder.remove(at: index)
+                if job.keepInFlightOnCancel {
+                    jobs[key] = job
+                } else {
+                    jobs.removeValue(forKey: key)
+                    task.cancel()
+                }
+            } else {
+                jobs.removeValue(forKey: key)
+                removeFromWaiting(key)
             }
         } else {
             jobs[key] = job
+        }
+    }
+
+    private func removeFromWaiting(_ key: String) {
+        if let index = foregroundWaiting.firstIndex(of: key) {
+            foregroundWaiting.remove(at: index)
+        }
+        if let index = backgroundWaiting.firstIndex(of: key) {
+            backgroundWaiting.remove(at: index)
         }
     }
 }

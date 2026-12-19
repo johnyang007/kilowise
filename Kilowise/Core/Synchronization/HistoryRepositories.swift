@@ -31,13 +31,19 @@ final class DriveRepository: DriveRepositoryProtocol {
 
     /// The most recent drive that has ended.
     func latest(serverID: UUID, carID: Int) -> DriveRecord? {
+        cachedCompleted(serverID: serverID, carID: carID, limit: 1).first
+    }
+
+    /// Newest completed drives, newest first.
+    func cachedCompleted(serverID: UUID, carID: Int, limit: Int) -> [DriveRecord] {
+        guard limit > 0 else { return [] }
         let server = serverID.uuidString
         var descriptor = FetchDescriptor<DriveRecord>(
             predicate: #Predicate { $0.serverID == server && $0.carID == carID && $0.endDate != nil },
             sortBy: [SortDescriptor(\.startDate, order: .reverse)]
         )
-        descriptor.fetchLimit = 1
-        return (try? context.fetch(descriptor))?.first
+        descriptor.fetchLimit = limit
+        return (try? context.fetch(descriptor)) ?? []
     }
 
     func refresh(client: any VehicleDataAPI, serverID: UUID, carID: Int, page: Int, filter: DateRangeFilter) async throws -> [DriveRecord] {
