@@ -20,7 +20,6 @@
 "%@ drives and charges since yesterday." = "%@ drives and charges since yesterday.";
 "%@ drives and charges, all from today." = "%@ drives and charges, all from today.";
 "%@ engaged" = "%@ engaged";
-"%@ is signed in" = "%@ is signed in";
 "%@ min" = "%@ min";
 "%@ more taps to turn on debug mode." = "%@ more taps to turn on debug mode.";
 "%@ of new" = "%@ of new";
@@ -30,7 +29,6 @@
 "%@ places" = "%@ places";
 "%@ points used" = "%@ points used";
 "%@ recorded so far." = "%@ recorded so far.";
-"%@ s" = "%@ s";
 "%@ sessions" = "%@ sessions";
 "%@ should be ready" = "%@ should be ready";
 "%@ so far" = "%@ so far";
@@ -66,7 +64,6 @@
 "Active server" = "Active server";
 "Activity" = "Activity";
 "Add server" = "Add server";
-"Add your Kilowise Server in Settings, then come back to sign a browser in." = "Add your Kilowise Server in Settings, then come back to sign a browser in.";
 "Added" = "Added";
 "Address" = "Address";
 "Affects this device only. Your TeslaMate server keeps everything." = "Affects this device only. Your TeslaMate server keeps everything.";
@@ -85,8 +82,6 @@
 "Any place" = "Any place";
 "App" = "App";
 "Appearance" = "Appearance";
-"Approve read-only access" = "Approve read-only access";
-"Approving…" = "Approving…";
 "As the car last reported them" = "As the car last reported them";
 "Asleep" = "Asleep";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "At %1$@ the car uses %2$@ more than at its thriftiest.";
@@ -116,14 +111,12 @@
 "Between 1 and 400 kWh." = "Between 1 and 400 kWh.";
 "Blocked in system settings" = "Blocked in system settings";
 "Breakdown" = "Breakdown";
-"Browser" = "Browser";
 "Buffer samples" = "Buffer samples";
 "Built at" = "Built at";
 "By day" = "By day";
 "By month" = "By month";
 "Cabin %1$@ · Outside %2$@" = "Cabin %1$@ · Outside %2$@";
 "Cabin %@" = "Cabin %@";
-"Camera access is off. Turn it on in Settings, or enter the code by hand." = "Camera access is off. Turn it on in Settings, or enter the code by hand.";
 "Cancel" = "Cancel";
 "Cannot reach your server" = "Cannot reach your server";
 "Capacity by distance driven" = "Capacity by distance driven";
@@ -143,7 +136,6 @@
 "Charging type" = "Charging type";
 "Charts while driving" = "Charts while driving";
 "Check the backend is running and reachable, and that the token is correct." = "Check the backend is running and reachable, and that the token is correct.";
-"Check this matches the screen" = "Check this matches the screen";
 "Checked on each refresh. A charging-completion alert is then scheduled to fire after the app closes." = "Checked on each refresh. A charging-completion alert is then scheduled to fire after the app closes.";
 "Choose a drive or a charge to see it here." = "Choose a drive or a charge to see it here.";
 "Choose a longer period to see more." = "Choose a longer period to see more.";
@@ -161,9 +153,7 @@
 "Community project" = "Community project";
 "Conditions" = "Conditions";
 "Configure server" = "Configure server";
-"Confirm read-only access for %@." = "Confirm read-only access for %@.";
 "Connect a real server" = "Connect a real server";
-"Connect your Kilowise Server to sign a browser in." = "Connect your Kilowise Server to sign a browser in.";
 "Connect your backend, or explore the demo." = "Connect your backend, or explore the demo.";
 "Connected" = "Connected";
 "Connection" = "Connection";
@@ -196,9 +186,6 @@
 "Demo" = "Demo";
 "Demo data" = "Demo data";
 "Demo mode" = "Demo mode";
-"Demo mode has no server to sign a browser in to." = "Demo mode has no server to sign a browser in to.";
-"Demo mode has no server to sign in to." = "Demo mode has no server to sign in to.";
-"Deny" = "Deny";
 "Deploy the backend first" = "Deploy the backend first";
 "Derived figures understate a pack that had already aged when logging began. State the rating to correct them." = "Derived figures understate a pack that had already aged when logging began. State the rating to correct them.";
 "Derived from history" = "Derived from history";
@@ -235,7 +222,6 @@
 "Energy use is trending higher" = "Energy use is trending higher";
 "Energy used" = "Energy used";
 "Enter a valid server URL. HTTPS is recommended; HTTP must be explicitly enabled." = "Enter a valid server URL. HTTPS is recommended; HTTP must be explicitly enabled.";
-"Enter code" = "Enter code";
 "Entries kept" = "Entries kept";
 "Entry" = "Entry";
 "Erase Everything" = "Erase Everything";
@@ -246,8 +232,6 @@
 "Estimated battery health" = "Estimated battery health";
 "Events seen" = "Events seen";
 "Expanded" = "Expanded";
-"Expires %@" = "Expires %@";
-"Expires in" = "Expires in";
 "Explore Demo" = "Explore Demo";
 "Explore demo data" = "Explore demo data";
 "Explore generated demo data?" = "Explore generated demo data?";
@@ -256,7 +240,6 @@
 "Failure" = "Failure";
 "Fast" = "Fast";
 "Filter" = "Filter";
-"Find pairing" = "Find pairing";
 "Finding your vehicles" = "Finding your vehicles";
 "Flagged by the car" = "Flagged by the car";
 "Follow the vehicle" = "Follow the vehicle";
@@ -290,7 +273,6 @@
 "Horizontal bar" = "Horizontal bar";
 "How far back" = "How far back";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "If recording began after the pack had aged, its capacity when new is underestimated.";
-"If these do not match, the code did not come from your dashboard. Deny it." = "If these do not match, the code did not come from your dashboard. Deny it.";
 "Imperial" = "Imperial";
 "In neutral" = "In neutral";
 "In progress" = "In progress";
@@ -304,7 +286,6 @@
 "Last %@ min" = "Last %@ min";
 "Last event" = "Last event";
 "Last reading while awake" = "Last reading while awake";
-"Last seen %@" = "Last seen %@";
 "Later" = "Later";
 "Latest charge" = "Latest charge";
 "Latest drive" = "Latest drive";
@@ -361,8 +342,6 @@
 "Neutral" = "Neutral";
 "New drives and charges are fetched while the app is open." = "New drives and charges are fetched while the app is open.";
 "No" = "No";
-"No browsers are signed in." = "No browsers are signed in.";
-"No camera here. Enter the code shown beside the QR symbol." = "No camera here. Enter the code shown beside the QR symbol.";
 "No charges in this period" = "No charges in this period";
 "No charges yet" = "No charges yet";
 "No completed drives or charges recorded yet." = "No completed drives or charges recorded yet.";
@@ -426,7 +405,6 @@
 "One charge" = "One charge";
 "Open" = "Open";
 "Open source" = "Open source";
-"Open the dashboard on the car's screen, then scan the code it shows. A paired browser can only read." = "Open the dashboard on the car's screen, then scan the code it shows. A paired browser can only read.";
 "Opening Kilowise…" = "Opening Kilowise…";
 "Opens Settings" = "Opens Settings";
 "Opens Kilowise with generated sample vehicle data" = "Opens Kilowise with generated sample vehicle data";
@@ -438,10 +416,6 @@
 "Outside %@" = "Outside %@";
 "Outside temperature" = "Outside temperature";
 "Over the session" = "Over the session";
-"Page" = "Page";
-"Paired browser" = "Paired browser";
-"Paired browsers" = "Paired browsers";
-"Pairing code" = "Pairing code";
 "Park" = "Park";
 "Parked" = "Parked";
 "Parked from" = "Parked from";
@@ -452,7 +426,6 @@
 "Permission" = "Permission";
 "Place" = "Place";
 "Plugged in" = "Plugged in";
-"Point the camera at the code on the dashboard." = "Point the camera at the code on the dashboard.";
 "Position" = "Position";
 "Power" = "Power";
 "Prepare an export" = "Prepare an export";
@@ -472,13 +445,9 @@
 "Reached the battery" = "Reached the battery";
 "Read from the car. Pressures fall as the tyres cool." = "Read from the car. Pressures fall as the tyres cool.";
 "Read when it was last awake, %@" = "Read when it was last awake, %@";
-"Read-only" = "Read-only";
-"Read-only access until %@." = "Read-only access until %@.";
-"Read-only web sessions" = "Read-only web sessions";
 "Reading" = "Reading";
 "Reading %@." = "Reading %@.";
 "Reading the current status" = "Reading the current status";
-"Reading the pairing…" = "Reading the pairing…";
 "Reading your TeslaMate server." = "Reading your TeslaMate server.";
 "Rear left" = "Rear left";
 "Rear right" = "Rear right";
@@ -494,8 +463,6 @@
 "Removes every server, all history, and all stored tokens. This cannot be undone." = "Removes every server, all history, and all stored tokens. This cannot be undone.";
 "Removes the local copy only. Your server keeps everything." = "Removes the local copy only. Your server keeps everything.";
 "Request" = "Request";
-"Requested by" = "Requested by";
-"Restarting the server signs every browser out." = "Restarting the server signs every browser out.";
 "Reverse" = "Reverse";
 "Reversing" = "Reversing";
 "Route not reported" = "Route not reported";
@@ -507,7 +474,6 @@
 "Satellite" = "Satellite";
 "Save" = "Save";
 "Save Securely" = "Save Securely";
-"Scan instead" = "Scan instead";
 "Search" = "Search";
 "Search places" = "Search places";
 "Self-driving" = "Self-driving";
@@ -531,9 +497,6 @@
 "Show everything" = "Show everything";
 "Show the vehicle" = "Show the vehicle";
 "Showing the %@ most recent versions. The full history is listed below." = "Showing the %@ most recent versions. The full history is listed below.";
-"Sign in a browser" = "Sign in a browser";
-"Sign out" = "Sign out";
-"Signed in" = "Signed in";
 "Sized by the energy added there" = "Sized by the energy added there";
 "Slowing" = "Slowing";
 "Software update available" = "Software update available";
@@ -578,20 +541,13 @@
 "Test Connection" = "Test Connection";
 "Test notification scheduled." = "Test notification scheduled.";
 "Testing securely…" = "Testing securely…";
-"That code does not match the pairing on the server. Reload the dashboard and scan again." = "That code does not match the pairing on the server. Reload the dashboard and scan again.";
-"That code has already been used or has expired. Reload the dashboard for a new one." = "That code has already been used or has expired. Reload the dashboard for a new one.";
-"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows.";
-"That request is no longer valid." = "That request is no longer valid.";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted.";
-"The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers.";
 "The car did not say" = "The car did not say";
 "The car flagged this one" = "The car flagged this one";
 "The car has flagged a soft tyre" = "The car has flagged a soft tyre";
 "The car is asleep, so this is the last reading taken while it was awake." = "The car is asleep, so this is the last reading taken while it was awake.";
 "The car, awake" = "The car, awake";
 "The charge should reach its %@%% limit." = "The charge should reach its %@%% limit.";
-"The code printed beside the QR symbol on the dashboard." = "The code printed beside the QR symbol on the dashboard.";
-"The dashboard will show your vehicle in a moment." = "The dashboard will show your vehicle in a moment.";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive.";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "The last reported battery level is %@%% and the vehicle is not plugged in.";
 "The last reported level is %@%%. Consider charging before your next drive." = "The last reported level is %@%%. Consider charging before your next drive.";
@@ -634,7 +590,6 @@
 "Understand every drive." = "Understand every drive.";
 "Units" = "Units";
 "Units follow the vehicle's own setting." = "Units follow the vehicle's own setting.";
-"Unknown browser" = "Unknown browser";
 "Unlocked" = "Unlocked";
 "Unnamed location" = "Unnamed location";
 "Unnamed place" = "Unnamed place";

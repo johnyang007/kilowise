@@ -34,7 +34,7 @@ LOCALIZING = re.compile(
 # Written the same in every language: units, names, sample codes.
 NOT_WORDS = {
     "", "—", "·", "%", "Kilowise", "TeslaMate", "Tesla", "VIN", "kW", "kWh", "AC", "DC", "FSD",
-    "ABCD-EFGH", "https://example.com",
+    "https://example.com",
 }
 
 

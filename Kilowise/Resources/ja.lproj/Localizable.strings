@@ -20,7 +20,6 @@
 "%@ drives and charges since yesterday." = "昨日から走行と充電 %@ 件。";
 "%@ drives and charges, all from today." = "走行と充電 %@ 件、すべて今日の記録です。";
 "%@ engaged" = "%@ 作動中";
-"%@ is signed in" = "%@ がサインイン中";
 "%@ min" = "%@ 分";
 "%@ more taps to turn on debug mode." = "あと %@ 回タップするとデバッグモードになります。";
 "%@ of new" = "新品時の %@";
@@ -30,7 +29,6 @@
 "%@ places" = "%@ か所";
 "%@ points used" = "%@ ポイント消費";
 "%@ recorded so far." = "これまでの記録は %@ 件です。";
-"%@ s" = "%@ 秒";
 "%@ sessions" = "%@ 回";
 "%@ should be ready" = "%@ は準備できているはずです";
 "%@ so far" = "現在まで %@";
@@ -66,7 +64,6 @@
 "Active server" = "使用中のサーバー";
 "Activity" = "アクティビティ";
 "Add server" = "サーバーを追加";
-"Add your Kilowise Server in Settings, then come back to sign a browser in." = "設定で Kilowise Server を追加してから、ここに戻ってブラウザをサインインさせてください。";
 "Added" = "充電量";
 "Address" = "住所";
 "Affects this device only. Your TeslaMate server keeps everything." = "影響するのはこのデバイスだけです。TeslaMate サーバーのデータはすべて残ります。";
@@ -85,8 +82,6 @@
 "Any place" = "すべての場所";
 "App" = "アプリ";
 "Appearance" = "外観";
-"Approve read-only access" = "読み取り専用アクセスを許可";
-"Approving…" = "許可しています…";
 "As the car last reported them" = "車両が最後に報告した値";
 "Asleep" = "スリープ中";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "%1$@ では、最も電費の良い条件より %2$@ 多く消費します。";
@@ -116,14 +111,12 @@
 "Between 1 and 400 kWh." = "1〜400 kWh の範囲で。";
 "Blocked in system settings" = "システム設定でブロックされています";
 "Breakdown" = "内訳";
-"Browser" = "ブラウザ";
 "Buffer samples" = "バッファ内サンプル";
 "Built at" = "製造工場";
 "By day" = "日別";
 "By month" = "月別";
 "Cabin %1$@ · Outside %2$@" = "車内 %1$@ · 車外 %2$@";
 "Cabin %@" = "車内 %@";
-"Camera access is off. Turn it on in Settings, or enter the code by hand." = "カメラのアクセスがオフです。設定でオンにするか、コードを手入力してください。";
 "Cancel" = "キャンセル";
 "Cannot reach your server" = "サーバーに接続できません";
 "Capacity by distance driven" = "走行距離と容量";
@@ -143,7 +136,6 @@
 "Charging type" = "充電の種類";
 "Charts while driving" = "走行中のグラフ";
 "Check the backend is running and reachable, and that the token is correct." = "バックエンドが起動していて接続でき、トークンが正しいか確認してください。";
-"Check this matches the screen" = "画面の表示と一致するか確認してください";
 "Checked on each refresh. A charging-completion alert is then scheduled to fire after the app closes." = "更新のたびに判定します。充電完了の通知はその後に予約され、アプリを閉じても届きます。";
 "Choose a drive or a charge to see it here." = "走行または充電を選ぶと、ここに表示されます。";
 "Choose a longer period to see more." = "期間を長くすると表示されます。";
@@ -161,9 +153,7 @@
 "Community project" = "コミュニティプロジェクト";
 "Conditions" = "走行条件";
 "Configure server" = "サーバーを設定";
-"Confirm read-only access for %@." = "%@ に読み取り専用アクセスを許可します。";
 "Connect a real server" = "実際のサーバーに接続";
-"Connect your Kilowise Server to sign a browser in." = "ブラウザをサインインさせるには Kilowise Server を接続してください。";
 "Connect your backend, or explore the demo." = "バックエンドに接続するか、デモを見てみましょう。";
 "Connected" = "接続済み";
 "Connection" = "接続";
@@ -196,9 +186,6 @@
 "Demo" = "デモ";
 "Demo data" = "デモデータ";
 "Demo mode" = "デモモード";
-"Demo mode has no server to sign a browser in to." = "デモモードにはブラウザをサインインさせるサーバーがありません。";
-"Demo mode has no server to sign in to." = "デモモードにはサインインするサーバーがありません。";
-"Deny" = "拒否";
 "Deploy the backend first" = "先にバックエンドを構築してください";
 "Derived figures understate a pack that had already aged when logging began. State the rating to correct them." = "記録開始時点で劣化していたバッテリーは、推定値が実際より低く出ます。定格値を入力すると補正されます。";
 "Derived from history" = "履歴から算出";
@@ -235,7 +222,6 @@
 "Energy use is trending higher" = "電費が悪化傾向です";
 "Energy used" = "消費電力量";
 "Enter a valid server URL. HTTPS is recommended; HTTP must be explicitly enabled." = "有効なサーバー URL を入力してください。HTTPS を推奨します。HTTP は明示的に有効化する必要があります。";
-"Enter code" = "コードを入力";
 "Entries kept" = "保持中のエントリ";
 "Entry" = "エントリ";
 "Erase Everything" = "すべて消去";
@@ -246,8 +232,6 @@
 "Estimated battery health" = "推定バッテリー健全性";
 "Events seen" = "受信したイベント";
 "Expanded" = "展開中";
-"Expires %@" = "有効期限 %@";
-"Expires in" = "有効期限";
 "Explore Demo" = "デモを見る";
 "Explore demo data" = "デモデータを見る";
 "Explore generated demo data?" = "生成されたデモデータを表示しますか？";
@@ -256,7 +240,6 @@
 "Failure" = "失敗";
 "Fast" = "急速";
 "Filter" = "フィルタ";
-"Find pairing" = "ペアリングを探す";
 "Finding your vehicles" = "車両を検索しています";
 "Flagged by the car" = "車両が警告";
 "Follow the vehicle" = "車両を追尾";
@@ -290,7 +273,6 @@
 "Horizontal bar" = "横並びバー";
 "How far back" = "さかのぼる範囲";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "バッテリーが劣化した後に記録を始めた場合、新品時の容量は低めに推定されます。";
-"If these do not match, the code did not come from your dashboard. Deny it." = "一致しない場合、そのコードはあなたのダッシュボードからのものではありません。拒否してください。";
 "Imperial" = "ヤード・ポンド法";
 "In neutral" = "ニュートラル";
 "In progress" = "進行中";
@@ -304,7 +286,6 @@
 "Last %@ min" = "直近 %@ 分";
 "Last event" = "最後のイベント";
 "Last reading while awake" = "最後の起動時の値";
-"Last seen %@" = "最終確認 %@";
 "Later" = "あとで";
 "Latest charge" = "前回の充電";
 "Latest drive" = "最新の走行";
@@ -361,8 +342,6 @@
 "Neutral" = "ニュートラル";
 "New drives and charges are fetched while the app is open." = "新しい走行と充電は、アプリを開いている間に取得されます。";
 "No" = "いいえ";
-"No browsers are signed in." = "サインイン中のブラウザはありません。";
-"No camera here. Enter the code shown beside the QR symbol." = "ここにはカメラがありません。QR の横に表示されたコードを入力してください。";
 "No charges in this period" = "この期間の充電はありません";
 "No charges yet" = "充電はまだありません";
 "No completed drives or charges recorded yet." = "完了した走行や充電はまだ記録されていません。";
@@ -426,7 +405,6 @@
 "One charge" = "1 回の充電";
 "Open" = "開く";
 "Open source" = "オープンソース";
-"Open the dashboard on the car's screen, then scan the code it shows. A paired browser can only read." = "車の画面でダッシュボードを開き、表示されたコードをスキャンしてください。ペアリングしたブラウザは読み取りのみ可能です。";
 "Opening Kilowise…" = "Kilowise を開いています…";
 "Opens Settings" = "設定を開きます";
 "Opens Kilowise with generated sample vehicle data" = "生成したサンプル車両データで Kilowise を開きます";
@@ -438,10 +416,6 @@
 "Outside %@" = "車外 %@";
 "Outside temperature" = "外気温";
 "Over the session" = "充電中の推移";
-"Page" = "ページ";
-"Paired browser" = "ペアリング済みブラウザ";
-"Paired browsers" = "ペアリング済みブラウザ";
-"Pairing code" = "ペアリングコード";
 "Park" = "パーキング";
 "Parked" = "駐車中";
 "Parked from" = "駐車開始";
@@ -452,7 +426,6 @@
 "Permission" = "権限";
 "Place" = "場所";
 "Plugged in" = "接続済み";
-"Point the camera at the code on the dashboard." = "ダッシュボードのコードにカメラを向けてください。";
 "Position" = "位置";
 "Power" = "電力";
 "Prepare an export" = "書き出しを準備";
@@ -472,13 +445,9 @@
 "Reached the battery" = "バッテリーに到達";
 "Read from the car. Pressures fall as the tyres cool." = "車両から読み取った値です。タイヤが冷えると圧力は下がります。";
 "Read when it was last awake, %@" = "最後の起動時の値、%@";
-"Read-only" = "読み取り専用";
-"Read-only access until %@." = "%@ まで読み取り専用でアクセスできます。";
-"Read-only web sessions" = "読み取り専用の Web セッション";
 "Reading" = "測定値";
 "Reading %@." = "%@ を読み込んでいます。";
 "Reading the current status" = "現在の状態を読み込んでいます";
-"Reading the pairing…" = "ペアリング情報を読み込んでいます…";
 "Reading your TeslaMate server." = "TeslaMate サーバーを読み込んでいます。";
 "Rear left" = "左後";
 "Rear right" = "右後";
@@ -494,8 +463,6 @@
 "Removes every server, all history, and all stored tokens. This cannot be undone." = "すべてのサーバー・履歴・保存済みトークンを削除します。元に戻せません。";
 "Removes the local copy only. Your server keeps everything." = "端末上のコピーだけを削除します。サーバー側は保持されます。";
 "Request" = "リクエスト";
-"Requested by" = "要求元";
-"Restarting the server signs every browser out." = "サーバーを再起動すると、すべてのブラウザがサインアウトします。";
 "Reverse" = "リバース";
 "Reversing" = "後退中";
 "Route not reported" = "経路の記録なし";
@@ -507,7 +474,6 @@
 "Satellite" = "航空写真";
 "Save" = "保存";
 "Save Securely" = "安全に保存";
-"Scan instead" = "代わりにスキャン";
 "Search" = "検索";
 "Search places" = "場所を検索";
 "Self-driving" = "自動運転";
@@ -531,9 +497,6 @@
 "Show everything" = "全体を表示";
 "Show the vehicle" = "車両を表示";
 "Showing the %@ most recent versions. The full history is listed below." = "最新の %@ 件のバージョンを表示しています。全履歴は下に一覧があります。";
-"Sign in a browser" = "ブラウザをサインインさせる";
-"Sign out" = "サインアウト";
-"Signed in" = "サインイン済み";
 "Sized by the energy added there" = "大きさはその場所での充電量";
 "Slowing" = "速度低下中";
 "Software update available" = "ソフトウェア更新があります";
@@ -578,20 +541,13 @@
 "Test Connection" = "接続をテスト";
 "Test notification scheduled." = "テスト通知を予約しました。";
 "Testing securely…" = "安全に接続を確認しています…";
-"That code does not match the pairing on the server. Reload the dashboard and scan again." = "コードがサーバー上のペアリングと一致しません。ダッシュボードを再読み込みして、もう一度スキャンしてください。";
-"That code has already been used or has expired. Reload the dashboard for a new one." = "このコードは使用済みか、有効期限が切れています。ダッシュボードを再読み込みして新しいコードを表示してください。";
-"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "Kilowise のペアリングコードではありません。車のブラウザでダッシュボードを開き、表示されたコードをスキャンしてください。";
-"That request is no longer valid." = "そのリクエストは無効になりました。";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "TeslaMate や Grafana ではなくバックエンドのアドレスです。HTTPS を強く推奨します。HTTP はトークンと車両データを暗号化せずに送ります。";
-"The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "ブラウザはこの車両のライブ状態と履歴を読み取れるようになります。施錠・解錠・スリープ解除・操作はできません。アクセスは「設定」→「ペアリング済みブラウザ」からいつでも取り消せます。";
 "The car did not say" = "車両からの報告なし";
 "The car flagged this one" = "車両がこれを警告しています";
 "The car has flagged a soft tyre" = "車両がタイヤの空気圧不足を検知しました";
 "The car is asleep, so this is the last reading taken while it was awake." = "車両がスリープ中のため、最後に起きていたときの値です。";
 "The car, awake" = "車両（起動中）";
 "The charge should reach its %@%% limit." = "充電は上限の %@%% に達する見込みです。";
-"The code printed beside the QR symbol on the dashboard." = "ダッシュボードの QR コードの横に表示されているコードです。";
-"The dashboard will show your vehicle in a moment." = "まもなくダッシュボードに車両が表示されます。";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "初回はサーバーに記録されたすべてを読み込みます。走行と充電は届いたものから順に表示されます。";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "最後に報告されたバッテリー残量は %@%% で、車両は接続されていません。";
 "The last reported level is %@%%. Consider charging before your next drive." = "最後に報告された残量は %@%% です。次の走行前の充電をおすすめします。";
@@ -634,7 +590,6 @@
 "Understand every drive." = "すべての走行を理解する。";
 "Units" = "単位";
 "Units follow the vehicle's own setting." = "単位は車両側の設定に従います。";
-"Unknown browser" = "不明なブラウザ";
 "Unlocked" = "解錠済み";
 "Unnamed location" = "名称のない場所";
 "Unnamed place" = "名称のない場所";

@@ -320,24 +320,10 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
 
     // MARK: - Transport
 
+    /// One GET request, with retries and the server's own error messages.
     private func get<T: Decodable & Sendable>(
         _ path: String,
         query: [URLQueryItem] = [],
-        as type: T.Type
-    ) async throws -> T {
-        try await send("GET", path, query: query, as: type)
-    }
-
-    /// One request, with retries and the server's own error messages.
-    ///
-    /// Not `private`: the pairing calls live in their own file and go through this
-    /// same path deliberately. A second request builder is a second place for the
-    /// header rules, the retry policy and the problem-document handling to drift.
-    func send<T: Decodable & Sendable>(
-        _ method: String,
-        _ path: String,
-        query: [URLQueryItem] = [],
-        body: (any Encodable & Sendable)? = nil,
         as type: T.Type
     ) async throws -> T {
         guard var components = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false) else {
@@ -347,19 +333,12 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         guard let url = components.url else { throw ClientError.invalidConfiguration }
 
         var request = URLRequest(url: url, timeoutInterval: timeout)
-        request.httpMethod = method
+        request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
-        if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(body)
-        }
         authentication.apply(to: &request)
 
-        // A GET may be repeated freely. A POST may not: retrying an approval that
-        // actually reached the server turns "already resolved" into a failure the
-        // caller reports as one, having granted access.
-        let maximumAttempts = method == "GET" ? 2 : 0
+        let maximumAttempts = 2
         var attempt = 0
         while true {
             do {
@@ -396,7 +375,6 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         case 403: throw ClientError.forbidden
         case 404: throw ClientError.notFound
         case 422: throw ClientError.serverMessage(problem?.detail ?? "The server rejected a parameter.")
-        case 409: throw ClientError.serverMessage(problem?.detail ?? "That request is no longer valid.")
         case 429: throw ClientError.rateLimited
         case 500, 502, 503, 504:
             if let detail = problem?.detail { throw ClientError.serverMessage(detail) }

@@ -35,4 +35,4 @@ Networking uses async/await and cancellation-aware retry. UI and SwiftData repos
 
 Authentication headers are created immediately before a request. No request or response logging includes sensitive headers or body content. TLS remains under URLSession’s standard trust evaluation. `401` maps to bad credentials while `403` remains a distinct forbidden/disabled result.
 
-The app only reads. It has no code path that sends a command to a vehicle or wakes one, and the only `POST`/`DELETE` requests are for pairing and revoking browsers.
+The app only reads. It makes only `GET` requests and has no code path that sends a command to a vehicle or wakes one.

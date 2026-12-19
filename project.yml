@@ -31,13 +31,6 @@ targets:
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        # Approving a browser asks for the device owner. Without this key iOS will
-        # not let the app use Face ID. Both prompts are translated in
-        # Resources/<code>.lproj/InfoPlist.strings.
-        INFOPLIST_KEY_NSFaceIDUsageDescription: Confirm it is you before a browser gets read-only access.
-        # Scanning the pairing code the web dashboard displays. The camera is used
-        # for nothing else: no photos are taken, kept, or sent anywhere.
-        INFOPLIST_KEY_NSCameraUsageDescription: Scan the pairing code shown by the Kilowise dashboard to sign a browser in.
         GENERATE_INFOPLIST_FILE: YES
         # Merged into the generated plist. Needed because NSAppTransportSecurity
         # is a dictionary and INFOPLIST_KEY_* can only set top-level scalars —

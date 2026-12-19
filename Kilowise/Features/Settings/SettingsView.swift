@@ -22,7 +22,7 @@ struct SettingsView: View {
     @State private var versionTaps = VersionTapCounter()
 
     enum Destination: Hashable {
-        case vehicle, servers, historySync, pairedBrowsers, liveCharts, notifications, about, privacy, diagnostics
+        case vehicle, servers, historySync, liveCharts, notifications, about, privacy, diagnostics
     }
 
     var body: some View {
@@ -47,7 +47,6 @@ struct SettingsView: View {
                 case .vehicle: VehicleArchiveView()
                 case .servers: ServerListView()
                 case .historySync: HistorySyncView()
-                case .pairedBrowsers: PairedBrowsersView()
                 case .liveCharts: LiveChartSettingsView()
                 case .notifications: NotificationSettingsView()
                 case .about: AboutView()
@@ -140,10 +139,6 @@ struct SettingsView: View {
                 )
             }
             .accessibilityIdentifier("history-sync-settings")
-            NavigationLink(value: Destination.pairedBrowsers) {
-                SettingsLabel(title: "Paired browsers", symbol: "qrcode.viewfinder", detail: "Read-only web sessions")
-            }
-            .accessibilityIdentifier("paired-browsers-settings")
         }
     }
 

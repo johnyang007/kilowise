@@ -20,7 +20,6 @@
 "%@ drives and charges since yesterday." = "從昨天起有 %@ 筆行程和充電紀錄。";
 "%@ drives and charges, all from today." = "%@ 筆行程和充電紀錄，都來自今天。";
 "%@ engaged" = "%@ 已啟用";
-"%@ is signed in" = "%@ 已登入";
 "%@ min" = "%@ 分鐘";
 "%@ more taps to turn on debug mode." = "再點 %@ 次即可開啟除錯模式。";
 "%@ of new" = "為出廠的 %@";
@@ -30,7 +29,6 @@
 "%@ places" = "%@ 個地點";
 "%@ points used" = "用掉 %@ 個百分點";
 "%@ recorded so far." = "目前已有 %@ 筆紀錄。";
-"%@ s" = "%@ 秒";
 "%@ sessions" = "%@ 次";
 "%@ should be ready" = "%@ 應該已就緒";
 "%@ so far" = "至今 %@";
@@ -66,7 +64,6 @@
 "Active server" = "目前伺服器";
 "Activity" = "活動";
 "Add server" = "新增伺服器";
-"Add your Kilowise Server in Settings, then come back to sign a browser in." = "請先在設定中加入 Kilowise Server，再回到這裡為瀏覽器登入。";
 "Added" = "已充入";
 "Address" = "地址";
 "Affects this device only. Your TeslaMate server keeps everything." = "僅影響此裝置，TeslaMate 伺服器上的資料會全部保留。";
@@ -85,8 +82,6 @@
 "Any place" = "任意地點";
 "App" = "應用";
 "Appearance" = "外觀";
-"Approve read-only access" = "批准只讀訪問";
-"Approving…" = "正在批准…";
 "As the car last reported them" = "車輛最近一次回報的數值";
 "Asleep" = "休眠中";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "在 %1$@ 時，能耗比最省電的情況高 %2$@。";
@@ -116,14 +111,12 @@
 "Between 1 and 400 kWh." = "介於 1 至 400 kWh。";
 "Blocked in system settings" = "已在系統設定中被阻止";
 "Breakdown" = "明細";
-"Browser" = "瀏覽器";
 "Buffer samples" = "緩衝取樣";
 "Built at" = "生產工廠";
 "By day" = "按天";
 "By month" = "按月";
 "Cabin %1$@ · Outside %2$@" = "車內 %1$@ · 車外 %2$@";
 "Cabin %@" = "車內 %@";
-"Camera access is off. Turn it on in Settings, or enter the code by hand." = "相機權限已關閉。請在設定中開啟，或手動輸入代碼。";
 "Cancel" = "取消";
 "Cannot reach your server" = "無法連線到伺服器";
 "Capacity by distance driven" = "容量與行駛里程";
@@ -143,7 +136,6 @@
 "Charging type" = "充電類型";
 "Charts while driving" = "行駛中的圖表";
 "Check the backend is running and reachable, and that the token is correct." = "請檢查後端是否在執行且可存取，以及權杖是否正確。";
-"Check this matches the screen" = "請核對與螢幕上的一致";
 "Checked on each refresh. A charging-completion alert is then scheduled to fire after the app closes." = "每次重新整理時檢查。充電完成提醒隨後排程，關閉 App 後仍會送達。";
 "Choose a drive or a charge to see it here." = "選取一筆行程或充電紀錄，在這裡檢視。";
 "Choose a longer period to see more." = "選擇更長的時段可檢視更多。";
@@ -161,9 +153,7 @@
 "Community project" = "社群專案";
 "Conditions" = "行駛條件";
 "Configure server" = "配置伺服器";
-"Confirm read-only access for %@." = "確認授予 %@ 唯讀存取權限。";
 "Connect a real server" = "連線真實伺服器";
-"Connect your Kilowise Server to sign a browser in." = "連線 Kilowise Server 後才能為瀏覽器登入。";
 "Connect your backend, or explore the demo." = "連接你的後端，或體驗示範。";
 "Connected" = "已連線";
 "Connection" = "連線";
@@ -196,9 +186,6 @@
 "Demo" = "示範";
 "Demo data" = "示範資料";
 "Demo mode" = "示範模式";
-"Demo mode has no server to sign a browser in to." = "示範模式沒有可供瀏覽器登入的伺服器。";
-"Demo mode has no server to sign in to." = "示範模式沒有可登入的伺服器。";
-"Deny" = "拒絕";
 "Deploy the backend first" = "請先部署後端";
 "Derived figures understate a pack that had already aged when logging began. State the rating to correct them." = "若開始記錄時電池已老化，推導值會偏低。填寫原廠額定值可以修正。";
 "Derived from history" = "由歷史推算";
@@ -235,7 +222,6 @@
 "Energy use is trending higher" = "能耗呈上升趨勢";
 "Energy used" = "耗電量";
 "Enter a valid server URL. HTTPS is recommended; HTTP must be explicitly enabled." = "請輸入有效的伺服器地址。建議使用 HTTPS；使用 HTTP 需要顯式啟用。";
-"Enter code" = "輸入驗證碼";
 "Entries kept" = "保留條目";
 "Entry" = "條目";
 "Erase Everything" = "清除全部";
@@ -246,8 +232,6 @@
 "Estimated battery health" = "估算的電池健康";
 "Events seen" = "已接收事件";
 "Expanded" = "已展開";
-"Expires %@" = "有效期至 %@";
-"Expires in" = "有效期";
 "Explore Demo" = "體驗示範";
 "Explore demo data" = "體驗示範資料";
 "Explore generated demo data?" = "檢視產生的示範資料？";
@@ -256,7 +240,6 @@
 "Failure" = "失敗";
 "Fast" = "快充";
 "Filter" = "篩選";
-"Find pairing" = "查詢配對";
 "Finding your vehicles" = "正在尋找你的車輛";
 "Flagged by the car" = "車輛已警示";
 "Follow the vehicle" = "跟隨車輛";
@@ -290,7 +273,6 @@
 "Horizontal bar" = "橫排切換";
 "How far back" = "回溯時長";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "如果開始記錄時電池已經衰減，推算的出廠容量會偏低。";
-"If these do not match, the code did not come from your dashboard. Deny it." = "若兩者不一致，說明該請求並非來自你的儀表板，請拒絕。";
 "Imperial" = "英制";
 "In neutral" = "空擋";
 "In progress" = "進行中";
@@ -304,7 +286,6 @@
 "Last %@ min" = "最近 %@ 分鐘";
 "Last event" = "最近事件";
 "Last reading while awake" = "上次喚醒時的讀數";
-"Last seen %@" = "最後出現 %@";
 "Later" = "稍後";
 "Latest charge" = "最近一次充電";
 "Latest drive" = "最近一次行程";
@@ -361,8 +342,6 @@
 "Neutral" = "空擋";
 "New drives and charges are fetched while the app is open." = "App 開啟期間會自動取得新的行程和充電紀錄。";
 "No" = "否";
-"No browsers are signed in." = "沒有已登入的瀏覽器。";
-"No camera here. Enter the code shown beside the QR symbol." = "此處沒有相機。請輸入 QR 碼旁顯示的代碼。";
 "No charges in this period" = "此時段沒有充電";
 "No charges yet" = "還沒有充電紀錄";
 "No completed drives or charges recorded yet." = "尚未記錄任何已完成的行程或充電。";
@@ -426,7 +405,6 @@
 "One charge" = "單次充電";
 "Open" = "開啟";
 "Open source" = "開源";
-"Open the dashboard on the car's screen, then scan the code it shows. A paired browser can only read." = "在車機上開啟儀表板，然後掃描它顯示的代碼。已配對的瀏覽器只能讀取資料。";
 "Opening Kilowise…" = "正在開啟 Kilowise…";
 "Opens Settings" = "開啟設定";
 "Opens Kilowise with generated sample vehicle data" = "使用生成的示例車輛資料開啟 Kilowise";
@@ -438,10 +416,6 @@
 "Outside %@" = "車外 %@";
 "Outside temperature" = "外部溫度";
 "Over the session" = "充電過程";
-"Page" = "頁面";
-"Paired browser" = "已配對的瀏覽器";
-"Paired browsers" = "已配對的瀏覽器";
-"Pairing code" = "配對碼";
 "Park" = "駐車";
 "Parked" = "已停放";
 "Parked from" = "停放起始";
@@ -452,7 +426,6 @@
 "Permission" = "許可權";
 "Place" = "地點";
 "Plugged in" = "已插槍";
-"Point the camera at the code on the dashboard." = "將相機對準儀表板上的代碼。";
 "Position" = "位置";
 "Power" = "功率";
 "Prepare an export" = "準備匯出";
@@ -472,13 +445,9 @@
 "Reached the battery" = "充入電池";
 "Read from the car. Pressures fall as the tyres cool." = "讀取自車輛。輪胎變冷時胎壓會下降。";
 "Read when it was last awake, %@" = "取自上次喚醒時，%@";
-"Read-only" = "唯讀";
-"Read-only access until %@." = "只讀訪問許可權有效至 %@。";
-"Read-only web sessions" = "唯讀網頁工作階段";
 "Reading" = "讀數";
 "Reading %@." = "正在讀取 %@。";
 "Reading the current status" = "正在讀取目前狀態";
-"Reading the pairing…" = "正在讀取配對資訊…";
 "Reading your TeslaMate server." = "正在讀取你的 TeslaMate 伺服器。";
 "Rear left" = "左後";
 "Rear right" = "右後";
@@ -494,8 +463,6 @@
 "Removes every server, all history, and all stored tokens. This cannot be undone." = "移除所有伺服器、全部歷史與已儲存的權杖。此操作無法撤銷。";
 "Removes the local copy only. Your server keeps everything." = "僅移除本機副本。你的伺服器保留全部資料。";
 "Request" = "請求";
-"Requested by" = "請求方";
-"Restarting the server signs every browser out." = "重新啟動伺服器會讓所有瀏覽器登出。";
 "Reverse" = "倒擋";
 "Reversing" = "倒車中";
 "Route not reported" = "未回報路線";
@@ -507,7 +474,6 @@
 "Satellite" = "衛星";
 "Save" = "儲存";
 "Save Securely" = "安全儲存";
-"Scan instead" = "改為掃碼";
 "Search" = "搜尋";
 "Search places" = "搜尋地點";
 "Self-driving" = "自動輔助駕駛";
@@ -531,9 +497,6 @@
 "Show everything" = "顯示全部";
 "Show the vehicle" = "顯示車輛";
 "Showing the %@ most recent versions. The full history is listed below." = "顯示最近 %@ 個版本。完整歷史見下方列表。";
-"Sign in a browser" = "為瀏覽器登入";
-"Sign out" = "登出";
-"Signed in" = "已登入";
 "Sized by the energy added there" = "圓點大小代表在該地點充入的電量";
 "Slowing" = "正在放緩";
 "Software update available" = "有可用的軟體更新";
@@ -578,20 +541,13 @@
 "Test Connection" = "測試連線";
 "Test notification scheduled." = "已排定測試通知。";
 "Testing securely…" = "正在安全測試…";
-"That code does not match the pairing on the server. Reload the dashboard and scan again." = "代碼與伺服器上的配對不一致，請重新載入儀表板後再次掃描。";
-"That code has already been used or has expired. Reload the dashboard for a new one." = "此代碼已被使用或已過期，請重新載入儀表板取得新代碼。";
-"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "這不是 Kilowise 配對碼。請在車機瀏覽器中開啟儀表板，掃描它顯示的代碼。";
-"That request is no longer valid." = "該請求已失效。";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "填寫後端的位址，而不是 TeslaMate 或 Grafana 的。強烈建議使用 HTTPS；HTTP 會以明文傳送權杖與車輛資料。";
-"The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "瀏覽器將可以讀取這輛車的即時狀態和歷史紀錄，但無法鎖車、解鎖、喚醒或控制車輛。你可以隨時在「設定 → 已配對的瀏覽器」中撤銷存取權限。";
 "The car did not say" = "車輛未說明";
 "The car flagged this one" = "車輛對此發出了警告";
 "The car has flagged a soft tyre" = "車輛提示有輪胎氣壓不足";
 "The car is asleep, so this is the last reading taken while it was awake." = "車輛處於休眠，這是它上次喚醒時的讀數。";
 "The car, awake" = "車輛（喚醒狀態）";
 "The charge should reach its %@%% limit." = "充電應已達到 %@%% 的上限。";
-"The code printed beside the QR symbol on the dashboard." = "儀表板上 QR 碼旁顯示的驗證碼。";
-"The dashboard will show your vehicle in a moment." = "儀表板稍後就會顯示你的車輛。";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "首次會讀取伺服器上的全部紀錄，行程和充電會陸續出現在這裡。";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "最後上報的電量為 %@%%，且車輛未插槍。";
 "The last reported level is %@%%. Consider charging before your next drive." = "最近一次回報的電量為 %@%%，建議下次出行前充電。";
@@ -634,7 +590,6 @@
 "Understand every drive." = "讀懂每一段行程。";
 "Units" = "單位";
 "Units follow the vehicle's own setting." = "單位跟隨車輛自身的設定。";
-"Unknown browser" = "未知瀏覽器";
 "Unlocked" = "已解鎖";
 "Unnamed location" = "未命名地點";
 "Unnamed place" = "未命名地點";

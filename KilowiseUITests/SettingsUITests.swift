@@ -46,15 +46,15 @@ final class SettingsUITests: XCTestCase {
         expect("about-screen", in: app)
     }
 
-    /// The demo has no server, so nothing about servers, about browsers signed in
-    /// to one, or about erasing what came from one is offered.
+    /// The demo has no server, so nothing about servers or erasing what came
+    /// from one is offered.
     func testTheDemoOffersAServerInsteadOfSettingsForOne() {
         let app = launchDemo()
         openSettings(in: app)
         expect("connect-real-server", in: app)
         expect("leave-demo", in: app)
         for _ in 0..<5 {
-            for identifier in ["server-settings", "paired-browsers-settings", "erase-everything"] {
+            for identifier in ["server-settings", "erase-everything"] {
                 XCTAssertFalse(element(identifier, in: app).exists, "\(identifier) has nothing to act on in the demo")
             }
             app.swipeUp()

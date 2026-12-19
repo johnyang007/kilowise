@@ -20,7 +20,6 @@
 "%@ drives and charges since yesterday." = "从昨天起有 %@ 条行程和充电记录。";
 "%@ drives and charges, all from today." = "%@ 条行程和充电记录，都来自今天。";
 "%@ engaged" = "%@ 已启用";
-"%@ is signed in" = "%@ 已登录";
 "%@ min" = "%@ 分钟";
 "%@ more taps to turn on debug mode." = "再点 %@ 次即可开启调试模式。";
 "%@ of new" = "为出厂的 %@";
@@ -30,7 +29,6 @@
 "%@ places" = "%@ 个地点";
 "%@ points used" = "用掉 %@ 个百分点";
 "%@ recorded so far." = "目前已有 %@ 条记录。";
-"%@ s" = "%@ 秒";
 "%@ sessions" = "%@ 次";
 "%@ should be ready" = "%@ 应该已就绪";
 "%@ so far" = "至今 %@";
@@ -66,7 +64,6 @@
 "Active server" = "当前服务器";
 "Activity" = "活动";
 "Add server" = "添加服务器";
-"Add your Kilowise Server in Settings, then come back to sign a browser in." = "请先在设置中添加 Kilowise Server，再回到这里为浏览器登录。";
 "Added" = "已充入";
 "Address" = "地址";
 "Affects this device only. Your TeslaMate server keeps everything." = "仅影响此设备，TeslaMate 服务器上的数据会全部保留。";
@@ -85,8 +82,6 @@
 "Any place" = "任意地点";
 "App" = "应用";
 "Appearance" = "外观";
-"Approve read-only access" = "批准只读访问";
-"Approving…" = "正在批准…";
 "As the car last reported them" = "车辆最近一次上报的数值";
 "Asleep" = "休眠中";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "在 %1$@ 时，能耗比最省电的情况高 %2$@。";
@@ -116,14 +111,12 @@
 "Between 1 and 400 kWh." = "介于 1 到 400 kWh。";
 "Blocked in system settings" = "已在系统设置中被阻止";
 "Breakdown" = "明细";
-"Browser" = "浏览器";
 "Buffer samples" = "缓冲采样";
 "Built at" = "生产工厂";
 "By day" = "按天";
 "By month" = "按月";
 "Cabin %1$@ · Outside %2$@" = "车内 %1$@ · 车外 %2$@";
 "Cabin %@" = "车内 %@";
-"Camera access is off. Turn it on in Settings, or enter the code by hand." = "相机权限已关闭。请在设置中开启，或手动输入代码。";
 "Cancel" = "取消";
 "Cannot reach your server" = "无法连接到服务器";
 "Capacity by distance driven" = "容量与行驶里程";
@@ -143,7 +136,6 @@
 "Charging type" = "充电类型";
 "Charts while driving" = "行驶中的图表";
 "Check the backend is running and reachable, and that the token is correct." = "请检查后端是否在运行且可访问，以及令牌是否正确。";
-"Check this matches the screen" = "请核对与屏幕上的一致";
 "Checked on each refresh. A charging-completion alert is then scheduled to fire after the app closes." = "每次刷新时检查。充电完成提醒随后被排程，关闭应用后仍会送达。";
 "Choose a drive or a charge to see it here." = "选择一条行程或充电记录，在这里查看。";
 "Choose a longer period to see more." = "选择更长的时段可查看更多。";
@@ -161,9 +153,7 @@
 "Community project" = "社区项目";
 "Conditions" = "行驶条件";
 "Configure server" = "配置服务器";
-"Confirm read-only access for %@." = "确认授予 %@ 只读访问权限。";
 "Connect a real server" = "连接真实服务器";
-"Connect your Kilowise Server to sign a browser in." = "连接 Kilowise Server 后才能为浏览器登录。";
 "Connect your backend, or explore the demo." = "连接你的后端，或体验演示。";
 "Connected" = "已连接";
 "Connection" = "连接";
@@ -196,9 +186,6 @@
 "Demo" = "演示";
 "Demo data" = "演示数据";
 "Demo mode" = "演示模式";
-"Demo mode has no server to sign a browser in to." = "演示模式没有可供浏览器登录的服务器。";
-"Demo mode has no server to sign in to." = "演示模式没有可登录的服务器。";
-"Deny" = "拒绝";
 "Deploy the backend first" = "请先部署后端";
 "Derived figures understate a pack that had already aged when logging began. State the rating to correct them." = "若开始记录时电池已老化，推导值会偏低。填写出厂额定值可以纠正。";
 "Derived from history" = "由历史推算";
@@ -235,7 +222,6 @@
 "Energy use is trending higher" = "能耗呈上升趋势";
 "Energy used" = "耗电量";
 "Enter a valid server URL. HTTPS is recommended; HTTP must be explicitly enabled." = "请输入有效的服务器地址。建议使用 HTTPS；使用 HTTP 需要显式启用。";
-"Enter code" = "输入验证码";
 "Entries kept" = "保留条目";
 "Entry" = "条目";
 "Erase Everything" = "清除全部";
@@ -246,8 +232,6 @@
 "Estimated battery health" = "估算的电池健康";
 "Events seen" = "已接收事件";
 "Expanded" = "已展开";
-"Expires %@" = "有效期至 %@";
-"Expires in" = "有效期";
 "Explore Demo" = "体验演示";
 "Explore demo data" = "体验演示数据";
 "Explore generated demo data?" = "查看生成的演示数据？";
@@ -256,7 +240,6 @@
 "Failure" = "失败";
 "Fast" = "快充";
 "Filter" = "筛选";
-"Find pairing" = "查找配对";
 "Finding your vehicles" = "正在查找你的车辆";
 "Flagged by the car" = "车辆已警示";
 "Follow the vehicle" = "跟随车辆";
@@ -290,7 +273,6 @@
 "Horizontal bar" = "横排切换";
 "How far back" = "回溯时长";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "如果开始记录时电池已经衰减，推算的出厂容量会偏低。";
-"If these do not match, the code did not come from your dashboard. Deny it." = "若两者不一致，说明该请求并非来自你的面板，请拒绝。";
 "Imperial" = "英制";
 "In neutral" = "空挡";
 "In progress" = "进行中";
@@ -304,7 +286,6 @@
 "Last %@ min" = "最近 %@ 分钟";
 "Last event" = "最近事件";
 "Last reading while awake" = "上次唤醒时的读数";
-"Last seen %@" = "最后出现 %@";
 "Later" = "稍后";
 "Latest charge" = "最近一次充电";
 "Latest drive" = "最近一次行程";
@@ -361,8 +342,6 @@
 "Neutral" = "空挡";
 "New drives and charges are fetched while the app is open." = "应用打开期间会自动获取新的行程和充电记录。";
 "No" = "否";
-"No browsers are signed in." = "没有已登录的浏览器。";
-"No camera here. Enter the code shown beside the QR symbol." = "此处没有相机。请输入二维码旁显示的代码。";
 "No charges in this period" = "此时段没有充电";
 "No charges yet" = "还没有充电记录";
 "No completed drives or charges recorded yet." = "尚未记录任何已完成的行程或充电。";
@@ -426,7 +405,6 @@
 "One charge" = "单次充电";
 "Open" = "打开";
 "Open source" = "开源";
-"Open the dashboard on the car's screen, then scan the code it shows. A paired browser can only read." = "在车机上打开面板，然后扫描它显示的代码。已配对的浏览器只能读取数据。";
 "Opening Kilowise…" = "正在打开 Kilowise…";
 "Opens Settings" = "打开设置";
 "Opens Kilowise with generated sample vehicle data" = "使用生成的示例车辆数据打开 Kilowise";
@@ -438,10 +416,6 @@
 "Outside %@" = "车外 %@";
 "Outside temperature" = "外部温度";
 "Over the session" = "充电过程";
-"Page" = "页面";
-"Paired browser" = "已配对的浏览器";
-"Paired browsers" = "已配对的浏览器";
-"Pairing code" = "配对码";
 "Park" = "驻车";
 "Parked" = "已停放";
 "Parked from" = "停放起始";
@@ -452,7 +426,6 @@
 "Permission" = "权限";
 "Place" = "地点";
 "Plugged in" = "已插枪";
-"Point the camera at the code on the dashboard." = "将相机对准仪表板上的代码。";
 "Position" = "位置";
 "Power" = "功率";
 "Prepare an export" = "准备导出";
@@ -472,13 +445,9 @@
 "Reached the battery" = "充入电池";
 "Read from the car. Pressures fall as the tyres cool." = "读取自车辆。轮胎变冷时胎压会下降。";
 "Read when it was last awake, %@" = "取自上次唤醒时，%@";
-"Read-only" = "只读";
-"Read-only access until %@." = "只读访问权限有效至 %@。";
-"Read-only web sessions" = "只读网页会话";
 "Reading" = "读数";
 "Reading %@." = "正在读取 %@。";
 "Reading the current status" = "正在读取当前状态";
-"Reading the pairing…" = "正在读取配对信息…";
 "Reading your TeslaMate server." = "正在读取你的 TeslaMate 服务器。";
 "Rear left" = "左后";
 "Rear right" = "右后";
@@ -494,8 +463,6 @@
 "Removes every server, all history, and all stored tokens. This cannot be undone." = "移除所有服务器、全部历史与已保存的令牌。此操作无法撤销。";
 "Removes the local copy only. Your server keeps everything." = "仅移除本地副本。你的服务器保留全部数据。";
 "Request" = "请求";
-"Requested by" = "请求方";
-"Restarting the server signs every browser out." = "重启服务器会让所有浏览器退出登录。";
 "Reverse" = "倒挡";
 "Reversing" = "倒车中";
 "Route not reported" = "未上报路线";
@@ -507,7 +474,6 @@
 "Satellite" = "卫星";
 "Save" = "保存";
 "Save Securely" = "安全保存";
-"Scan instead" = "改为扫码";
 "Search" = "搜索";
 "Search places" = "搜索地点";
 "Self-driving" = "自动辅助驾驶";
@@ -531,9 +497,6 @@
 "Show everything" = "显示全部";
 "Show the vehicle" = "显示车辆";
 "Showing the %@ most recent versions. The full history is listed below." = "显示最近 %@ 个版本。完整历史见下方列表。";
-"Sign in a browser" = "为浏览器登录";
-"Sign out" = "退出登录";
-"Signed in" = "已登录";
 "Sized by the energy added there" = "圆点大小代表在该地点充入的电量";
 "Slowing" = "正在放缓";
 "Software update available" = "有可用的软件更新";
@@ -578,20 +541,13 @@
 "Test Connection" = "测试连接";
 "Test notification scheduled." = "已安排测试通知。";
 "Testing securely…" = "正在安全测试…";
-"That code does not match the pairing on the server. Reload the dashboard and scan again." = "代码与服务器上的配对不一致，请刷新面板后重新扫描。";
-"That code has already been used or has expired. Reload the dashboard for a new one." = "此代码已被使用或已过期，请刷新面板获取新代码。";
-"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "这不是 Kilowise 配对码。请在车机浏览器中打开面板，扫描它显示的代码。";
-"That request is no longer valid." = "该请求已失效。";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "填写后端的地址，而不是 TeslaMate 或 Grafana 的。强烈建议使用 HTTPS；HTTP 会以明文发送令牌和车辆数据。";
-"The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "浏览器将可以读取这辆车的实时状态和历史记录，但无法锁车、解锁、唤醒或控制车辆。你可以随时在“设置 → 已配对的浏览器”中撤销访问权限。";
 "The car did not say" = "车辆未说明";
 "The car flagged this one" = "车辆对此发出了警告";
 "The car has flagged a soft tyre" = "车辆提示有轮胎气压不足";
 "The car is asleep, so this is the last reading taken while it was awake." = "车辆处于休眠，这是它上次唤醒时的读数。";
 "The car, awake" = "车辆（唤醒状态）";
 "The charge should reach its %@%% limit." = "充电应已达到 %@%% 的上限。";
-"The code printed beside the QR symbol on the dashboard." = "面板上二维码旁显示的验证码。";
-"The dashboard will show your vehicle in a moment." = "仪表板稍后就会显示你的车辆。";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "首次会读取服务器上的全部记录，行程和充电会陆续出现在这里。";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "最后上报的电量为 %@%%，且车辆未插枪。";
 "The last reported level is %@%%. Consider charging before your next drive." = "最近一次上报的电量为 %@%%，建议下次出行前充电。";
@@ -634,7 +590,6 @@
 "Understand every drive." = "读懂每一段行程。";
 "Units" = "单位";
 "Units follow the vehicle's own setting." = "单位跟随车辆自身的设置。";
-"Unknown browser" = "未知浏览器";
 "Unlocked" = "已解锁";
 "Unnamed location" = "未命名地点";
 "Unnamed place" = "未命名地点";

@@ -78,8 +78,7 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 2. **充电预测**：不内置任何充电曲线。10 kW 以下按直线估算；10 kW 以上用这台车以往快充时学到的衰减曲线；还没学到时按当前功率和车辆自报的剩余时间拟合。学到的曲线只留在本机。详见 [Estimates and checks](docs/intelligence.md)。
 3. **语言与单位**：English、Deutsch、Français、日本語、简体中文、繁體中文，在 **Settings → Look & units** 切换，立即生效。单位可选跟随车辆、公制或英制，数值会真正换算。
 4. **演示模式**：首次启动点 **Explore Demo**，不需要车、服务器或网络，App 会在本机生成约两个月的演示数据，全程有标注。
-5. **网页面板配对**：在 **Settings → Paired browsers** 扫描配对二维码，经 Face ID 确认后，该浏览器获得只读访问，且看不到 App 的服务器令牌。
-6. **通知**：低电量、充电完成、软件更新和能耗异常，都在本机生成。
+5. **通知**：低电量、充电完成、软件更新和能耗异常，都在本机生成。
 
 ## 安装到 iPhone
 
@@ -131,7 +130,6 @@ TeslaMate ── PostgreSQL 历史数据
 3. 历史记录用 SwiftData 缓存在本机，供离线查看。
 4. 诊断导出会去掉令牌、VIN 和坐标。
 5. 从不绕过 TLS 证书校验。
-6. 摄像头只用来读配对二维码，不保存图像，也不上传。
 
 详见 [隐私说明](PRIVACY.md) 和 [安全说明](SECURITY.md)。
 

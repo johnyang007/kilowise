@@ -20,7 +20,6 @@
 "%@ drives and charges since yesterday." = "%@ trajets et charges depuis hier.";
 "%@ drives and charges, all from today." = "%@ trajets et charges, tous d'aujourd'hui.";
 "%@ engaged" = "%@ activé";
-"%@ is signed in" = "%@ est connecté";
 "%@ min" = "%@ min";
 "%@ more taps to turn on debug mode." = "Encore %@ touchers pour activer le mode debug.";
 "%@ of new" = "%@ du neuf";
@@ -30,7 +29,6 @@
 "%@ places" = "%@ lieux";
 "%@ points used" = "%@ points utilisés";
 "%@ recorded so far." = "%@ enregistrées à ce jour.";
-"%@ s" = "%@ s";
 "%@ sessions" = "%@ sessions";
 "%@ should be ready" = "%@ devrait être prêt";
 "%@ so far" = "%@ à ce jour";
@@ -66,7 +64,6 @@
 "Active server" = "Serveur actif";
 "Activity" = "Activité";
 "Add server" = "Ajouter un serveur";
-"Add your Kilowise Server in Settings, then come back to sign a browser in." = "Ajoutez votre Kilowise Server dans les Réglages, puis revenez ici pour connecter un navigateur.";
 "Added" = "Ajoutés";
 "Address" = "Adresse";
 "Affects this device only. Your TeslaMate server keeps everything." = "Ne concerne que cet appareil. Votre serveur TeslaMate conserve tout.";
@@ -85,8 +82,6 @@
 "Any place" = "Tous les lieux";
 "App" = "App";
 "Appearance" = "Apparence";
-"Approve read-only access" = "Autoriser l'accès en lecture seule";
-"Approving…" = "Autorisation…";
 "As the car last reported them" = "Dernières valeurs transmises par la voiture";
 "Asleep" = "En veille";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "À %1$@, la voiture consomme %2$@ de plus que dans ses conditions les plus sobres.";
@@ -116,14 +111,12 @@
 "Between 1 and 400 kWh." = "Entre 1 et 400 kWh.";
 "Blocked in system settings" = "Bloqué dans les réglages système";
 "Breakdown" = "Détail";
-"Browser" = "Navigateur";
 "Buffer samples" = "Échantillons en mémoire";
 "Built at" = "Usine";
 "By day" = "Par jour";
 "By month" = "Par mois";
 "Cabin %1$@ · Outside %2$@" = "Habitacle %1$@ · Ext. %2$@";
 "Cabin %@" = "Habitacle %@";
-"Camera access is off. Turn it on in Settings, or enter the code by hand." = "L'accès à l'appareil photo est désactivé. Activez-le dans Réglages, ou saisissez le code.";
 "Cancel" = "Annuler";
 "Cannot reach your server" = "Serveur injoignable";
 "Capacity by distance driven" = "Capacité selon la distance parcourue";
@@ -143,7 +136,6 @@
 "Charging type" = "Type de charge";
 "Charts while driving" = "Graphiques pendant la conduite";
 "Check the backend is running and reachable, and that the token is correct." = "Vérifiez que le backend est démarré et joignable, et que le jeton est correct.";
-"Check this matches the screen" = "Vérifiez que cela correspond à l'écran";
 "Checked on each refresh. A charging-completion alert is then scheduled to fire after the app closes." = "Vérifié à chaque actualisation. Une alerte de fin de charge est ensuite programmée, même après fermeture de l'app.";
 "Choose a drive or a charge to see it here." = "Choisissez un trajet ou une charge pour l'afficher ici.";
 "Choose a longer period to see more." = "Choisissez une période plus longue pour en voir davantage.";
@@ -161,9 +153,7 @@
 "Community project" = "Projet communautaire";
 "Conditions" = "Conditions";
 "Configure server" = "Configurer le serveur";
-"Confirm read-only access for %@." = "Confirmez l'accès en lecture seule pour %@.";
 "Connect a real server" = "Connecter un vrai serveur";
-"Connect your Kilowise Server to sign a browser in." = "Connectez votre Kilowise Server pour connecter un navigateur.";
 "Connect your backend, or explore the demo." = "Connectez votre backend, ou explorez la démo.";
 "Connected" = "Connecté";
 "Connection" = "Connexion";
@@ -196,9 +186,6 @@
 "Demo" = "Démo";
 "Demo data" = "Données de démonstration";
 "Demo mode" = "Mode démonstration";
-"Demo mode has no server to sign a browser in to." = "Le mode démo n'a aucun serveur où connecter un navigateur.";
-"Demo mode has no server to sign in to." = "Le mode démo n'a aucun serveur où se connecter.";
-"Deny" = "Refuser";
 "Deploy the backend first" = "Déployez d'abord le backend";
 "Derived figures understate a pack that had already aged when logging began. State the rating to correct them." = "Les valeurs déduites sous-estiment une batterie déjà vieillie au début de l'enregistrement. Indiquez la valeur d'origine pour les corriger.";
 "Derived from history" = "Déduit de l'historique";
@@ -235,7 +222,6 @@
 "Energy use is trending higher" = "La consommation est en hausse";
 "Energy used" = "Énergie consommée";
 "Enter a valid server URL. HTTPS is recommended; HTTP must be explicitly enabled." = "Saisissez une URL de serveur valide. Le HTTPS est recommandé ; le HTTP doit être activé explicitement.";
-"Enter code" = "Saisir le code";
 "Entries kept" = "Entrées conservées";
 "Entry" = "Entrée";
 "Erase Everything" = "Tout effacer";
@@ -246,8 +232,6 @@
 "Estimated battery health" = "Santé estimée de la batterie";
 "Events seen" = "Événements vus";
 "Expanded" = "Développé";
-"Expires %@" = "Expire le %@";
-"Expires in" = "Expire dans";
 "Explore Demo" = "Voir la démo";
 "Explore demo data" = "Voir les données de démonstration";
 "Explore generated demo data?" = "Explorer des données de démonstration ?";
@@ -256,7 +240,6 @@
 "Failure" = "Échec";
 "Fast" = "Rapide";
 "Filter" = "Filtrer";
-"Find pairing" = "Trouver l'appairage";
 "Finding your vehicles" = "Recherche de vos véhicules";
 "Flagged by the car" = "Signalé par la voiture";
 "Follow the vehicle" = "Suivre le véhicule";
@@ -290,7 +273,6 @@
 "Horizontal bar" = "Barre horizontale";
 "How far back" = "Profondeur";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "Si l'enregistrement a commencé alors que la batterie avait déjà vieilli, sa capacité à neuf est sous-estimée.";
-"If these do not match, the code did not come from your dashboard. Deny it." = "S'ils ne correspondent pas, le code ne vient pas de votre tableau de bord. Refusez-le.";
 "Imperial" = "Impérial";
 "In neutral" = "Au point mort";
 "In progress" = "En cours";
@@ -304,7 +286,6 @@
 "Last %@ min" = "%@ dernières min";
 "Last event" = "Dernier événement";
 "Last reading while awake" = "Dernière mesure à l'état éveillé";
-"Last seen %@" = "Vu %@";
 "Later" = "Plus tard";
 "Latest charge" = "Dernière charge";
 "Latest drive" = "Trajet le plus récent";
@@ -361,8 +342,6 @@
 "Neutral" = "Point mort";
 "New drives and charges are fetched while the app is open." = "Les nouveaux trajets et charges sont récupérés tant que l'app est ouverte.";
 "No" = "Non";
-"No browsers are signed in." = "Aucun navigateur n'est connecté.";
-"No camera here. Enter the code shown beside the QR symbol." = "Pas d'appareil photo ici. Saisissez le code affiché à côté du QR.";
 "No charges in this period" = "Aucune charge sur cette période";
 "No charges yet" = "Aucune charge pour l'instant";
 "No completed drives or charges recorded yet." = "Aucun trajet ni charge terminé enregistré pour l'instant.";
@@ -426,7 +405,6 @@
 "One charge" = "Une charge";
 "Open" = "Ouvrir";
 "Open source" = "Open source";
-"Open the dashboard on the car's screen, then scan the code it shows. A paired browser can only read." = "Ouvrez le tableau de bord sur l'écran de la voiture, puis scannez le code affiché. Un navigateur appairé peut seulement lire.";
 "Opening Kilowise…" = "Ouverture de Kilowise…";
 "Opens Settings" = "Ouvre les Réglages";
 "Opens Kilowise with generated sample vehicle data" = "Ouvre Kilowise avec des données de véhicule générées";
@@ -438,10 +416,6 @@
 "Outside %@" = "Ext. %@";
 "Outside temperature" = "Température extérieure";
 "Over the session" = "Au fil de la session";
-"Page" = "Page";
-"Paired browser" = "Navigateur appairé";
-"Paired browsers" = "Navigateurs appairés";
-"Pairing code" = "Code d'appairage";
 "Park" = "Stationnement";
 "Parked" = "Stationnée";
 "Parked from" = "Stationné depuis";
@@ -452,7 +426,6 @@
 "Permission" = "Autorisation";
 "Place" = "Lieu";
 "Plugged in" = "Branchée";
-"Point the camera at the code on the dashboard." = "Pointez l'appareil photo vers le code du tableau de bord.";
 "Position" = "Position";
 "Power" = "Puissance";
 "Prepare an export" = "Préparer un export";
@@ -472,13 +445,9 @@
 "Reached the battery" = "Arrivée à la batterie";
 "Read from the car. Pressures fall as the tyres cool." = "Lu depuis le véhicule. La pression baisse quand les pneus refroidissent.";
 "Read when it was last awake, %@" = "Relevé au dernier réveil, %@";
-"Read-only" = "Lecture seule";
-"Read-only access until %@." = "Accès en lecture seule jusqu'au %@.";
-"Read-only web sessions" = "Sessions web en lecture seule";
 "Reading" = "Relevé";
 "Reading %@." = "Lecture de %@.";
 "Reading the current status" = "Lecture de l'état actuel";
-"Reading the pairing…" = "Lecture de l'appairage…";
 "Reading your TeslaMate server." = "Lecture de votre serveur TeslaMate.";
 "Rear left" = "Arrière gauche";
 "Rear right" = "Arrière droit";
@@ -494,8 +463,6 @@
 "Removes every server, all history, and all stored tokens. This cannot be undone." = "Retire tous les serveurs, tout l'historique et tous les jetons enregistrés. Action irréversible.";
 "Removes the local copy only. Your server keeps everything." = "Supprime seulement la copie locale. Votre serveur conserve tout.";
 "Request" = "Requête";
-"Requested by" = "Demandé par";
-"Restarting the server signs every browser out." = "Redémarrer le serveur déconnecte tous les navigateurs.";
 "Reverse" = "Marche arrière";
 "Reversing" = "En marche arrière";
 "Route not reported" = "Itinéraire non communiqué";
@@ -507,7 +474,6 @@
 "Satellite" = "Satellite";
 "Save" = "Enregistrer";
 "Save Securely" = "Enregistrer en sécurité";
-"Scan instead" = "Scanner plutôt";
 "Search" = "Rechercher";
 "Search places" = "Rechercher un lieu";
 "Self-driving" = "Conduite autonome";
@@ -531,9 +497,6 @@
 "Show everything" = "Tout afficher";
 "Show the vehicle" = "Afficher le véhicule";
 "Showing the %@ most recent versions. The full history is listed below." = "Affiche les %@ versions les plus récentes. L'historique complet figure ci-dessous.";
-"Sign in a browser" = "Connecter un navigateur";
-"Sign out" = "Déconnecter";
-"Signed in" = "Connecté";
 "Sized by the energy added there" = "Taille selon l'énergie ajoutée sur place";
 "Slowing" = "Ralentit";
 "Software update available" = "Mise à jour logicielle disponible";
@@ -578,20 +541,13 @@
 "Test Connection" = "Tester la connexion";
 "Test notification scheduled." = "Notification de test programmée.";
 "Testing securely…" = "Test sécurisé en cours…";
-"That code does not match the pairing on the server. Reload the dashboard and scan again." = "Ce code ne correspond pas à l'appairage sur le serveur. Rechargez le tableau de bord et scannez à nouveau.";
-"That code has already been used or has expired. Reload the dashboard for a new one." = "Ce code a déjà été utilisé ou a expiré. Rechargez le tableau de bord pour en obtenir un nouveau.";
-"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "Ce n'est pas un code d'appairage Kilowise. Ouvrez le tableau de bord dans le navigateur de la voiture et scannez le code affiché.";
-"That request is no longer valid." = "Cette requête n'est plus valide.";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "L'adresse du backend, pas celle de TeslaMate ni de Grafana. HTTPS est fortement recommandé ; HTTP transmet jetons et données du véhicule en clair.";
-"The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "Le navigateur pourra lire l'état en direct et l'historique de ce véhicule. Il ne pourra ni verrouiller, ni déverrouiller, ni réveiller, ni commander la voiture. Vous pouvez révoquer l'accès à tout moment dans Réglages → Navigateurs appairés.";
 "The car did not say" = "La voiture n'a rien indiqué";
 "The car flagged this one" = "La voiture a signalé celui-ci";
 "The car has flagged a soft tyre" = "La voiture signale un pneu sous-gonflé";
 "The car is asleep, so this is the last reading taken while it was awake." = "La voiture dort : voici le dernier relevé pris lorsqu'elle était éveillée.";
 "The car, awake" = "La voiture, éveillée";
 "The charge should reach its %@%% limit." = "La charge devrait atteindre sa limite de %@%%.";
-"The code printed beside the QR symbol on the dashboard." = "Le code imprimé à côté du QR code sur le tableau de bord.";
-"The dashboard will show your vehicle in a moment." = "Le tableau de bord affichera votre véhicule dans un instant.";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "La première passe lit tout ce que votre serveur a enregistré. Les trajets et les charges apparaissent ici au fur et à mesure.";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "Le dernier niveau signalé est de %@ %% et le véhicule n'est pas branché.";
 "The last reported level is %@%%. Consider charging before your next drive." = "Dernier niveau connu : %@%%. Pensez à recharger avant le prochain trajet.";
@@ -634,7 +590,6 @@
 "Understand every drive." = "Comprendre chaque trajet.";
 "Units" = "Unités";
 "Units follow the vehicle's own setting." = "Les unités suivent le réglage du véhicule.";
-"Unknown browser" = "Navigateur inconnu";
 "Unlocked" = "Déverrouillé";
 "Unnamed location" = "Lieu sans nom";
 "Unnamed place" = "Lieu sans nom";

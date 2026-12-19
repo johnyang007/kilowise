@@ -75,7 +75,7 @@ final class LocalizationTests: XCTestCase {
             let table = try XCTUnwrap(
                 NSDictionary(contentsOfFile: path + "/Localizable.strings") as? [String: String]
             )
-            XCTAssertGreaterThan(table.count, 700, "\(code) should be a full catalogue")
+            XCTAssertGreaterThan(table.count, 650, "\(code) should be a full catalogue")
             for (key, _) in table where key.contains("%") {
                 let translated = bundle.localizedString(forKey: key, value: key, table: nil)
                 XCTAssertEqual(
