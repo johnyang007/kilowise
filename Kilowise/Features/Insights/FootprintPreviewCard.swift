@@ -41,7 +41,7 @@ struct FootprintPreviewCard: View {
             .overlay { shape.strokeBorder(DS.hairline, lineWidth: 1) }
             .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyButtonStyle())
         .accessibilityLabel("Footprint")
         .accessibilityValue([summary, note].compactMap { $0 }.joined(separator: ". "))
         .accessibilityHint("Opens the map full screen")

@@ -20,7 +20,7 @@ struct ChargeListView: View {
             ])
             DayGroups(entries: entries, date: \.start) { entry in
                 Button { open(entry.id) } label: { ChargeRow(entry: entry, isSelected: entry.id == selected) }
-                    .buttonStyle(ActivityRowButtonStyle())
+                    .buttonStyle(TapOnlyButtonStyle())
                     .accessibilityIdentifier("charge-card-\(entry.id)")
             }
         }

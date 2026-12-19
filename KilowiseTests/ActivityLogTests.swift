@@ -53,6 +53,28 @@ final class ActivityLogTests: XCTestCase {
         XCTAssertNil(swipe(.charges, 60, -200))
     }
 
+    func testBoundedTapAllowsSmallJitterAndRejectsDrags() {
+        var tracker = BoundedTapTracker(maximumDistance: 10)
+        XCTAssertTrue(tracker.begin(at: CGPoint(x: 100, y: 100)))
+        XCTAssertTrue(tracker.move(to: CGPoint(x: 106, y: 108))) // distance == 10
+        XCTAssertTrue(tracker.end(at: CGPoint(x: 106, y: 108)))
+
+        // A short horizontal drag inside a card (e.g. -28pt) fails permanently,
+        // even if the finger moves back to its starting point before lifting.
+        XCTAssertTrue(tracker.begin(at: CGPoint(x: 100, y: 100)))
+        XCTAssertFalse(tracker.move(to: CGPoint(x: 72, y: 100)))
+        XCTAssertFalse(tracker.move(to: CGPoint(x: 100, y: 100)))
+        XCTAssertFalse(tracker.end(at: CGPoint(x: 100, y: 100)))
+
+        // A second touch cancels the tap, and after reset a clean tap works again.
+        XCTAssertTrue(tracker.begin(at: CGPoint(x: 50, y: 50)))
+        XCTAssertFalse(tracker.begin(at: CGPoint(x: 60, y: 50), activeTouchCount: 2))
+        XCTAssertFalse(tracker.end(at: CGPoint(x: 50, y: 50)))
+
+        XCTAssertTrue(tracker.begin(at: CGPoint(x: 50, y: 50)))
+        XCTAssertTrue(tracker.end(at: CGPoint(x: 52, y: 51)))
+    }
+
     // MARK: - Filter
 
     func testTheLastDayOfAPeriodCountsInFull() {

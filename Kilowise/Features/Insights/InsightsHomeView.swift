@@ -104,18 +104,18 @@ struct InsightsHomeView: View {
                 health: environment.fleet.battery, trend: model.battery, units: environment.statusUnits
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyButtonStyle())
         .accessibilityIdentifier("battery-health-card")
     }
 
     @ViewBuilder private func figures(_ snapshot: InsightsSnapshot) -> some View {
         Button { path.append(InsightsRoute.charging) } label: { ChargingLedgerCard(totals: snapshot.charges) }
-            .buttonStyle(.plain)
+            .buttonStyle(TapOnlyButtonStyle())
             .accessibilityIdentifier("charging-ledger-card")
         Button { path.append(InsightsRoute.driving) } label: {
             DrivingEfficiencyCard(snapshot: snapshot, units: environment.statusUnits)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyButtonStyle())
         .accessibilityIdentifier("driving-efficiency-card")
     }
 }
