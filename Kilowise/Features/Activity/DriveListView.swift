@@ -21,10 +21,22 @@ struct DriveListView: View {
             ])
             DayGroups(entries: entries, date: \.start) { entry in
                 Button { open(entry.id) } label: { DriveRow(entry: entry, isSelected: entry.id == selected) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ActivityRowButtonStyle())
                     .accessibilityIdentifier("drive-card-\(entry.id)")
             }
         }
+    }
+}
+
+/// A drag can end inside the same wide card. Only a tap should open it,
+/// even when the swipe is too short to switch sections or is at the boundary.
+struct ActivityRowButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .onTapGesture { configuration.trigger() }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { configuration.trigger() }
     }
 }
 

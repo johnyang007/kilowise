@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Kilowise
 
@@ -33,6 +34,23 @@ final class ActivityLogTests: XCTestCase {
             energyUsed: used, cost: cost, minutes: minutes, startLevel: nil, endLevel: nil, coordinate: nil,
             peakPower: nil, isFastCharger: isFast
         )
+    }
+
+    func testSectionSwipesRequireClearHorizontalMovementAndStopAtTheEnds() {
+        typealias Section = ActivityTabView.Section
+        func swipe(_ from: Section, _ x: CGFloat, _ y: CGFloat = 0, rtl: Bool = false) -> Section? {
+            segmentAfterSwipe(
+                from: from, translation: CGSize(width: x, height: y), layoutDirection: rtl ? .rightToLeft : .leftToRight
+            )
+        }
+        XCTAssertEqual(swipe(.drives, -100, 10), .charges)
+        XCTAssertEqual(swipe(.charges, 100), .drives)
+        XCTAssertEqual(swipe(.drives, 100, rtl: true), .charges)
+        XCTAssertNil(swipe(.drives, 100))
+        XCTAssertNil(swipe(.charges, -100))
+        XCTAssertNil(swipe(.drives, -28))
+        XCTAssertNil(swipe(.drives, -80, 75))
+        XCTAssertNil(swipe(.charges, 60, -200))
     }
 
     // MARK: - Filter

@@ -38,21 +38,6 @@ final class InsightsFiguresTests: XCTestCase {
 
     // MARK: - Period
 
-    func testPeriodSwipesRequireClearHorizontalMovementAndStopAtTheEnds() {
-        func swipe(_ from: InsightsPeriod, _ x: CGFloat, _ y: CGFloat = 0, rtl: Bool = false) -> InsightsPeriod? {
-            segmentAfterSwipe(from: from, translation: CGSize(width: x, height: y),
-                              layoutDirection: rtl ? .rightToLeft : .leftToRight)
-        }
-        XCTAssertEqual(swipe(.month, -100, 10), .year)
-        XCTAssertEqual(swipe(.all, 100), .year)
-        XCTAssertEqual(swipe(.year, 100, rtl: true), .all)
-        XCTAssertNil(swipe(.month, 100))
-        XCTAssertNil(swipe(.all, -100))
-        XCTAssertNil(swipe(.year, -15))
-        XCTAssertNil(swipe(.year, -80, 75))
-        XCTAssertNil(swipe(.year, 60, -200))
-    }
-
     func testThirtyDaysIncludesTodayAndEndsAtTheNextMidnight() throws {
         let range = try XCTUnwrap(InsightsPeriod.month.range(now: now, calendar: shanghai))
         XCTAssertEqual(range.lowerBound, at(4, 21, hour: 0))

@@ -19,6 +19,28 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(first("charge-card-", in: app).exists)
     }
 
+    func testDraggingWithinACardDoesNotOpenItButTappingStillDoes() {
+        let app = launchActivity()
+        func drag(_ card: XCUIElement, by points: CGFloat) {
+            let center = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            center.press(forDuration: 0.1, thenDragTo: center.withOffset(CGVector(dx: points, dy: 0)))
+            XCTAssertFalse(element("drive-detail-screen", in: app).exists)
+            XCTAssertFalse(element("charge-detail-screen", in: app).exists)
+        }
+
+        let drive = scroll(to: first("drive-card-", in: app), in: app)
+        drag(drive, by: -28)
+        XCTAssertTrue(drive.isHittable)
+        drag(drive, by: -85)
+        let charge = scroll(to: first("charge-card-", in: app), in: app)
+        drag(charge, by: -85)
+        XCTAssertTrue(charge.isHittable)
+        drag(charge, by: 85)
+        expect("drive-history-screen", in: app)
+        drive.tap()
+        expect("drive-detail-screen", in: app)
+    }
+
     func testSwipingAcrossTheListChangesSectionWithoutWrapping() {
         let app = launchActivity()
         scroll(to: first("drive-card-", in: app), in: app).swipeLeft()

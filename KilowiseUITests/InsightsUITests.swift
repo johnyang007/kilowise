@@ -28,16 +28,16 @@ final class InsightsUITests: XCTestCase {
         }
     }
 
-    func testSwipingAcrossTheFootprintStepsThroughPeriods() {
+    func testSwipingAcrossTheFootprintKeepsTheChosenPeriod() {
         let app = launchInsights()
-        expect("segment-month", in: app).tap()
+        let year = expect("segment-year", in: app)
+        year.tap()
+        XCTAssertTrue(waitUntil { year.isSelected })
         let card = expect("footprint-card", in: app)
-        for period in ["year", "all"] {
-            card.swipeLeft()
-            XCTAssertTrue(waitUntil { self.element("segment-\(period)", in: app).isSelected })
-        }
+        card.swipeLeft()
+        XCTAssertTrue(year.isSelected)
         card.swipeRight()
-        XCTAssertTrue(waitUntil { self.element("segment-year", in: app).isSelected })
+        XCTAssertTrue(year.isSelected)
         XCTAssertFalse(element("footprint-screen", in: app).exists)
     }
 
