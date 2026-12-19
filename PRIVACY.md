@@ -4,7 +4,7 @@ Kilowise 只在你的设备和你自己控制的服务器之间传输数据。
 
 ## 数据流向
 
-App 从你的 iPhone 直接连接你配置的 Tessalytics Backend。Kilowise 不运营任何中转、账号系统、统计服务、遥测接口或云端后台。
+App 从你的 iPhone 直接连接你配置的 Kilowise Server。Kilowise 不运营任何中转、账号系统、统计服务、遥测接口或云端后台。
 
 ## 凭据
 

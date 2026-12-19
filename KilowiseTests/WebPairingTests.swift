@@ -10,10 +10,10 @@ import XCTest
 final class WebPairingTests: XCTestCase {
     private let baseURL = URL(string: "https://backend.invalid")!
 
-    private func client(_ responses: [String: String], statusCode: Int = 200) -> (TessalyticsBackendClient, PairingStubTransport) {
+    private func client(_ responses: [String: String], statusCode: Int = 200) -> (KilowiseServerClient, PairingStubTransport) {
         let transport = PairingStubTransport(responses: responses, statusCode: statusCode)
         return (
-            TessalyticsBackendClient(baseURL: baseURL, authentication: .bearer("token"), transport: transport),
+            KilowiseServerClient(baseURL: baseURL, authentication: .bearer("token"), transport: transport),
             transport
         )
     }

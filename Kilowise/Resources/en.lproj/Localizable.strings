@@ -66,7 +66,7 @@
 "Active server" = "Active server";
 "Activity" = "Activity";
 "Add server" = "Add server";
-"Add your Tessalytics Backend in Settings, then come back to sign a browser in." = "Add your Tessalytics Backend in Settings, then come back to sign a browser in.";
+"Add your Kilowise Server in Settings, then come back to sign a browser in." = "Add your Kilowise Server in Settings, then come back to sign a browser in.";
 "Added" = "Added";
 "Address" = "Address";
 "Affects this device only. Your TeslaMate server keeps everything." = "Affects this device only. Your TeslaMate server keeps everything.";
@@ -74,7 +74,7 @@
 "Alerts are created on this device." = "Alerts are created on this device.";
 "All" = "All";
 "All history" = "All history";
-"All three are open source. Issues and pull requests are welcome." = "All three are open source. Issues and pull requests are welcome.";
+"Both are open source. Issues and pull requests are welcome." = "Both are open source. Issues and pull requests are welcome.";
 "All time" = "All time";
 "Allow insecure HTTP" = "Allow insecure HTTP";
 "Allowed" = "Allowed";
@@ -163,7 +163,7 @@
 "Configure server" = "Configure server";
 "Confirm read-only access for %@." = "Confirm read-only access for %@.";
 "Connect a real server" = "Connect a real server";
-"Connect your Tessalytics Backend to sign a browser in." = "Connect your Tessalytics Backend to sign a browser in.";
+"Connect your Kilowise Server to sign a browser in." = "Connect your Kilowise Server to sign a browser in.";
 "Connect your backend, or explore the demo." = "Connect your backend, or explore the demo.";
 "Connected" = "Connected";
 "Connection" = "Connection";
@@ -501,7 +501,7 @@
 "Route not reported" = "Route not reported";
 "Route points" = "Route points";
 "Route preview unavailable" = "Route preview unavailable";
-"Run Tessalytics Backend beside TeslaMate, then enter its address." = "Run Tessalytics Backend beside TeslaMate, then enter its address.";
+"Run Kilowise Server beside TeslaMate, then enter its address." = "Run Kilowise Server beside TeslaMate, then enter its address.";
 "Running now" = "Running now";
 "Safety" = "Safety";
 "Satellite" = "Satellite";
@@ -566,9 +566,9 @@
 "Tell me about" = "Tell me about";
 "TeslaMate trademark policy" = "TeslaMate trademark policy";
 "Kilowise" = "Kilowise";
-"Tessalytics Backend" = "Tessalytics Backend";
-"Tessalytics Backend detected" = "Tessalytics Backend detected";
-"Tessalytics Backend setup guide" = "Tessalytics Backend setup guide";
+"Kilowise Server" = "Kilowise Server";
+"Kilowise Server detected" = "Kilowise Server detected";
+"Kilowise Server setup guide" = "Kilowise Server setup guide";
 "Kilowise alerts are on" = "Kilowise alerts are on";
 "Kilowise connects directly from this device to each server you add. No Kilowise-operated service receives your vehicle data." = "Kilowise connects directly from this device to each server you add. No Kilowise-operated service receives your vehicle data.";
 "Kilowise contains no advertising, analytics SDK, or third-party tracking." = "Kilowise contains no advertising, analytics SDK, or third-party tracking.";
@@ -580,7 +580,7 @@
 "Testing securely…" = "Testing securely…";
 "That code does not match the pairing on the server. Reload the dashboard and scan again." = "That code does not match the pairing on the server. Reload the dashboard and scan again.";
 "That code has already been used or has expired. Reload the dashboard for a new one." = "That code has already been used or has expired. Reload the dashboard for a new one.";
-"That code is not a Tessalytics pairing code. Open the dashboard in the car's browser and scan the code it shows." = "That code is not a Tessalytics pairing code. Open the dashboard in the car's browser and scan the code it shows.";
+"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows.";
 "That request is no longer valid." = "That request is no longer valid.";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted.";
 "The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers.";
@@ -598,7 +598,7 @@
 "The requested vehicle or record is no longer available." = "The requested vehicle or record is no longer available.";
 "The route driven so far" = "The route driven so far";
 "The route driven so far, with the vehicle at the end of it" = "The route driven so far, with the vehicle at the end of it";
-"The server answered, but it is not a Tessalytics Backend." = "The server answered, but it is not a Tessalytics Backend.";
+"The server answered, but it is not a Kilowise Server." = "The server answered, but it is not a Kilowise Server.";
 "The server could not be reached. Cached history remains available." = "The server could not be reached. Cached history remains available.";
 "The server could not be reached. Check the address and network connection." = "The server could not be reached. Check the address and network connection.";
 "The server is receiving too many requests. Try again shortly." = "The server is receiving too many requests. Try again shortly.";
@@ -665,7 +665,6 @@
 "Waiting" = "Waiting";
 "Waiting for vehicle data" = "Waiting for vehicle data";
 "Warn below %@%%" = "Warn below %@%%";
-"Web dashboard" = "Web dashboard";
 "Weekly, as the car rates it" = "Weekly, as the car rates it";
 "Weighted by distance" = "Weighted by distance";
 "Welcome" = "Welcome";

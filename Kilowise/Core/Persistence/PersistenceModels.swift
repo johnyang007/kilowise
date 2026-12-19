@@ -69,7 +69,7 @@ final class VehicleRecord {
     func update(_ vehicle: Vehicle) {
         name = vehicle.name; model = vehicle.model; trim = vehicle.trim
         // A server that does not report a VIN must not erase one already known:
-        // switching a profile from Tessalytics Backend to TeslaMateApi would
+        // switching a profile from Kilowise Server to TeslaMateApi would
         // otherwise take the pack lookup with it.
         if let reported = vehicle.vin?.nilIfEmpty { vin = reported }
         totalDrives = vehicle.totalDrives; totalCharges = vehicle.totalCharges

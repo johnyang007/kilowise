@@ -1,6 +1,6 @@
 import Foundation
 
-/// Wire types for Tessalytics Backend, and their mapping onto the app's models.
+/// Wire types for Kilowise Server, and their mapping onto the app's models.
 ///
 /// The backend nests related fields (`battery`, `range`, `security`) rather than
 /// flattening them, and reports a missing reading as `null` rather than `false`

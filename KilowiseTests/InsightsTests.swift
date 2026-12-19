@@ -239,7 +239,7 @@ final class FootprintTests: XCTestCase {
 
     private func status(_ state: String) throws -> VehicleStatus {
         let json = #"{"state":"\#(state)","driving_details":{"shift_state":"\#(state == "driving" ? "D" : "P")"}}"#
-        return try JSONDecoder.tessalytics.decode(VehicleStatus.self, from: Data(json.utf8))
+        return try JSONDecoder.kilowise.decode(VehicleStatus.self, from: Data(json.utf8))
     }
 
     func testAPeriodIsAskedForByItsDatesAndOnlyOnce() async throws {

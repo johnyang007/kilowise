@@ -18,7 +18,7 @@ final class ServerURLSafetyTests: XCTestCase {
     }
 
     func testHTTPSIsAlwaysAccepted() {
-        XCTAssertTrue(accepts("https://tessalytics.example.com", allowsLocalHTTP: false))
+        XCTAssertTrue(accepts("https://kilowise.example.com", allowsLocalHTTP: false))
     }
 
     func testCleartextIsRefusedUnlessItIsAskedFor() {

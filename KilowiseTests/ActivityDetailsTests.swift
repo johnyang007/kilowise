@@ -5,11 +5,11 @@ import XCTest
 
 final class ActivityDetailsTests: XCTestCase {
     private func drive(_ json: String) throws -> DriveDetailDTO {
-        try JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: Data(json.utf8))
+        try JSONDecoder.kilowise.decode(DriveDetailDTO.self, from: Data(json.utf8))
     }
 
     private func charge(_ fields: String, points: String = "") throws -> ChargeDetailDTO {
-        try JSONDecoder.tessalytics.decode(
+        try JSONDecoder.kilowise.decode(
             ChargeDetailDTO.self, from: Data("{\"charge_id\":1,\(fields)\"charge_details\":[\(points)]}".utf8)
         )
     }
@@ -126,7 +126,7 @@ final class ActivityDetailsTests: XCTestCase {
         let summary = #"{"charge_id":1,"start_date":"2026-01-01T10:00:00Z","charge_energy_added":5,"duration_min":60}"#
         let record = ChargeRecord(
             serverID: server, carID: 1,
-            dto: try JSONDecoder.tessalytics.decode(ChargeSummaryDTO.self, from: Data(summary.utf8))
+            dto: try JSONDecoder.kilowise.decode(ChargeSummaryDTO.self, from: Data(summary.utf8))
         )
         context.insert(record)
         XCTAssertEqual(ChargeEntry(record).kind, .slow)
@@ -137,7 +137,7 @@ final class ActivityDetailsTests: XCTestCase {
             payload: try JSONEncoder().encode(detail), completed: true
         ))
         _ = try await ChargeRepository(context: context).detail(
-            client: TessalyticsBackendClient(baseURL: URL(string: "https://example.com")!, authentication: .none), serverID: server, carID: 1, chargeID: 1
+            client: KilowiseServerClient(baseURL: URL(string: "https://example.com")!, authentication: .none), serverID: server, carID: 1, chargeID: 1
         )
         XCTAssertEqual(record.peakPower, 130)
         XCTAssertEqual(ChargeEntry(record).kind, .fast)
@@ -151,7 +151,7 @@ final class ActivityDetailsTests: XCTestCase {
         let summary = #"{"charge_id":1,"start_date":"2026-01-01T10:00:00Z","charge_energy_added":40,"duration_min":30}"#
         let record = ChargeRecord(
             serverID: server, carID: 1,
-            dto: try JSONDecoder.tessalytics.decode(ChargeSummaryDTO.self, from: Data(summary.utf8))
+            dto: try JSONDecoder.kilowise.decode(ChargeSummaryDTO.self, from: Data(summary.utf8))
         )
         context.insert(record)
         context.insert(DetailCacheRecord(
@@ -159,7 +159,7 @@ final class ActivityDetailsTests: XCTestCase {
             payload: try JSONEncoder().encode(try charge("\"end_date\":\"2026-01-01T10:30:00Z\",")), completed: true
         ))
         _ = try await ChargeRepository(context: context).detail(
-            client: TessalyticsBackendClient(baseURL: TestSupport.baseURL, authentication: .none), serverID: server, carID: 1, chargeID: 1
+            client: KilowiseServerClient(baseURL: TestSupport.baseURL, authentication: .none), serverID: server, carID: 1, chargeID: 1
         )
         XCTAssertNil(record.isFastCharger)
         XCTAssertEqual(ChargeEntry(record).kind, .fast)

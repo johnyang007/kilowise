@@ -39,7 +39,7 @@ struct ServerProfile: Identifiable, Hashable, Codable, Sendable {
 
 struct ProfileDraft: Equatable, Sendable {
     // Names the service the URL must point at: TeslaMate itself does not serve this API.
-    var name = "My Tessalytics Backend"
+    var name = "My Kilowise Server"
     var serverURL = ""
     var authenticationMethod: AuthenticationMethod = .bearer
     var token = ""

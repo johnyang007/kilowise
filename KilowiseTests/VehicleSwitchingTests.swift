@@ -49,7 +49,7 @@ final class VehicleSwitchingTests: XCTestCase {
         {"state":"charging","battery_details":{"battery_level":\(level)},
         "charging_details":{"plugged_in":true,"charging_state":"Charging","charger_power":50,"charge_limit_soc":80}}
         """
-        return try JSONDecoder.tessalytics.decode(VehicleStatus.self, from: Data(json.utf8))
+        return try JSONDecoder.kilowise.decode(VehicleStatus.self, from: Data(json.utf8))
     }
 
     // MARK: - Nothing carried across
@@ -188,6 +188,38 @@ final class VehicleSwitchingTests: XCTestCase {
         let relaunched = makeEnvironment()
         await relaunched.start()
         XCTAssertEqual(relaunched.selectedVehicle?.id, 2)
+        relaunched.handleBackgroundEntry()
+    }
+
+    func testLegacySelectedVehicleKeyMigratesOnLaunch() async throws {
+        try prepare()
+        let context = container.mainContext
+        context.insert(ServerProfileRecord(profile: profile, isSelected: true))
+        context.insert(VehicleRecord(vehicle: first))
+        context.insert(VehicleRecord(vehicle: second))
+        try context.save()
+        let legacyKey = "tessalytics.selected-vehicle.\(profile.id.uuidString)"
+        let newKey = "kilowise.selected-vehicle.\(profile.id.uuidString)"
+        defaults.set(2, forKey: legacyKey)
+
+        transport.goOffline()
+        let relaunched = makeEnvironment()
+        await relaunched.start()
+        XCTAssertEqual(relaunched.selectedVehicle?.id, 2)
+        XCTAssertEqual(defaults.object(forKey: newKey) as? Int, 2)
+        XCTAssertNil(defaults.object(forKey: legacyKey))
+        relaunched.handleBackgroundEntry()
+    }
+
+    func testLegacyDemoModeKeyMigratesOnLaunch() async throws {
+        try prepare()
+        defaults.set(true, forKey: "tessalytics.demo-mode.enabled")
+
+        let relaunched = makeEnvironment()
+        await relaunched.start()
+        XCTAssertTrue(relaunched.isDemoMode)
+        XCTAssertTrue(defaults.bool(forKey: "kilowise.demo-mode.enabled"))
+        XCTAssertNil(defaults.object(forKey: "tessalytics.demo-mode.enabled"))
         relaunched.handleBackgroundEntry()
     }
 

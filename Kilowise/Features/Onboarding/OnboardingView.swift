@@ -93,7 +93,7 @@ struct OnboardingView: View {
             GlassCard(spacing: 18) {
                 FeatureRow(
                     title: "Deploy the backend first",
-                    detail: "Run Tessalytics Backend beside TeslaMate, then enter its address.",
+                    detail: "Run Kilowise Server beside TeslaMate, then enter its address.",
                     symbol: "shippingbox.fill", tone: .live
                 )
                 FeatureRow(
@@ -108,8 +108,8 @@ struct OnboardingView: View {
                 )
             }
 
-            Link(destination: URL(string: "https://github.com/echo-cool/tessalytics-backend")!) {
-                Label("Tessalytics Backend setup guide", systemImage: "arrow.up.right.square")
+            Link(destination: URL(string: "https://github.com/johnyang007/kilowise-server")!) {
+                Label("Kilowise Server setup guide", systemImage: "arrow.up.right.square")
                     .textRole(.body)
                     .foregroundStyle(Tone.live.text)
                     .padding(.vertical, 10)

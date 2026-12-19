@@ -1,22 +1,22 @@
 # Backend setup
 
-Kilowise requires [TeslaMate](https://github.com/teslamate-org/teslamate), [Tessalytics Backend](https://github.com/echo-cool/tessalytics-backend), and secure iPhone-to-API connectivity.
+Kilowise requires [TeslaMate](https://github.com/teslamate-org/teslamate), [Kilowise Server](https://github.com/johnyang007/kilowise-server), and secure iPhone-to-API connectivity.
 
-Tessalytics Backend is not optional. TeslaMate does not serve the API this app reads, so a standalone TeslaMate installation will not work. Deploy the backend beside TeslaMate — adding it to the existing TeslaMate Docker Compose file is the simplest way — and give the app the backend's address.
+Kilowise Server is not optional. TeslaMate does not serve the API this app reads, so a standalone TeslaMate installation will not work. Deploy the backend beside TeslaMate — adding it to the existing TeslaMate Docker Compose file is the simplest way — and give the app the backend's address.
 
-> **Important:** Public Tessalytics Backend deployments should use a strong bearer token over HTTPS. The backend's public mode enforces that boundary. A direct public HTTP IP-and-port deployment is supported only as an explicit compatibility mode and exposes credentials and vehicle history to interception.
+> **Important:** Public Kilowise Server deployments should use a strong bearer token over HTTPS. The backend's public mode enforces that boundary. A direct public HTTP IP-and-port deployment is supported only as an explicit compatibility mode and exposes credentials and vehicle history to interception.
 
 Do not expose PostgreSQL, Mosquitto/MQTT, Tesla account tokens, or the API directly without access control.
 
 ## Generic Docker Compose example
 
-Merge a service like this into your existing TeslaMate Compose project and replace every placeholder. The [backend repository](https://github.com/echo-cool/tessalytics-backend) carries the authoritative guide, including a complete Compose file for a fresh TeslaMate install.
+Merge a service like this into your existing TeslaMate Compose project and replace every placeholder. The [backend repository](https://github.com/johnyang007/kilowise-server) carries the authoritative guide, including a complete Compose file for a fresh TeslaMate install.
 
 ```yaml
 services:
-  tessalytics-backend:
+  kilowise-server:
     build:
-      context: ./tessalytics-backend      # git clone beside docker-compose.yml
+      context: ./kilowise-server      # git clone beside docker-compose.yml
       dockerfile: docker/Dockerfile
     restart: unless-stopped
     depends_on:
@@ -28,7 +28,7 @@ services:
       DATABASE_NAME: "${DATABASE_NAME}"
       DATABASE_HOST: database
       MQTT_HOST: mosquitto
-      API_TOKEN: "${TESSALYTICS_API_TOKEN}"
+      API_TOKEN: "${KILOWISE_API_TOKEN}"
       TIMEZONE: "${TIME_ZONE}"
     expose:
       - "8080"
@@ -39,7 +39,7 @@ services:
 ## Secure access choices
 
 - Tailscale or another authenticated VPN, with no public API listener
-- Caddy, nginx, Traefik, or a cloud load balancer terminating HTTPS; Tessalytics Backend enforces bearer authentication on every data route
+- Caddy, nginx, Traefik, or a cloud load balancer terminating HTTPS; Kilowise Server enforces bearer authentication on every data route
 - HTTP Basic Authentication at the reverse proxy
 - Bearer authentication at the reverse proxy, including all read routes
 

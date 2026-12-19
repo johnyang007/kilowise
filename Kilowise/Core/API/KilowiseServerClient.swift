@@ -1,6 +1,6 @@
 import Foundation
 
-/// Client for Tessalytics Backend.
+/// Client for Kilowise Server.
 ///
 /// The backend serves a different, better-shaped API than TeslaMateApi: one
 /// envelope, requested units, cursor pagination, and — the reason it exists — a
@@ -15,7 +15,7 @@ import Foundation
 /// than the old DTOs can express — lifetime totals, the state timeline, the
 /// position track — that is reached through the dedicated methods below rather
 /// than forced through a TeslaMateApi shape.
-struct TessalyticsBackendClient: VehicleDataAPI, Sendable {
+struct KilowiseServerClient: VehicleDataAPI, Sendable {
     let baseURL: URL
     let authentication: Authentication
     private let transport: any HTTPTransport

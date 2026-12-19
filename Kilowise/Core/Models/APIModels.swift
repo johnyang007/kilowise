@@ -183,7 +183,7 @@ struct CarsDataDTO: Decodable, Sendable { let cars: [CarDTO] }
 struct CarDTO: Decodable, Identifiable, Sendable {
     let carId: Int
     let name: String?
-    /// Present on Tessalytics Backend, which reads it from `cars.vin`. It is what
+    /// Present on Kilowise Server, which reads it from `cars.vin`. It is what
     /// names the model, the factory and the model year, and so what lets the app
     /// look up the pack the car was built with.
     let vin: String?

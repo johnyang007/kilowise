@@ -66,7 +66,7 @@
 "Active server" = "使用中のサーバー";
 "Activity" = "アクティビティ";
 "Add server" = "サーバーを追加";
-"Add your Tessalytics Backend in Settings, then come back to sign a browser in." = "設定で Tessalytics Backend を追加してから、ここに戻ってブラウザをサインインさせてください。";
+"Add your Kilowise Server in Settings, then come back to sign a browser in." = "設定で Kilowise Server を追加してから、ここに戻ってブラウザをサインインさせてください。";
 "Added" = "充電量";
 "Address" = "住所";
 "Affects this device only. Your TeslaMate server keeps everything." = "影響するのはこのデバイスだけです。TeslaMate サーバーのデータはすべて残ります。";
@@ -74,7 +74,7 @@
 "Alerts are created on this device." = "通知はこの端末で生成されます。";
 "All" = "すべて";
 "All history" = "全履歴";
-"All three are open source. Issues and pull requests are welcome." = "3 つともオープンソースです。Issue や Pull Request を歓迎します。";
+"Both are open source. Issues and pull requests are welcome." = "どちらもオープンソースです。Issue や Pull Request を歓迎します。";
 "All time" = "全期間";
 "Allow insecure HTTP" = "安全でない HTTP を許可";
 "Allowed" = "許可済み";
@@ -163,7 +163,7 @@
 "Configure server" = "サーバーを設定";
 "Confirm read-only access for %@." = "%@ に読み取り専用アクセスを許可します。";
 "Connect a real server" = "実際のサーバーに接続";
-"Connect your Tessalytics Backend to sign a browser in." = "ブラウザをサインインさせるには Tessalytics Backend を接続してください。";
+"Connect your Kilowise Server to sign a browser in." = "ブラウザをサインインさせるには Kilowise Server を接続してください。";
 "Connect your backend, or explore the demo." = "バックエンドに接続するか、デモを見てみましょう。";
 "Connected" = "接続済み";
 "Connection" = "接続";
@@ -501,7 +501,7 @@
 "Route not reported" = "経路の記録なし";
 "Route points" = "経路の点";
 "Route preview unavailable" = "経路のプレビューなし";
-"Run Tessalytics Backend beside TeslaMate, then enter its address." = "TeslaMate と並べて Tessalytics Backend を動かし、そのアドレスを入力します。";
+"Run Kilowise Server beside TeslaMate, then enter its address." = "TeslaMate と並べて Kilowise Server を動かし、そのアドレスを入力します。";
 "Running now" = "現在のバージョン";
 "Safety" = "安全性";
 "Satellite" = "航空写真";
@@ -566,9 +566,9 @@
 "Tell me about" = "通知する内容";
 "TeslaMate trademark policy" = "TeslaMate 商標ポリシー";
 "Kilowise" = "Kilowise";
-"Tessalytics Backend" = "Tessalytics バックエンド";
-"Tessalytics Backend detected" = "Tessalytics Backend を検出";
-"Tessalytics Backend setup guide" = "Tessalytics バックエンド構築ガイド";
+"Kilowise Server" = "Kilowise Server";
+"Kilowise Server detected" = "Kilowise Server を検出";
+"Kilowise Server setup guide" = "Kilowise Server 構築ガイド";
 "Kilowise alerts are on" = "Kilowise の通知はオンです";
 "Kilowise connects directly from this device to each server you add. No Kilowise-operated service receives your vehicle data." = "Kilowise はこのデバイスから、追加した各サーバーに直接接続します。Kilowise が運営するサービスに車両データが送られることはありません。";
 "Kilowise contains no advertising, analytics SDK, or third-party tracking." = "Kilowise には広告も、解析 SDK も、第三者によるトラッキングもありません。";
@@ -580,7 +580,7 @@
 "Testing securely…" = "安全に接続を確認しています…";
 "That code does not match the pairing on the server. Reload the dashboard and scan again." = "コードがサーバー上のペアリングと一致しません。ダッシュボードを再読み込みして、もう一度スキャンしてください。";
 "That code has already been used or has expired. Reload the dashboard for a new one." = "このコードは使用済みか、有効期限が切れています。ダッシュボードを再読み込みして新しいコードを表示してください。";
-"That code is not a Tessalytics pairing code. Open the dashboard in the car's browser and scan the code it shows." = "Tessalytics のペアリングコードではありません。車のブラウザでダッシュボードを開き、表示されたコードをスキャンしてください。";
+"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "Kilowise のペアリングコードではありません。車のブラウザでダッシュボードを開き、表示されたコードをスキャンしてください。";
 "That request is no longer valid." = "そのリクエストは無効になりました。";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "TeslaMate や Grafana ではなくバックエンドのアドレスです。HTTPS を強く推奨します。HTTP はトークンと車両データを暗号化せずに送ります。";
 "The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "ブラウザはこの車両のライブ状態と履歴を読み取れるようになります。施錠・解錠・スリープ解除・操作はできません。アクセスは「設定」→「ペアリング済みブラウザ」からいつでも取り消せます。";
@@ -598,7 +598,7 @@
 "The requested vehicle or record is no longer available." = "要求された車両またはレコードは利用できなくなりました。";
 "The route driven so far" = "ここまでに走行した経路";
 "The route driven so far, with the vehicle at the end of it" = "これまでの走行経路と、その先端にある車両";
-"The server answered, but it is not a Tessalytics Backend." = "サーバーは応答しましたが、Tessalytics Backend ではありません。";
+"The server answered, but it is not a Kilowise Server." = "サーバーは応答しましたが、Kilowise Server ではありません。";
 "The server could not be reached. Cached history remains available." = "サーバーに接続できませんでした。キャッシュ済みの履歴は引き続き利用できます。";
 "The server could not be reached. Check the address and network connection." = "サーバーに接続できませんでした。アドレスとネットワーク接続を確認してください。";
 "The server is receiving too many requests. Try again shortly." = "サーバーへのリクエストが多すぎます。しばらくしてから再試行してください。";
@@ -665,7 +665,6 @@
 "Waiting" = "待機中";
 "Waiting for vehicle data" = "車両データを待っています";
 "Warn below %@%%" = "%@%% を下回ったら通知";
-"Web dashboard" = "Web ダッシュボード";
 "Weekly, as the car rates it" = "車両の表示値、週ごと";
 "Weighted by distance" = "距離で加重平均";
 "Welcome" = "ようこそ";

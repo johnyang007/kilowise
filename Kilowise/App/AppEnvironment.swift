@@ -183,7 +183,7 @@ final class AppEnvironment {
     let diagnostics = Diagnostics()
     /// Fleet-wide totals derived from the complete cached history.
     private(set) var fleet = FleetStatistics()
-    /// Totals reported by Tessalytics Backend, when connected to one. Preferred
+    /// Totals reported by Kilowise Server, when connected to one. Preferred
     /// over the locally summed figures because the server sees the whole history
     /// whether or not this device has paged it.
     private(set) var serverTotals: BackendTotals?
@@ -345,7 +345,7 @@ final class AppEnvironment {
             return
         }
         #endif
-        if userDefaults.bool(forKey: Self.demoModeKey) {
+        if isDemoModeStored() {
             activateDemo()
             return
         }
@@ -393,12 +393,12 @@ final class AppEnvironment {
     #endif
 
     func enterDemoMode() {
-        userDefaults.set(true, forKey: Self.demoModeKey)
+        setDemoModeStored(true)
         activateDemo()
     }
 
     func leaveDemoMode() async {
-        userDefaults.set(false, forKey: Self.demoModeKey)
+        setDemoModeStored(false)
         resetSessionState()
         await startConfiguredSession()
     }
@@ -642,7 +642,7 @@ final class AppEnvironment {
         purgeAllRecords()
         try? context.save()
 
-        userDefaults.set(false, forKey: Self.demoModeKey)
+        setDemoModeStored(false)
         resetSessionState()
         phase = .onboarding
     }
@@ -719,9 +719,9 @@ final class AppEnvironment {
 
     /// The concrete client, for the endpoints that sit outside the shared
     /// protocol — lifetime totals and the aggregated track.
-    func backendClient(for profile: ServerProfile) throws -> TessalyticsBackendClient {
+    func backendClient(for profile: ServerProfile) throws -> KilowiseServerClient {
         let credentials = try keychain.credentials(profileID: profile.id)
-        return TessalyticsBackendClient(
+        return KilowiseServerClient(
             baseURL: profile.baseURL,
             authentication: credentials?.authentication ?? .none,
             transport: transport
@@ -731,7 +731,7 @@ final class AppEnvironment {
     func saveProfile(_ draft: ProfileDraft) async throws {
         let profile = try draft.profile()
         if let credentials = draft.credentials { try keychain.save(credentials, profileID: profile.id) }
-        userDefaults.set(false, forKey: Self.demoModeKey)
+        setDemoModeStored(false)
         isDemoMode = false
         let context = container.mainContext
         let existing = try context.fetch(FetchDescriptor<ServerProfileRecord>())
@@ -921,6 +921,7 @@ final class AppEnvironment {
             return
         }
         userDefaults.set(vehicle.id, forKey: Self.vehicleKey(serverID: vehicle.serverID))
+        userDefaults.removeObject(forKey: Self.legacyVehicleKey(serverID: vehicle.serverID))
         loadChargeCurve()
         if let profile = selectedProfile { restoreCachedStatus(profile: profile, vehicle: vehicle) }
         else { statusUnits = nil }
@@ -934,13 +935,24 @@ final class AppEnvironment {
     /// The car to show: the one already on screen, else the one chosen last time,
     /// else the first.
     private func preferredVehicle(serverID: UUID, current: Int? = nil) -> Vehicle? {
-        let remembered = userDefaults.object(forKey: Self.vehicleKey(serverID: serverID)) as? Int
+        let remembered = rememberedVehicleID(serverID: serverID)
         return vehicles.first { $0.id == current }
             ?? vehicles.first { $0.id == remembered }
             ?? vehicles.first
     }
 
-    private static func vehicleKey(serverID: UUID) -> String { "tessalytics.selected-vehicle.\(serverID.uuidString)" }
+    private func rememberedVehicleID(serverID: UUID) -> Int? {
+        let key = Self.vehicleKey(serverID: serverID)
+        if let remembered = userDefaults.object(forKey: key) as? Int { return remembered }
+        let legacyKey = Self.legacyVehicleKey(serverID: serverID)
+        guard let legacy = userDefaults.object(forKey: legacyKey) as? Int else { return nil }
+        userDefaults.set(legacy, forKey: key)
+        userDefaults.removeObject(forKey: legacyKey)
+        return legacy
+    }
+
+    private static func vehicleKey(serverID: UUID) -> String { "kilowise.selected-vehicle.\(serverID.uuidString)" }
+    private static func legacyVehicleKey(serverID: UUID) -> String { "tessalytics.selected-vehicle.\(serverID.uuidString)" }
 
     // MARK: - The cars not on screen
 
@@ -1670,7 +1682,7 @@ final class AppEnvironment {
             try Task.checkCancellation()
             if reportsProgress { preparation.step = .battery }
             await refreshBatteryHealth(profile: profile, vehicle: vehicle, client: client)
-            // Tessalytics Backend computes lifetime totals in one query. Taking
+            // Kilowise Server computes lifetime totals in one query. Taking
             // them from the server is both faster and exact: the local sums are
             // only as complete as whatever history has been paged so far.
             let totals = try? await backendClient(for: profile).totals(carID: vehicle.id)
@@ -2052,6 +2064,23 @@ final class AppEnvironment {
         try? container.mainContext.save()
     }
 
-    private static let demoModeKey = "tessalytics.demo-mode.enabled"
+    private func isDemoModeStored() -> Bool {
+        if userDefaults.object(forKey: Self.demoModeKey) != nil {
+            return userDefaults.bool(forKey: Self.demoModeKey)
+        }
+        guard userDefaults.object(forKey: Self.legacyDemoModeKey) != nil else { return false }
+        let enabled = userDefaults.bool(forKey: Self.legacyDemoModeKey)
+        userDefaults.set(enabled, forKey: Self.demoModeKey)
+        userDefaults.removeObject(forKey: Self.legacyDemoModeKey)
+        return enabled
+    }
+
+    private func setDemoModeStored(_ enabled: Bool) {
+        userDefaults.set(enabled, forKey: Self.demoModeKey)
+        userDefaults.removeObject(forKey: Self.legacyDemoModeKey)
+    }
+
+    private static let demoModeKey = "kilowise.demo-mode.enabled"
+    private static let legacyDemoModeKey = "tessalytics.demo-mode.enabled"
 }
 

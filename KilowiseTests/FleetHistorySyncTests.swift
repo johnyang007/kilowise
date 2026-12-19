@@ -84,7 +84,7 @@ final class FleetHistorySyncTests: XCTestCase {
             bundle.url(forResource: name, withExtension: "json", subdirectory: "Fixtures")
                 ?? bundle.url(forResource: name, withExtension: "json")
         )
-        return try JSONDecoder.tessalytics.decode(Envelope<T>.self, from: Data(contentsOf: url)).data
+        return try JSONDecoder.kilowise.decode(Envelope<T>.self, from: Data(contentsOf: url)).data
     }
 }
 

@@ -15,7 +15,7 @@ final class VehicleNotificationTests: XCTestCase {
         "charging_details":{"plugged_in":\(charging),"charging_state":"\(charging ? "Charging" : "Disconnected")",
         "time_to_full_charge":\(charging ? "1.5" : "null"),"charge_limit_soc":80}}
         """
-        return try JSONDecoder.tessalytics.decode(VehicleStatus.self, from: Data(json.utf8))
+        return try JSONDecoder.kilowise.decode(VehicleStatus.self, from: Data(json.utf8))
     }
 
     func testLookingAtASecondCarLeavesTheFirstOnesReminderAlone() async throws {
@@ -28,6 +28,7 @@ final class VehicleNotificationTests: XCTestCase {
         await service.updateStatusNotifications(
             status: try status(level: 45, charging: true), scope: first, vehicleName: "Nova", preferences: everything
         )
+        XCTAssertTrue(first.identifier("charge-complete").hasPrefix("kilowise."))
         XCTAssertEqual(center.pending, [first.identifier("charge-complete")])
 
         await service.updateStatusNotifications(

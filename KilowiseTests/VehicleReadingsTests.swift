@@ -6,7 +6,7 @@ final class VehicleReadingsTests: XCTestCase {
     private let units = UnitsDTO(unitOfLength: "km", unitOfPressure: "bar", unitOfTemperature: "C")
 
     private func status(_ json: String) throws -> VehicleStatus {
-        try JSONDecoder.tessalytics.decode(VehicleStatus.self, from: Data(json.utf8))
+        try JSONDecoder.kilowise.decode(VehicleStatus.self, from: Data(json.utf8))
     }
 
     private func awake(locked: Bool, sentry: Bool = false, door: Bool = false) throws -> VehicleStatus {

@@ -23,7 +23,7 @@ struct PairedBrowsersView: View {
                     SettingsMessage(
                         text: environment.isDemoMode
                             ? "Demo mode has no server to sign in to."
-                            : "Connect your Tessalytics Backend to sign a browser in.",
+                            : "Connect your Kilowise Server to sign a browser in.",
                         symbol: "info.circle"
                     )
                 }

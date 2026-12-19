@@ -178,7 +178,7 @@ final class VehiclePageTests: XCTestCase {
         let json = #"{"drive_id":7,"start_date":"\#(end)","end_date":"\#(end)","start_address":"Home"}"#
         return DriveRecord(
             serverID: UUID(), carID: 1,
-            dto: try JSONDecoder.tessalytics.decode(DriveSummaryDTO.self, from: Data(json.utf8))
+            dto: try JSONDecoder.kilowise.decode(DriveSummaryDTO.self, from: Data(json.utf8))
         )
     }
 
@@ -186,7 +186,7 @@ final class VehiclePageTests: XCTestCase {
         let json = #"{"charge_id":9,"start_date":"\#(end)","end_date":"\#(end)"}"#
         return ChargeRecord(
             serverID: UUID(), carID: 1,
-            dto: try JSONDecoder.tessalytics.decode(ChargeSummaryDTO.self, from: Data(json.utf8))
+            dto: try JSONDecoder.kilowise.decode(ChargeSummaryDTO.self, from: Data(json.utf8))
         )
     }
 

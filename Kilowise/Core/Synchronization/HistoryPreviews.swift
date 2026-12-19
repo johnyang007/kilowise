@@ -87,7 +87,7 @@ final class HistoryPreviews {
     /// the main actor.
     nonisolated static func route(from payload: Data) async -> [CoordinateDTO] {
         await Task.detached(priority: .utility) {
-            guard let detail = try? JSONDecoder.tessalytics.decode(RouteOnlyDrivePayload.self, from: payload) else {
+            guard let detail = try? JSONDecoder.kilowise.decode(RouteOnlyDrivePayload.self, from: payload) else {
                 return []
             }
             let coordinates = detail.driveDetails.map { CoordinateDTO(latitude: $0.latitude, longitude: $0.longitude) }

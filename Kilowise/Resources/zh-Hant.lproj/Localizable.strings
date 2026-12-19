@@ -66,7 +66,7 @@
 "Active server" = "目前伺服器";
 "Activity" = "活動";
 "Add server" = "新增伺服器";
-"Add your Tessalytics Backend in Settings, then come back to sign a browser in." = "請先在設定中加入 Tessalytics Backend，再回到這裡為瀏覽器登入。";
+"Add your Kilowise Server in Settings, then come back to sign a browser in." = "請先在設定中加入 Kilowise Server，再回到這裡為瀏覽器登入。";
 "Added" = "已充入";
 "Address" = "地址";
 "Affects this device only. Your TeslaMate server keeps everything." = "僅影響此裝置，TeslaMate 伺服器上的資料會全部保留。";
@@ -74,7 +74,7 @@
 "Alerts are created on this device." = "提醒在本裝置上產生。";
 "All" = "全部";
 "All history" = "全部歷史";
-"All three are open source. Issues and pull requests are welcome." = "三個專案均為開源。歡迎提交問題與合併請求。";
+"Both are open source. Issues and pull requests are welcome." = "兩個專案均為開源。歡迎提交問題與合併請求。";
 "All time" = "全部";
 "Allow insecure HTTP" = "允許不安全的 HTTP";
 "Allowed" = "已允許";
@@ -163,7 +163,7 @@
 "Configure server" = "配置伺服器";
 "Confirm read-only access for %@." = "確認授予 %@ 唯讀存取權限。";
 "Connect a real server" = "連線真實伺服器";
-"Connect your Tessalytics Backend to sign a browser in." = "連線 Tessalytics Backend 後才能為瀏覽器登入。";
+"Connect your Kilowise Server to sign a browser in." = "連線 Kilowise Server 後才能為瀏覽器登入。";
 "Connect your backend, or explore the demo." = "連接你的後端，或體驗示範。";
 "Connected" = "已連線";
 "Connection" = "連線";
@@ -501,7 +501,7 @@
 "Route not reported" = "未回報路線";
 "Route points" = "路線點";
 "Route preview unavailable" = "暫無路線預覽";
-"Run Tessalytics Backend beside TeslaMate, then enter its address." = "在 TeslaMate 旁執行 Tessalytics Backend，然後輸入其位址。";
+"Run Kilowise Server beside TeslaMate, then enter its address." = "在 TeslaMate 旁執行 Kilowise Server，然後輸入其位址。";
 "Running now" = "目前版本";
 "Safety" = "安全";
 "Satellite" = "衛星";
@@ -566,9 +566,9 @@
 "Tell me about" = "提醒內容";
 "TeslaMate trademark policy" = "TeslaMate 商標政策";
 "Kilowise" = "Kilowise";
-"Tessalytics Backend" = "Tessalytics 後端";
-"Tessalytics Backend detected" = "偵測到 Tessalytics Backend";
-"Tessalytics Backend setup guide" = "Tessalytics 後端部署指南";
+"Kilowise Server" = "Kilowise Server";
+"Kilowise Server detected" = "偵測到 Kilowise Server";
+"Kilowise Server setup guide" = "Kilowise Server 部署指南";
 "Kilowise alerts are on" = "Kilowise 提醒已開啟";
 "Kilowise connects directly from this device to each server you add. No Kilowise-operated service receives your vehicle data." = "Kilowise 從此裝置直接連線到你加入的每台伺服器，沒有任何由 Kilowise 營運的服務會收到你的車輛資料。";
 "Kilowise contains no advertising, analytics SDK, or third-party tracking." = "Kilowise 不含廣告、統計 SDK 或任何第三方追蹤。";
@@ -580,7 +580,7 @@
 "Testing securely…" = "正在安全測試…";
 "That code does not match the pairing on the server. Reload the dashboard and scan again." = "代碼與伺服器上的配對不一致，請重新載入儀表板後再次掃描。";
 "That code has already been used or has expired. Reload the dashboard for a new one." = "此代碼已被使用或已過期，請重新載入儀表板取得新代碼。";
-"That code is not a Tessalytics pairing code. Open the dashboard in the car's browser and scan the code it shows." = "這不是 Tessalytics 配對碼。請在車機瀏覽器中開啟儀表板，掃描它顯示的代碼。";
+"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "這不是 Kilowise 配對碼。請在車機瀏覽器中開啟儀表板，掃描它顯示的代碼。";
 "That request is no longer valid." = "該請求已失效。";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "填寫後端的位址，而不是 TeslaMate 或 Grafana 的。強烈建議使用 HTTPS；HTTP 會以明文傳送權杖與車輛資料。";
 "The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "瀏覽器將可以讀取這輛車的即時狀態和歷史紀錄，但無法鎖車、解鎖、喚醒或控制車輛。你可以隨時在「設定 → 已配對的瀏覽器」中撤銷存取權限。";
@@ -598,7 +598,7 @@
 "The requested vehicle or record is no longer available." = "所請求的車輛或記錄已不存在。";
 "The route driven so far" = "目前已行駛的路線";
 "The route driven so far, with the vehicle at the end of it" = "已駛過的路線，車輛位於末端";
-"The server answered, but it is not a Tessalytics Backend." = "伺服器有回應，但它不是 Tessalytics Backend。";
+"The server answered, but it is not a Kilowise Server." = "伺服器有回應，但它不是 Kilowise Server。";
 "The server could not be reached. Cached history remains available." = "無法連線伺服器。快取的歷史資料仍可檢視。";
 "The server could not be reached. Check the address and network connection." = "無法連線伺服器。請檢查地址與網路連線。";
 "The server is receiving too many requests. Try again shortly." = "伺服器收到的請求過多。請稍後重試。";
@@ -665,7 +665,6 @@
 "Waiting" = "等待中";
 "Waiting for vehicle data" = "正在等待車輛資料";
 "Warn below %@%%" = "低於 %@%% 時提醒";
-"Web dashboard" = "網頁儀表板";
 "Weekly, as the car rates it" = "按週統計，取自車輛標稱值";
 "Weighted by distance" = "按里程加權";
 "Welcome" = "歡迎";

@@ -6,7 +6,7 @@ import Foundation
 /// makes that are not about vehicle data, and the only ones that write anything.
 /// They all go through `send`, so the retry policy, the header rules and the
 /// server's own error messages are the same here as everywhere else.
-extension TessalyticsBackendClient {
+extension KilowiseServerClient {
     /// What a scanned pairing is asking for, so the app can show it before
     /// anything is granted.
     func pairingRequest(id: String) async throws -> WebPairingRequest {

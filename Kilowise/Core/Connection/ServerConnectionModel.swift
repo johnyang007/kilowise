@@ -46,7 +46,7 @@ final class ServerConnectionModel {
             guard draft == tested else { return }
             result = outcome
             if !outcome.compatible {
-                errorMessage = "The server answered, but it is not a Tessalytics Backend."
+                errorMessage = "The server answered, but it is not a Kilowise Server."
             }
         } catch {
             guard draft == tested else { return }

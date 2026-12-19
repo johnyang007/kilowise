@@ -50,7 +50,7 @@ struct VehicleNotificationScope: Sendable, Equatable {
     let carID: Int
 
     func identifier(_ kind: String) -> String {
-        "tessalytics.\(serverID.uuidString).\(carID).\(kind)"
+        "kilowise.\(serverID.uuidString).\(carID).\(kind)"
     }
 
     /// The alerts a fresh status may replace. Anomalies are absent: they come
@@ -266,7 +266,7 @@ actor IntelligenceNotificationService {
     func sendTestNotification() async throws {
         try await center.add(
             PlannedIntelligenceNotification(
-                id: "tessalytics.test",
+                id: "kilowise.test",
                 title: AppText.string("Kilowise alerts are on"),
                 body: AppText.string("Alerts about your car will appear here."),
                 delay: 1,

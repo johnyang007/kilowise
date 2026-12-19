@@ -7,8 +7,8 @@ import XCTest
 final class DriveDetailClientTests: XCTestCase {
     private let baseURL = URL(string: "https://sampling.invalid")!
 
-    private func client(_ transport: RoutedTransport, support: DriveDetailSupport = DriveDetailSupport()) -> TessalyticsBackendClient {
-        TessalyticsBackendClient(baseURL: baseURL, authentication: .bearer("token"), transport: transport, driveDetailSupport: support)
+    private func client(_ transport: RoutedTransport, support: DriveDetailSupport = DriveDetailSupport()) -> KilowiseServerClient {
+        KilowiseServerClient(baseURL: baseURL, authentication: .bearer("token"), transport: transport, driveDetailSupport: support)
     }
 
     private static func drive(_ id: Int) -> String {
@@ -63,7 +63,7 @@ final class DriveDetailClientTests: XCTestCase {
 
     func testWithoutBatchingEachDriveIsAskedForAlone() async throws {
         let transport = RoutedTransport()
-        transport.on("/v1", #"{"data":{"service":"Tessalytics Backend","capabilities":{}}}"#)
+        transport.on("/v1", #"{"data":{"service":"Kilowise Server","capabilities":{}}}"#)
         for id in [3, 2] {
             transport.on("/v1/vehicles/1/drives/\(id)", #"{"data":{"drive":\#(Self.drive(id))},"meta":{}}"#)
         }
@@ -89,12 +89,12 @@ final class DriveDetailClientTests: XCTestCase {
 
     func testTheServersClimbIsPreferredToTheSamples() throws {
         let json = #"{"drive_id":1,"ascent":42,"descent":17,"drive_details":[{"detail_id":1,"latitude":1,"longitude":1,"elevation":10},{"detail_id":2,"latitude":1,"longitude":1,"elevation":30}]}"#
-        let detail = try JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: Data(json.utf8))
+        let detail = try JSONDecoder.kilowise.decode(DriveDetailDTO.self, from: Data(json.utf8))
         XCTAssertEqual(DriveFigures(detail).climbed, 42)
         XCTAssertEqual(DriveFigures(detail).descended, 17)
 
         let kept = #"{"drive_id":1,"drive_details":[{"detail_id":1,"latitude":1,"longitude":1,"elevation":10},{"detail_id":2,"latitude":1,"longitude":1,"elevation":30}]}"#
-        let older = try JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: Data(kept.utf8))
+        let older = try JSONDecoder.kilowise.decode(DriveDetailDTO.self, from: Data(kept.utf8))
         XCTAssertEqual(DriveFigures(older).climbed, 20, "A drive kept before the server's figure existed")
     }
 }
@@ -238,7 +238,7 @@ private final class ModeAPI: VehicleDataAPI, @unchecked Sendable {
             #"{"drive_id":\#(id),"start_date":"2026-08-0\#(id)T10:00:00Z","end_date":"2026-08-0\#(id)T10:30:00Z","odometer_details":{"odometer_distance":12.5}}"#
         }
         let json = #"{"car":{"car_id":\#(carID)},"drives":[\#(drives.joined(separator: ","))]}"#
-        return try JSONDecoder.tessalytics.decode(DrivesDataDTO.self, from: Data(json.utf8))
+        return try JSONDecoder.kilowise.decode(DrivesDataDTO.self, from: Data(json.utf8))
     }
 
     func ping() async throws {}

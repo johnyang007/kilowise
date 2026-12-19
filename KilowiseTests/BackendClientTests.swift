@@ -1,7 +1,7 @@
 import XCTest
 @testable import Kilowise
 
-/// Tests for the Tessalytics Backend client and its mapping onto the app's models.
+/// Tests for the Kilowise Server client and its mapping onto the app's models.
 ///
 /// The property that matters most: a reading the backend reports as `null` must
 /// arrive as `nil`, not as `false` or `0`. That is the entire reason for moving
@@ -10,8 +10,8 @@ import XCTest
 final class BackendClientTests: XCTestCase {
     private let baseURL = URL(string: "https://backend.invalid")!
 
-    private func client(_ responses: [String: String]) -> TessalyticsBackendClient {
-        TessalyticsBackendClient(
+    private func client(_ responses: [String: String]) -> KilowiseServerClient {
+        KilowiseServerClient(
             baseURL: baseURL,
             authentication: .bearer("token"),
             transport: StubTransport(responses: responses)
@@ -229,14 +229,14 @@ final class BackendClientTests: XCTestCase {
 
     func testCapabilitiesIdentifyTheBackend() async throws {
         let body = """
-        {"data":{"service":"Tessalytics Backend","version":"0.1.0",
+        {"data":{"service":"Kilowise Server","version":"0.1.0",
         "capabilities":{"resources":["vehicles","state","positions","states"],
         "analytics":{"queries":182},"actions":{"enabled":true,"upstream":"http://x"},
         "live_state":{"enabled":true,"connected":true},
         "units":["teslamate","metric","imperial","raw"]}}}
         """
         let capabilities = try await client(["/v1": body]).capabilities()
-        XCTAssertEqual(capabilities.service, "Tessalytics Backend")
+        XCTAssertEqual(capabilities.service, "Kilowise Server")
         XCTAssertTrue(capabilities.supportsActions)
         XCTAssertTrue(capabilities.supportsLiveState)
         XCTAssertEqual(capabilities.analyticsQueryCount, 182)
@@ -244,12 +244,12 @@ final class BackendClientTests: XCTestCase {
 
     func testAProblemDocumentsDetailBecomesTheUserFacingMessage() async throws {
         let problem = """
-        {"type":"https://tessalytics.dev/errors/invalid-parameter","title":"Invalid parameter",
+        {"type":"https://kilowise.invalid/errors/invalid-parameter","title":"Invalid parameter",
         "status":422,"detail":"Parameter 'units' must be one of teslamate, metric, imperial, raw.",
         "instance":"/v1/vehicles/1/drives"}
         """
         let stub = StubTransport(responses: ["/v1/vehicles": problem], statusCode: 422)
-        let subject = TessalyticsBackendClient(baseURL: baseURL, authentication: .bearer("t"), transport: stub)
+        let subject = KilowiseServerClient(baseURL: baseURL, authentication: .bearer("t"), transport: stub)
         do {
             _ = try await subject.cars()
             XCTFail("Expected a failure")
@@ -264,7 +264,7 @@ final class BackendClientTests: XCTestCase {
 
     func testAnUnauthorizedResponseIsABadTokenNotAGenericFailure() async throws {
         let stub = StubTransport(responses: ["/v1/vehicles": "{}"], statusCode: 401)
-        let subject = TessalyticsBackendClient(baseURL: baseURL, authentication: .bearer("wrong"), transport: stub)
+        let subject = KilowiseServerClient(baseURL: baseURL, authentication: .bearer("wrong"), transport: stub)
         do {
             _ = try await subject.cars()
             XCTFail("Expected a failure")
@@ -275,14 +275,14 @@ final class BackendClientTests: XCTestCase {
 
     func testTheBearerTokenIsSent() async throws {
         let stub = StubTransport(responses: ["/v1/vehicles": #"{"data":{"vehicles":[]},"meta":{}}"#])
-        let subject = TessalyticsBackendClient(baseURL: baseURL, authentication: .bearer("secret"), transport: stub)
+        let subject = KilowiseServerClient(baseURL: baseURL, authentication: .bearer("secret"), transport: stub)
         _ = try await subject.cars()
         XCTAssertEqual(stub.lastRequest?.value(forHTTPHeaderField: "Authorization"), "Bearer secret")
     }
 
     func testUnitsAreRequestedFromTheServerRatherThanConvertedLocally() async throws {
         let stub = StubTransport(responses: ["/v1/vehicles/1/state": #"{"data":{"state":{}},"meta":{}}"#])
-        let subject = TessalyticsBackendClient(baseURL: baseURL, authentication: .bearer("t"), transport: stub)
+        let subject = KilowiseServerClient(baseURL: baseURL, authentication: .bearer("t"), transport: stub)
         _ = try await subject.status(carID: 1)
         let query = stub.lastRequest?.url?.query ?? ""
         XCTAssertTrue(query.contains("units=teslamate"), "Expected the install's own units, got \(query)")

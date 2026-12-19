@@ -1,7 +1,7 @@
 # TeslaMateApi compatibility (historical)
 
 **The app no longer speaks TeslaMateApi.** Its client was removed in 1.6.0 once
-Tessalytics Backend covered every endpoint it had; keeping two clients meant two
+Kilowise Server covered every endpoint it had; keeping two clients meant two
 code paths for one job and every fix made twice. See `docs/architecture.md` for
 the current shape.
 

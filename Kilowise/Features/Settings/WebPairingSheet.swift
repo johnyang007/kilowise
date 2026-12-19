@@ -83,7 +83,7 @@ struct WebPairingSheet: View {
                 title: "No server connected",
                 message: environment.isDemoMode
                     ? "Demo mode has no server to sign a browser in to."
-                    : "Add your Tessalytics Backend in Settings, then come back to sign a browser in.",
+                    : "Add your Kilowise Server in Settings, then come back to sign a browser in.",
                 symbol: "qrcode.viewfinder"
             )
         }
@@ -256,7 +256,7 @@ struct WebPairingSheet: View {
 
     private func handle(payload: String) {
         guard let scanned = WebPairingCode(scanned: payload) else {
-            phase = .failed(AppText.string("That code is not a Tessalytics pairing code. Open the dashboard in the car's browser and scan the code it shows."))
+            phase = .failed(AppText.string("That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows."))
             return
         }
         Task { await load(scanned) }
@@ -317,7 +317,7 @@ struct WebPairingSheet: View {
         }
     }
 
-    private func client() throws -> TessalyticsBackendClient {
+    private func client() throws -> KilowiseServerClient {
         guard let profile = environment.selectedProfile else { throw ClientError.invalidConfiguration }
         return try environment.backendClient(for: profile)
     }

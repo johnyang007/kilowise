@@ -66,7 +66,7 @@
 "Active server" = "Serveur actif";
 "Activity" = "Activité";
 "Add server" = "Ajouter un serveur";
-"Add your Tessalytics Backend in Settings, then come back to sign a browser in." = "Ajoutez votre Tessalytics Backend dans les Réglages, puis revenez ici pour connecter un navigateur.";
+"Add your Kilowise Server in Settings, then come back to sign a browser in." = "Ajoutez votre Kilowise Server dans les Réglages, puis revenez ici pour connecter un navigateur.";
 "Added" = "Ajoutés";
 "Address" = "Adresse";
 "Affects this device only. Your TeslaMate server keeps everything." = "Ne concerne que cet appareil. Votre serveur TeslaMate conserve tout.";
@@ -74,7 +74,7 @@
 "Alerts are created on this device." = "Les alertes sont créées sur cet appareil.";
 "All" = "Tout";
 "All history" = "Tout l'historique";
-"All three are open source. Issues and pull requests are welcome." = "Les trois sont open source. Les tickets et pull requests sont bienvenus.";
+"Both are open source. Issues and pull requests are welcome." = "Les deux sont open source. Les tickets et pull requests sont bienvenus.";
 "All time" = "Depuis le début";
 "Allow insecure HTTP" = "Autoriser le HTTP non sécurisé";
 "Allowed" = "Autorisé";
@@ -163,7 +163,7 @@
 "Configure server" = "Configurer le serveur";
 "Confirm read-only access for %@." = "Confirmez l'accès en lecture seule pour %@.";
 "Connect a real server" = "Connecter un vrai serveur";
-"Connect your Tessalytics Backend to sign a browser in." = "Connectez votre Tessalytics Backend pour connecter un navigateur.";
+"Connect your Kilowise Server to sign a browser in." = "Connectez votre Kilowise Server pour connecter un navigateur.";
 "Connect your backend, or explore the demo." = "Connectez votre backend, ou explorez la démo.";
 "Connected" = "Connecté";
 "Connection" = "Connexion";
@@ -501,7 +501,7 @@
 "Route not reported" = "Itinéraire non communiqué";
 "Route points" = "Points de l'itinéraire";
 "Route preview unavailable" = "Aperçu de l'itinéraire indisponible";
-"Run Tessalytics Backend beside TeslaMate, then enter its address." = "Exécutez Tessalytics Backend à côté de TeslaMate, puis saisissez son adresse.";
+"Run Kilowise Server beside TeslaMate, then enter its address." = "Exécutez Kilowise Server à côté de TeslaMate, puis saisissez son adresse.";
 "Running now" = "Version actuelle";
 "Safety" = "Sécurité";
 "Satellite" = "Satellite";
@@ -566,9 +566,9 @@
 "Tell me about" = "M'avertir pour";
 "TeslaMate trademark policy" = "Politique des marques TeslaMate";
 "Kilowise" = "Kilowise";
-"Tessalytics Backend" = "Backend Tessalytics";
-"Tessalytics Backend detected" = "Tessalytics Backend détecté";
-"Tessalytics Backend setup guide" = "Guide d'installation du backend Tessalytics";
+"Kilowise Server" = "Kilowise Server";
+"Kilowise Server detected" = "Kilowise Server détecté";
+"Kilowise Server setup guide" = "Guide d'installation de Kilowise Server";
 "Kilowise alerts are on" = "Les alertes Kilowise sont activées";
 "Kilowise connects directly from this device to each server you add. No Kilowise-operated service receives your vehicle data." = "Kilowise se connecte directement depuis cet appareil à chaque serveur ajouté. Aucun service exploité par Kilowise ne reçoit les données de votre véhicule.";
 "Kilowise contains no advertising, analytics SDK, or third-party tracking." = "Kilowise ne contient ni publicité, ni SDK d'analyse, ni pistage tiers.";
@@ -580,7 +580,7 @@
 "Testing securely…" = "Test sécurisé en cours…";
 "That code does not match the pairing on the server. Reload the dashboard and scan again." = "Ce code ne correspond pas à l'appairage sur le serveur. Rechargez le tableau de bord et scannez à nouveau.";
 "That code has already been used or has expired. Reload the dashboard for a new one." = "Ce code a déjà été utilisé ou a expiré. Rechargez le tableau de bord pour en obtenir un nouveau.";
-"That code is not a Tessalytics pairing code. Open the dashboard in the car's browser and scan the code it shows." = "Ce n'est pas un code d'appairage Tessalytics. Ouvrez le tableau de bord dans le navigateur de la voiture et scannez le code affiché.";
+"That code is not a Kilowise pairing code. Open the dashboard in the car's browser and scan the code it shows." = "Ce n'est pas un code d'appairage Kilowise. Ouvrez le tableau de bord dans le navigateur de la voiture et scannez le code affiché.";
 "That request is no longer valid." = "Cette requête n'est plus valide.";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "L'adresse du backend, pas celle de TeslaMate ni de Grafana. HTTPS est fortement recommandé ; HTTP transmet jetons et données du véhicule en clair.";
 "The browser will be able to read this vehicle's live state and history. It cannot lock, unlock, wake or command the car. You can revoke access at any time in Settings → Paired browsers." = "Le navigateur pourra lire l'état en direct et l'historique de ce véhicule. Il ne pourra ni verrouiller, ni déverrouiller, ni réveiller, ni commander la voiture. Vous pouvez révoquer l'accès à tout moment dans Réglages → Navigateurs appairés.";
@@ -598,7 +598,7 @@
 "The requested vehicle or record is no longer available." = "Le véhicule ou l'enregistrement demandé n'est plus disponible.";
 "The route driven so far" = "L'itinéraire parcouru jusqu'ici";
 "The route driven so far, with the vehicle at the end of it" = "Le trajet parcouru jusqu'ici, avec le véhicule au bout";
-"The server answered, but it is not a Tessalytics Backend." = "Le serveur a répondu, mais ce n'est pas un Tessalytics Backend.";
+"The server answered, but it is not a Kilowise Server." = "Le serveur a répondu, mais ce n'est pas un Kilowise Server.";
 "The server could not be reached. Cached history remains available." = "Le serveur est injoignable. L'historique en cache reste consultable.";
 "The server could not be reached. Check the address and network connection." = "Le serveur est injoignable. Vérifiez l'adresse et la connexion réseau.";
 "The server is receiving too many requests. Try again shortly." = "Le serveur reçoit trop de requêtes. Réessayez sous peu.";
@@ -665,7 +665,6 @@
 "Waiting" = "En attente";
 "Waiting for vehicle data" = "En attente des données du véhicule";
 "Warn below %@%%" = "Alerter sous %@%%";
-"Web dashboard" = "Tableau de bord web";
 "Weekly, as the car rates it" = "Chaque semaine, selon la voiture";
 "Weighted by distance" = "Pondérée par la distance";
 "Welcome" = "Bienvenue";

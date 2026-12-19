@@ -114,13 +114,13 @@ final class PersistenceAndPollingTests: XCTestCase {
     private func drivesFixture() throws -> DrivesDataDTO {
         let bundle = Bundle(for: Self.self)
         let url = (bundle.url(forResource: "drives", withExtension: "json", subdirectory: "Fixtures") ?? bundle.url(forResource: "drives", withExtension: "json"))!
-        return try JSONDecoder.tessalytics.decode(Envelope<DrivesDataDTO>.self, from: Data(contentsOf: url)).data
+        return try JSONDecoder.kilowise.decode(Envelope<DrivesDataDTO>.self, from: Data(contentsOf: url)).data
     }
 
     private func statusFixture() throws -> StatusDataDTO {
         let bundle = Bundle(for: Self.self)
         let url = (bundle.url(forResource: "status", withExtension: "json", subdirectory: "Fixtures") ?? bundle.url(forResource: "status", withExtension: "json"))!
-        return try JSONDecoder.tessalytics.decode(Envelope<StatusDataDTO>.self, from: Data(contentsOf: url)).data
+        return try JSONDecoder.kilowise.decode(Envelope<StatusDataDTO>.self, from: Data(contentsOf: url)).data
     }
 }
 

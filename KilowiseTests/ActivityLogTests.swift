@@ -124,7 +124,7 @@ final class ActivityLogTests: XCTestCase {
 
     func testTheStoreReportsNoTariffAsZero() throws {
         let json = #"{"charge_id":9,"start_date":"2026-01-01T10:00:00Z","cost":0}"#
-        let dto = try JSONDecoder.tessalytics.decode(ChargeSummaryDTO.self, from: Data(json.utf8))
+        let dto = try JSONDecoder.kilowise.decode(ChargeSummaryDTO.self, from: Data(json.utf8))
         let entry = ChargeEntry(ChargeRecord(serverID: UUID(), carID: 1, dto: dto))
         XCTAssertNil(entry.cost)
         XCTAssertNil(entry.coordinate)

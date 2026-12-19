@@ -14,6 +14,10 @@ final class ServerConnectionModelTests: XCTestCase {
         return draft
     }
 
+    func testDefaultProfileDraftUsesKilowiseServerName() {
+        XCTAssertEqual(ProfileDraft().name, "My Kilowise Server")
+    }
+
     func testAServerThatAnswersIsVerified() async {
         let answer = result()
         let model = ServerConnectionModel { _, _ in answer }

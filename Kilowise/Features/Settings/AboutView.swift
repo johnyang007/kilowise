@@ -23,12 +23,11 @@ struct AboutView: View {
 
             Section {
                 link("iPhone and iPad app", "iphone", "https://github.com/johnyang007/kilowise")
-                link("Backend", "server.rack", "https://github.com/echo-cool/tessalytics-backend")
-                link("Web dashboard", "macbook.and.iphone", "https://github.com/echo-cool/tessalytics-web")
+                link("Backend", "server.rack", "https://github.com/johnyang007/kilowise-server")
             } header: {
                 Text("Open source")
             } footer: {
-                SettingsNote("All three are open source. Issues and pull requests are welcome.")
+                SettingsNote("Both are open source. Issues and pull requests are welcome.")
             }
 
             // The licence, in the app rather than only in the repository.

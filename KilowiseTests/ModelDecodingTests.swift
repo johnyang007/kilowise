@@ -2,7 +2,7 @@ import XCTest
 @testable import Kilowise
 
 final class ModelDecodingTests: XCTestCase {
-    private let decoder = JSONDecoder.tessalytics
+    private let decoder = JSONDecoder.kilowise
 
     func testGenericEnvelopeSnakeCaseUnknownAndMissingFields() throws {
         let data = try fixture("cars")

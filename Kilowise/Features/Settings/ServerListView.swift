@@ -160,7 +160,7 @@ struct ServerConnectionSections: View {
             Toggle("Allow insecure HTTP", isOn: $model.draft.allowsLocalHTTP)
                 .tint(Tone.live.fill)
         } header: {
-            Text("Tessalytics Backend")
+            Text("Kilowise Server")
         } footer: {
             SettingsNote("The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted.")
         }
@@ -211,7 +211,7 @@ struct ConnectionChecks: View {
         VStack(alignment: .leading, spacing: 12) {
             check("Server reachable", result.reachable)
             check("Authentication accepted", result.authenticated)
-            check("Tessalytics Backend detected", result.compatible)
+            check("Kilowise Server detected", result.compatible)
             check(
                 result.vehicleCount == 1
                     ? locale.appString("1 vehicle found")

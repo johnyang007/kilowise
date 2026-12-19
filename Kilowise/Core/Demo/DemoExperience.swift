@@ -617,7 +617,7 @@ enum DemoExperience {
         return repository.cached(serverID: serverID, carID: carID, limit: nil)
             .filter { $0.startDate.map(range.contains) ?? false }
             .compactMap { repository.cachedDetailPayload(serverID: serverID, carID: carID, driveID: $0.driveID) }
-            .compactMap { try? JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: $0) }
+            .compactMap { try? JSONDecoder.kilowise.decode(DriveDetailDTO.self, from: $0) }
             .map { $0.driveDetails.map(\.coordinate) }
             .filter { $0.count > 1 }
     }

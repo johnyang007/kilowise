@@ -21,7 +21,7 @@ Kilowise 读取你自建的 [TeslaMate](https://github.com/teslamate-org/teslama
 > **非官方社区软件。** 与 TeslaMate 项目、Tesla, Inc. 以及 Tessalytics 项目均无关联，也未获其认可或支持。"TeslaMate"、"Tesla"、"Tessalytics" 是各自所有者的商标，这里只用来说明本软件连接什么、源自哪里。
 
 > [!IMPORTANT]
-> **只有 TeslaMate 是不够的。** Kilowise 通过 [Tessalytics Backend](https://github.com/echo-cool/tessalytics-backend) 读取数据。这是一个只读 API 服务，部署在 TeslaMate 旁边即可，可以放进同一个 Docker Compose。
+> **只有 TeslaMate 是不够的。** Kilowise 通过 [Kilowise Server](https://github.com/johnyang007/kilowise-server) 读取数据。这是一个只读 API 服务，部署在 TeslaMate 旁边即可，可以放进同一个 Docker Compose。
 
 ## 来源
 
@@ -78,7 +78,7 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 2. **充电预测**：不内置任何充电曲线。10 kW 以下按直线估算；10 kW 以上用这台车以往快充时学到的衰减曲线；还没学到时按当前功率和车辆自报的剩余时间拟合。学到的曲线只留在本机。详见 [Estimates and checks](docs/intelligence.md)。
 3. **语言与单位**：English、Deutsch、Français、日本語、简体中文、繁體中文，在 **Settings → Look & units** 切换，立即生效。单位可选跟随车辆、公制或英制，数值会真正换算。
 4. **演示模式**：首次启动点 **Explore Demo**，不需要车、服务器或网络，App 会在本机生成约两个月的演示数据，全程有标注。
-5. **网页面板配对**：在 **Settings → Paired browsers** 扫描 [网页面板](https://github.com/echo-cool/tessalytics-web) 上的二维码，经 Face ID 确认后，该浏览器获得只读访问，且看不到 App 的服务器令牌。
+5. **网页面板配对**：在 **Settings → Paired browsers** 扫描配对二维码，经 Face ID 确认后，该浏览器获得只读访问，且看不到 App 的服务器令牌。
 6. **通知**：低电量、充电完成、软件更新和能耗异常，都在本机生成。
 
 ## 安装到 iPhone
@@ -102,14 +102,14 @@ TeslaMate ── PostgreSQL 历史数据
     │
     └────── MQTT 实时快照
                  ↓
-      Tessalytics Backend
+      Kilowise Server
                  ↓
            带认证的 HTTPS
                  ↓
               Kilowise
 ```
 
-1. 按 [Tessalytics Backend](https://github.com/echo-cool/tessalytics-backend) 的说明，把它作为一个服务加进 TeslaMate 的 Docker Compose。
+1. 按 [Kilowise Server](https://github.com/johnyang007/kilowise-server) 的说明，把它作为一个服务加进 TeslaMate 的 Docker Compose。
 2. 公网部署请用域名加 HTTPS 反向代理（Caddy、nginx、Traefik 等），并使用足够强的 Bearer 令牌；也可以只走 Tailscale、WireGuard 等私有网络。
 3. 不要把 PostgreSQL、MQTT、Tesla 令牌或未加保护的 API 暴露到公网。
 
@@ -118,7 +118,7 @@ TeslaMate ── PostgreSQL 历史数据
 ## 连接 App
 
 1. 打开 Kilowise，点 **Configure server**（或先点 **Explore Demo** 试用）。
-2. 填写名称和后端地址。这里填 Tessalytics Backend 的地址，不是 TeslaMate 的 4000 端口或 Grafana 的 3000 端口。
+2. 填写名称和后端地址。这里填 Kilowise Server 的地址，不是 TeslaMate 的 4000 端口或 Grafana 的 3000 端口。
 3. 认证方式选 Bearer token（或你的反向代理要求的方式）。只有刻意搭建的私有网络才不用认证。
 4. 点 **Test Connection**，App 会检查连通性、凭据、接口兼容性和车辆列表，通过后保存。
 

@@ -98,7 +98,7 @@ final class DriveRepository: DriveRepositoryProtocol {
         guard let record = cachedDetail(serverID: serverID, carID: carID, driveID: driveID) else { return nil }
         let payload = record.payload, isSampled = record.isSampled
         guard let decoded = await Task.detached(priority: .userInitiated, operation: {
-            try? JSONDecoder.tessalytics.decode(DriveDetailDTO.self, from: payload)
+            try? JSONDecoder.kilowise.decode(DriveDetailDTO.self, from: payload)
         }).value else { return nil }
         return DriveDetailResult(drive: decoded, isSampled: isSampled)
     }
@@ -590,7 +590,7 @@ final class ChargeRepository: ChargeRepositoryProtocol {
         let key = ChargeRecord.key(serverID: serverID, carID: carID, id: chargeID)
         let descriptor = FetchDescriptor<DetailCacheRecord>(predicate: #Predicate { $0.cacheKey == key })
         if let cache = try context.fetch(descriptor).first,
-           let decoded = try? JSONDecoder.tessalytics.decode(ChargeDetailDTO.self, from: cache.payload) {
+           let decoded = try? JSONDecoder.kilowise.decode(ChargeDetailDTO.self, from: cache.payload) {
             if try keepCharger(of: decoded, key: key) { try context.save() }
             return decoded
         }
@@ -623,5 +623,5 @@ extension ChargeRepository {
 }
 
 extension JSONDecoder {
-    static var tessalytics: JSONDecoder { let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase; return decoder }
+    static var kilowise: JSONDecoder { let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase; return decoder }
 }

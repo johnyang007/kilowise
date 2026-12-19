@@ -43,9 +43,9 @@ final class LiveServerCompatibilityTests: XCTestCase {
         }
     }
 
-    // MARK: - Tessalytics Backend
+    // MARK: - Kilowise Server
 
-    /// Exercises the same surface against a live Tessalytics Backend.
+    /// Exercises the same surface against a live Kilowise Server.
     ///
     /// Skipped unless KILOWISE_BACKEND_URL and KILOWISE_BACKEND_TOKEN are
     /// set, so it never fails a normal run.
@@ -53,7 +53,7 @@ final class LiveServerCompatibilityTests: XCTestCase {
         let client = try liveBackendClient()
 
         let capabilities = try await client.capabilities()
-        XCTAssertEqual(capabilities.service, "Tessalytics Backend")
+        XCTAssertEqual(capabilities.service, "Kilowise Server")
 
         let cars = try await client.cars()
         let carID = try XCTUnwrap(cars.cars.first?.carId)
@@ -82,7 +82,7 @@ final class LiveServerCompatibilityTests: XCTestCase {
         XCTAssertTrue(result.authenticated)
         XCTAssertTrue(result.compatible)
         XCTAssertGreaterThan(result.vehicleCount, 0)
-        XCTAssertEqual(result.capabilities?.service, "Tessalytics Backend")
+        XCTAssertEqual(result.capabilities?.service, "Kilowise Server")
     }
 
     private func liveBackendCredentials() throws -> (URL, String) {
@@ -91,14 +91,14 @@ final class LiveServerCompatibilityTests: XCTestCase {
               let baseURL = URL(string: rawURL),
               let token = environment["KILOWISE_BACKEND_TOKEN"],
               !token.isEmpty else {
-            throw XCTSkip("Live Tessalytics Backend credentials are not configured.")
+            throw XCTSkip("Live Kilowise Server credentials are not configured.")
         }
         return (baseURL, token)
     }
 
-    private func liveBackendClient() throws -> TessalyticsBackendClient {
+    private func liveBackendClient() throws -> KilowiseServerClient {
         let (baseURL, token) = try liveBackendCredentials()
-        return TessalyticsBackendClient(baseURL: baseURL, authentication: .bearer(token))
+        return KilowiseServerClient(baseURL: baseURL, authentication: .bearer(token))
     }
 
     /// A client for the configured server.
@@ -110,6 +110,6 @@ final class LiveServerCompatibilityTests: XCTestCase {
               !token.isEmpty else {
             throw XCTSkip("Live server credentials are not configured.")
         }
-        return TessalyticsBackendClient(baseURL: baseURL, authentication: .bearer(token))
+        return KilowiseServerClient(baseURL: baseURL, authentication: .bearer(token))
     }
 }

@@ -38,7 +38,7 @@ final class VehicleStatusCache {
     private func read(key: String) -> CachedVehicleStatus? {
         let descriptor = FetchDescriptor<DetailCacheRecord>(predicate: #Predicate { $0.cacheKey == key })
         guard let record = try? context.fetch(descriptor).first,
-              let payload = try? JSONDecoder.tessalytics.decode(Payload.self, from: record.payload) else {
+              let payload = try? JSONDecoder.kilowise.decode(Payload.self, from: record.payload) else {
             return nil
         }
         return CachedVehicleStatus(status: payload.status, units: payload.units, fetchedAt: record.cachedAt)

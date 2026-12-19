@@ -12,6 +12,6 @@
 
 ## 部署时的责任
 
-把每个后端凭据都当作能定位车辆的敏感凭据。Tessalytics Backend 的公网模式同时要求 Bearer 认证、HTTPS、Host 校验、不缓存响应和限流；VPN 或额外的代理登录是可选的纵深防御。它的公网 HTTP 兼容模式不保密，必须视为不安全。不要暴露 PostgreSQL、MQTT 或未加认证的 API 实例。
+把每个后端凭据都当作能定位车辆的敏感凭据。Kilowise Server 的公网模式同时要求 Bearer 认证、HTTPS、Host 校验、不缓存响应和限流；VPN 或额外的代理登录是可选的纵深防御。它的公网 HTTP 兼容模式不保密，必须视为不安全。不要暴露 PostgreSQL、MQTT 或未加认证的 API 实例。
 
 Kilowise 只读，不保存任何 Tesla 账号凭据，从不关闭 TLS 校验，也不提供"信任任意证书"的选项。

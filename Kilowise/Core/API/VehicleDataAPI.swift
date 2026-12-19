@@ -1,5 +1,5 @@
 //  The vocabulary every caller shares: the data protocol, its errors, and the
-//  check that a URL really is a Tessalytics Backend.
+//  check that a URL really is a Kilowise Server.
 //
 //  This file replaced TeslaMateAPIClient.swift. The app spoke TeslaMateApi's HTTP
 //  surface directly until the backend took over every endpoint it had; keeping a
@@ -73,7 +73,7 @@ enum ClientError: Error, Equatable, LocalizedError, Sendable {
     case unexpectedStatus(Int)
     /// The server explained the failure itself.
     ///
-    /// Tessalytics Backend answers errors as RFC 9457 problem documents whose
+    /// Kilowise Server answers errors as RFC 9457 problem documents whose
     /// `detail` is written for a person — "Parameter 'units' must be one of …"
     /// beats any message this app could invent for a 422.
     case serverMessage(String)
@@ -103,7 +103,7 @@ struct ConnectionTestResult: Sendable {
     var capabilities: BackendCapabilities?
 }
 
-/// Verifies that a URL is a Tessalytics Backend before a profile is saved.
+/// Verifies that a URL is a Kilowise Server before a profile is saved.
 ///
 /// The `/v1` discovery document is a positive identification, so a wrong address
 /// or a TeslaMate install without this service fails here rather than after
@@ -114,7 +114,7 @@ enum ServerProbe {
         authentication: Authentication,
         transport: any HTTPTransport = URLSession.shared
     ) async throws -> ConnectionTestResult {
-        let backend = TessalyticsBackendClient(
+        let backend = KilowiseServerClient(
             baseURL: baseURL, authentication: authentication, transport: transport, timeout: 20
         )
         let capabilities = try await backend.capabilities()

@@ -66,7 +66,7 @@ struct FleetStatistics: Equatable {
         /// Odometer at the start of the earliest recorded drive.
         let firstLoggedOdometer: Double?
         let driveCount: Int
-        /// Supplied by Tessalytics Backend, which measures this over the whole
+        /// Supplied by Kilowise Server, which measures this over the whole
         /// history rather than over what this device happens to have cached.
         var serverUnloggedDistance: Double?
         var serverCoverage: Double?
@@ -102,7 +102,7 @@ struct FleetStatistics: Equatable {
         let energyUsed: Double
         let costTotal: Double
         let pricedChargeCount: Int
-        /// Supplied by Tessalytics Backend, which knows the pack capacity it
+        /// Supplied by Kilowise Server, which knows the pack capacity it
         /// divided by; the local figure has to infer one.
         var serverCycles: Double?
 

@@ -164,7 +164,7 @@ private final class DetailAPI: VehicleDataAPI, @unchecked Sendable {
             #"{"drive_id":\#(id),"start_date":"\#(Self.date(id, minute: 0))","end_date":\#(ended.contains(id) ? "\"\(Self.date(id, minute: 30))\"" : "null"),"odometer_details":{}}"#
         }
         let json = #"{"car":{"car_id":\#(carID)},"drives":[\#(drives.joined(separator: ","))]}"#
-        return try JSONDecoder.tessalytics.decode(DrivesDataDTO.self, from: Data(json.utf8))
+        return try JSONDecoder.kilowise.decode(DrivesDataDTO.self, from: Data(json.utf8))
     }
 
     func drive(carID: Int, driveID: Int) async throws -> DriveDataDTO {
@@ -175,7 +175,7 @@ private final class DetailAPI: VehicleDataAPI, @unchecked Sendable {
         {"car":{"car_id":\#(carID)},"drive":{"drive_id":\#(driveID),"start_date":"\#(Self.date(driveID, minute: 0))","end_date":\#(end),
          "drive_details":[{"detail_id":1,"latitude":1,"longitude":1},{"detail_id":2,"latitude":2,"longitude":2}]}}
         """#
-        return try JSONDecoder.tessalytics.decode(DriveDataDTO.self, from: Data(json.utf8))
+        return try JSONDecoder.kilowise.decode(DriveDataDTO.self, from: Data(json.utf8))
     }
 
     func ping() async throws {}

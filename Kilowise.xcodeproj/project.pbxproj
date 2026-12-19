@@ -144,10 +144,10 @@
 		B7CFBA7AEF37A7EEE163EB26 /* SoftwareTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F179A68AF513983B954549B /* SoftwareTimelineTests.swift */; };
 		B7E12D6DD54CB713FD3D7AE2 /* LiveChargingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDAC61236273FA973BA08DFA /* LiveChargingUITests.swift */; };
 		B9C2D0ED1688831B35AB6E4A /* SettingsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FFE7ED17C971BBDA09E35D6 /* SettingsUITests.swift */; };
-		B9F1CD7DB338AC800EF1E793 /* TessalyticsBackendClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B05A6F1FBB54E3D300CAD2 /* TessalyticsBackendClient.swift */; };
 		BA57463E88536620355724F1 /* LiveChartPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9710DE350968EBD952F0327 /* LiveChartPreferences.swift */; };
 		BAA9C03756C9E999DEBD3A22 /* SelfDrivingModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1FA74FEC3FB5E56C00E34B /* SelfDrivingModeTests.swift */; };
 		BC3CCCE42EDA0DAEA3C0C18C /* GlassCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79237F972D29507D68FE3988 /* GlassCard.swift */; };
+		BC79E5E16D3B740FF3D8663E /* KilowiseServerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DDAED417C1A7B65B6DB186A /* KilowiseServerClient.swift */; };
 		BCACB4AA3B6B16E2B8F1BEA6 /* HistoryRepositories.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAE2CFD3E85AB740F55B827 /* HistoryRepositories.swift */; };
 		BD0302FE817F73ABEF1D44AB /* BackendClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29F42544CB8545525B85633D /* BackendClientTests.swift */; };
 		BF4C908D940A333F03BBB5F0 /* InteractiveChargeChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DCCB9AC3447421240C92B5C /* InteractiveChargeChart.swift */; };
@@ -253,6 +253,7 @@
 		29817E694A023BA782DB71CE /* InsightsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsUITests.swift; sourceTree = "<group>"; };
 		29BAA5835214ABE3324E1DB9 /* RouteSimplifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteSimplifier.swift; sourceTree = "<group>"; };
 		29F42544CB8545525B85633D /* BackendClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendClientTests.swift; sourceTree = "<group>"; };
+		2DDAED417C1A7B65B6DB186A /* KilowiseServerClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KilowiseServerClient.swift; sourceTree = "<group>"; };
 		2E74411A3D1EA79EDF40B2CA /* VehicleHeroSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleHeroSummary.swift; sourceTree = "<group>"; };
 		2E7D3F597B38B707AC1A4BBD /* ColumnChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColumnChart.swift; sourceTree = "<group>"; };
 		2E8E1B5ADA0012B14DE24449 /* LiveRouteTrailTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRouteTrailTests.swift; sourceTree = "<group>"; };
@@ -320,7 +321,6 @@
 		7E4C94ABB212F44E2553487B /* FleetStatistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FleetStatistics.swift; sourceTree = "<group>"; };
 		7FB232B78A698F3CE59E2B00 /* ActivityFilterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityFilterSheet.swift; sourceTree = "<group>"; };
 		82A3151339BB790272EAC4BD /* ActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLog.swift; sourceTree = "<group>"; };
-		83B05A6F1FBB54E3D300CAD2 /* TessalyticsBackendClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TessalyticsBackendClient.swift; sourceTree = "<group>"; };
 		85A7FB98FF03B3224C3B43C4 /* MapDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapDrawer.swift; sourceTree = "<group>"; };
 		8627941C69226712C5E21A0F /* ChargeDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeDetailView.swift; sourceTree = "<group>"; };
 		873B59087349556C0FDA089F /* HistoryCoverageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryCoverageTests.swift; sourceTree = "<group>"; };
@@ -702,8 +702,8 @@
 			children = (
 				71ED7326AB8DBEA6BD168866 /* BackendModels.swift */,
 				DE6BC9AD7919651823F2C1C5 /* BackendPairingAPI.swift */,
+				2DDAED417C1A7B65B6DB186A /* KilowiseServerClient.swift */,
 				9C71CE68B59B5681022902A4 /* LiveStateStream.swift */,
-				83B05A6F1FBB54E3D300CAD2 /* TessalyticsBackendClient.swift */,
 				552DD7BC1303E113AE7C94BE /* VehicleDataAPI.swift */,
 			);
 			path = API;
@@ -1161,6 +1161,7 @@
 				BF4C908D940A333F03BBB5F0 /* InteractiveChargeChart.swift in Sources */,
 				85EF272F14A293F2D133AF87 /* KeychainCredentialStore.swift in Sources */,
 				3A7F7D1A8B98D745AE0A22F2 /* KilowiseApp.swift in Sources */,
+				BC79E5E16D3B740FF3D8663E /* KilowiseServerClient.swift in Sources */,
 				CD5C9C2C9FB1EC6BC0DA42B6 /* LiveChargeSession.swift in Sources */,
 				BA57463E88536620355724F1 /* LiveChartPreferences.swift in Sources */,
 				CD9420914F6150E1271B3E8B /* LiveChartSettingsView.swift in Sources */,
@@ -1203,7 +1204,6 @@
 				249C28A8A67684A57C4D62ED /* StatusPill.swift in Sources */,
 				66C5F3BD79B60B7583A49B56 /* SummaryCardShareSheet.swift in Sources */,
 				5A8A03F93A01B57DD5757794 /* TelemetryLineChart.swift in Sources */,
-				B9F1CD7DB338AC800EF1E793 /* TessalyticsBackendClient.swift in Sources */,
 				7FAAC61FE894396500FC940C /* TyreCorner.swift in Sources */,
 				813DE91DA8E9B74B1B15D660 /* TyrePressureView.swift in Sources */,
 				61B07CAF682D1E7DA69452E0 /* VINDecoder.swift in Sources */,
@@ -1435,7 +1435,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Kilowise;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Scan the pairing code shown by the Tessalytics dashboard to sign a browser in.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan the pairing code shown by the Kilowise dashboard to sign a browser in.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Confirm it is you before a browser gets read-only access.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1550,7 +1550,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Kilowise;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Scan the pairing code shown by the Tessalytics dashboard to sign a browser in.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan the pairing code shown by the Kilowise dashboard to sign a browser in.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Confirm it is you before a browser gets read-only access.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

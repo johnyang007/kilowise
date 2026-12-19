@@ -83,7 +83,7 @@ struct LiveStateStream: Sendable {
         )
         components?.queryItems = [
             URLQueryItem(name: "min_interval", value: String(minimumInterval)),
-            URLQueryItem(name: "units", value: TessalyticsBackendClient.unitSystem)
+            URLQueryItem(name: "units", value: KilowiseServerClient.unitSystem)
         ]
         guard let url = components?.url else { throw ClientError.invalidConfiguration }
 
@@ -124,7 +124,7 @@ struct LiveStateStream: Sendable {
     /// body of `/state`, and a second interpretation of it is a second way for the
     /// numbers on screen to disagree with the car — or, as it did, for every
     /// reading to be discarded while the stream reported itself live.
-    static func decode(body: Data, carID: Int, decoder: JSONDecoder = .tessalytics) -> StatusDataDTO? {
+    static func decode(body: Data, carID: Int, decoder: JSONDecoder = .kilowise) -> StatusDataDTO? {
         try? decoder.decode(BackendEnvelope<BackendStateWrapperDTO>.self, from: body).statusData(carID: carID)
     }
 }
