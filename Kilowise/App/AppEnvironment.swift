@@ -295,7 +295,7 @@ final class AppEnvironment {
         let carID: Int
     }
 
-    /// Identifies the active SSE connection target and requested driving cadence.
+    /// Identifies the active binary connection target and requested driving cadence.
     private struct StreamTarget: Equatable {
         let profileID: UUID
         let carID: Int
@@ -1985,11 +1985,12 @@ final class AppEnvironment {
             return
         }
 
-        guard let segments = try? await client.track(carID: vehicle.id), !segments.isEmpty else { return }
+        guard let response = try? await client.trackResponse(carID: vehicle.id),
+              let segments = try? response.track(), !segments.isEmpty else { return }
         if let existing {
-            existing.update(segments: segments, coversUntil: newestDrive)
+            existing.update(segments: segments, coversUntil: newestDrive, wireData: response.bytes)
         } else {
-            context.insert(TrackRecord(serverID: profile.id, carID: vehicle.id, segments: segments, coversUntil: newestDrive))
+            context.insert(TrackRecord(serverID: profile.id, carID: vehicle.id, segments: segments, coversUntil: newestDrive, wireData: response.bytes))
         }
         try? context.save()
         historyRevision += 1

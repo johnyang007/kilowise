@@ -10,11 +10,6 @@ final class ServerProfileRecord {
     var allowsLocalHTTP: Bool
     var isSelected: Bool
     var createdAt: Date
-    /// Left in place, unread: it recorded which API a server spoke, back when
-    /// there were two. Removing a stored property needs a schema migration, and
-    /// an unread column is cheaper than one.
-    var kindRaw: String?
-
     init(profile: ServerProfile, isSelected: Bool) {
         id = profile.id; name = profile.name; baseURLString = profile.baseURL.absoluteString
         authenticationMethodRaw = profile.authenticationMethod.rawValue
@@ -184,8 +179,7 @@ final class DetailCacheRecord {
     @Attribute(.unique) var cacheKey: String; var serverID: String; var carID: Int; var kind: String; var backendID: Int
     @Attribute(.externalStorage) var payload: Data; var completed: Bool; var cachedAt: Date
     /// A drive kept with thinned samples, to be replaced by the full one when that
-    /// is fetched. Defaults to false so everything kept before sampling existed,
-    /// which was always full, stays full.
+    /// is fetched.
     var isSampled: Bool = false
     init(key: String, serverID: UUID, carID: Int, kind: String, backendID: Int, payload: Data, completed: Bool, isSampled: Bool = false) {
         cacheKey = key; self.serverID = serverID.uuidString; self.carID = carID; self.kind = kind; self.backendID = backendID
@@ -248,7 +242,7 @@ final class TrackRecord {
     @Attribute(.unique) var cacheKey: String
     var serverID: String
     var carID: Int
-    /// JSON `[[ [lat, lon], ... ], ...]` — one array per journey.
+    /// Protobuf track reply, one packed coordinate array per journey.
     var encodedSegments: Data
     var pointCount: Int
     /// The newest drive the path covers, so a refresh is only made when there is
@@ -256,18 +250,18 @@ final class TrackRecord {
     var coversUntil: Date?
     var fetchedAt: Date
 
-    init(serverID: UUID, carID: Int, segments: [[CoordinateDTO]], coversUntil: Date?) {
+    init(serverID: UUID, carID: Int, segments: [[CoordinateDTO]], coversUntil: Date?, wireData: Data? = nil) {
         cacheKey = Self.key(serverID: serverID, carID: carID)
         self.serverID = serverID.uuidString
         self.carID = carID
-        encodedSegments = Self.encode(segments)
+        encodedSegments = wireData ?? Self.encode(segments)
         pointCount = segments.reduce(0) { $0 + $1.count }
         self.coversUntil = coversUntil
         fetchedAt = .now
     }
 
-    func update(segments: [[CoordinateDTO]], coversUntil: Date?) {
-        encodedSegments = Self.encode(segments)
+    func update(segments: [[CoordinateDTO]], coversUntil: Date?, wireData: Data? = nil) {
+        encodedSegments = wireData ?? Self.encode(segments)
         pointCount = segments.reduce(0) { $0 + $1.count }
         self.coversUntil = coversUntil
         fetchedAt = .now
@@ -276,18 +270,11 @@ final class TrackRecord {
     var segments: [[CoordinateDTO]] { Self.decode(encodedSegments) }
 
     static func decode(_ data: Data) -> [[CoordinateDTO]] {
-        guard let pairs = try? JSONDecoder().decode([[[Double]]].self, from: data) else { return [] }
-        return pairs.map { segment in
-            segment.compactMap { pair in
-                guard pair.count == 2 else { return nil }
-                return CoordinateDTO(latitude: pair[0], longitude: pair[1])
-            }
-        }
+        (try? ProtobufResponse(data).track()) ?? []
     }
 
     private static func encode(_ segments: [[CoordinateDTO]]) -> Data {
-        let pairs = segments.map { $0.map { [$0.latitude, $0.longitude] } }
-        return (try? JSONEncoder().encode(pairs)) ?? Data()
+        (try? LocalProtobuf.track(segments)) ?? Data()
     }
 
     static func key(serverID: UUID, carID: Int) -> String { "\(serverID.uuidString):\(carID):track" }

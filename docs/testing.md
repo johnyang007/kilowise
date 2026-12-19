@@ -2,7 +2,7 @@
 
 ## Deterministic tests
 
-Tests use sanitized bundled JSON and an injected HTTP transport. They do not require a server.
+Tests use sanitized fixtures. WireFixtures converts readable inputs into binary Protobuf before they reach the injected HTTP transport. Stream tests exercise a loopback server with length-prefixed binary frames. No external server is required.
 
 GitHub Actions runs everything when started by hand (**Actions → Tests → Run workflow**, `.github/workflows/test.yml`); nothing runs on push or pull request:
 

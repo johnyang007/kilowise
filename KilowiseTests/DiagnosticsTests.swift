@@ -24,11 +24,11 @@ final class DiagnosticsTests: XCTestCase {
         return diagnostics
     }
 
-    private static let eventBody = Data(
+    private static let eventBody = try! WireFixtures.frame(
         """
         {"data":{"state":{"state":"driving","driving":{"shift_state":"D","speed":63.0,"power":34.0},\
         "battery":{"level":71}}},"meta":{"source":"mixed"}}
-        """.utf8
+        """
     )
 
     func testNothingIsKeptUntilItIsUnlocked() {
@@ -61,7 +61,7 @@ final class DiagnosticsTests: XCTestCase {
         diagnostics.recordLiveEvent(body: Self.eventBody)
         let entry = diagnostics.entries.first { $0.kind == .liveEvent }
         XCTAssertEqual(entry?.summary, "driving · D · 63 speed · 34 kW · 71%")
-        XCTAssertTrue(entry?.detail?.contains("\"shift_state\"") == true, "The body is kept verbatim")
+        XCTAssertTrue(entry?.detail?.contains("\"shift_state\"") == true, "Keep wire field names in the diagnostic rendering")
     }
 
     func testALogHasACeiling() {
@@ -89,7 +89,7 @@ final class DiagnosticsTests: XCTestCase {
     func testAnUnparseableBodyIsShownAsItArrived() {
         // A server sending something unexpected is exactly when this is read.
         XCTAssertEqual(Diagnostics.prettyPrinted(Data("not json at all".utf8)), "not json at all")
-        XCTAssertNil(Diagnostics.headline(forEventBody: Data("not json at all".utf8)))
+        XCTAssertNil(Diagnostics.headline(KWStatePayload()))
     }
 
     /// The stand-in for a token, deliberately unmistakable.
@@ -125,10 +125,10 @@ final class DiagnosticsTests: XCTestCase {
         let diagnostics = unlocked()
         diagnostics.setRecordsLiveEvents(true)
         diagnostics.recordLiveEvent(
-            body: Data(
+            body: try! WireFixtures.frame(
                 """
                 {"data":{"state":{"state":"driving",                "location":{"latitude":37.40621,"longitude":-122.07234,"geofence":null}}}}
-                """.utf8
+                """
             )
         )
         let export = diagnostics.exportText()
@@ -144,7 +144,7 @@ final class DiagnosticsTests: XCTestCase {
         let diagnostics = unlocked()
         diagnostics.setRecordsLiveEvents(true)
         diagnostics.recordLiveEvent(
-            body: Data(#"{"data":{"state":{"location":{"latitude":37.40621}}}}"#.utf8)
+            body: try! WireFixtures.frame(#"{"data":{"state":{"location":{"latitude":37.40621}}}}"#)
         )
         XCTAssertTrue(diagnostics.entries.first?.detail?.contains("37.40621") == true)
     }
@@ -194,7 +194,7 @@ final class DiagnosticsCapacityTests: XCTestCase {
         return diagnostics
     }
 
-    private let body = Data(#"{"data":{"state":{}}}"#.utf8)
+    private let body = try! WireFixtures.frame(#"{"data":{"state":{}}}"#)
 
     func testAFloodOfLiveEventsDoesNotEvictTheDiagnosis() {
         let diagnostics = unlocked()

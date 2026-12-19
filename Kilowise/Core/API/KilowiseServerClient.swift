@@ -1,25 +1,12 @@
 import Foundation
+import SwiftProtobuf
 
-/// Client for Kilowise Server.
-///
-/// The backend serves a different, better-shaped API than TeslaMateApi: one
-/// envelope, requested units, cursor pagination, and — the reason it exists — a
-/// missing reading is `null` rather than `false` or `0`.
-///
-/// This adapts that surface onto the same `VehicleDataAPI` protocol the rest of the
-/// app already speaks, so the repositories, persistence and views are untouched.
-/// The app gains the correctness without a rewrite, and the two server types stay
-/// interchangeable behind one protocol.
-///
-/// Where the mapping loses nothing it is direct. Where the backend knows *more*
-/// than the old DTOs can express — lifetime totals, the state timeline, the
-/// position track — that is reached through the dedicated methods below rather
-/// than forced through a TeslaMateApi shape.
+/// All business requests use the v2 Protobuf contract. The independent
+/// service liveness probe remains JSON.
 struct KilowiseServerClient: VehicleDataAPI, Sendable {
     let baseURL: URL
     let authentication: Authentication
     private let transport: any HTTPTransport
-    private let decoder: JSONDecoder
     private let timeout: TimeInterval
     private let driveDetailSupport: DriveDetailSupport
     private let liveStreamSupport: LiveStreamSupport
@@ -46,50 +33,58 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         self.authentication = authentication
         self.transport = transport
         self.timeout = timeout
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        self.decoder = decoder
     }
 
     // MARK: - Probing
 
     func capabilities() async throws -> BackendCapabilities {
-        try await get("v1", as: BackendDiscoveryDTO.self).data
+        let response = try await get("v2")
+        guard case .discovery(let data) = response.message.body else { throw ClientError.decoding }
+        return data.model
     }
 
-    /// Negotiated SSE stream extensions for this server. Falls back to legacy
-    /// full-frame streaming if `/v1` cannot be probed.
+    /// Negotiated binary stream extensions for this server. Falls back to
+    /// full-frame streaming if `/v2` cannot be probed.
     func liveStreamCapabilities() async -> LiveStreamCapabilities {
         do {
             return try await liveStreamSupport.capabilities(for: baseURL) { try await capabilities() }
         } catch {
-            return .legacy
+            return .fullFrames
         }
     }
 
     // MARK: - VehicleDataAPI
 
     func ping() async throws {
-        _ = try await get("api/ping", as: BackendPingDTO.self)
+        let body = try await request("api/ping", query: [], accept: "application/json")
+        guard (try? JSONDecoder().decode(BackendPingDTO.self, from: body))?.message == "pong" else {
+            throw ClientError.decoding
+        }
     }
 
     func cars() async throws -> CarsDataDTO {
-        let response = try await get("v1/vehicles", as: BackendEnvelope<BackendVehicleListDTO>.self)
-        return CarsDataDTO(cars: response.data.vehicles.map(\.carDTO))
+        let response = try await get("v2/vehicles")
+        guard case .vehicles(let data) = response.message.body else { throw ClientError.decoding }
+        return CarsDataDTO(cars: data.vehicles.map { $0.backendVehicle.carDTO })
     }
 
     func car(carID: Int) async throws -> CarsDataDTO {
-        let response = try await get("v1/vehicles/\(carID)", as: BackendEnvelope<BackendVehicleWrapperDTO>.self)
-        return CarsDataDTO(cars: [response.data.vehicle.carDTO])
+        let response = try await get("v2/vehicles/\(carID)")
+        guard case .vehicle(let data) = response.message.body, data.hasVehicle,
+              data.vehicle.id == carID else { throw ClientError.decoding }
+        return CarsDataDTO(cars: [data.vehicle.backendVehicle.carDTO])
     }
 
     func status(carID: Int) async throws -> StatusDataDTO {
-        try await get(
-            "v1/vehicles/\(carID)/state",
-            query: [URLQueryItem(name: "units", value: Self.unitSystem)],
-            as: BackendEnvelope<BackendStateWrapperDTO>.self
+        let response = try await get("v2/vehicles/\(carID)/state", query: unitQuery)
+        guard case .state(let data) = response.message.body, data.hasState,
+              data.state.vehicleID == carID else { throw ClientError.decoding }
+        return BackendEnvelope(
+            data: BackendStateWrapperDTO(state: data.state.model), meta: response.message.meta.model
         ).statusData(carID: carID)
     }
+
+    private var unitQuery: [URLQueryItem] { [URLQueryItem(name: "units", value: Self.unitSystem)] }
 
     func drives(carID: Int, page: Int, show: Int = 30, filter: DateRangeFilter = .init()) async throws -> DrivesDataDTO {
         // The backend paginates by cursor, which is strictly better but has no
@@ -124,35 +119,30 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         ]
         if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
         query.append(contentsOf: filter.backendQuery)
-        return try await get("v1/vehicles/\(carID)/drives", query: query, as: BackendEnvelope<BackendDriveListDTO>.self)
+        let response = try await get("v2/vehicles/\(carID)/drives", query: query)
+        guard case .drives(let data) = response.message.body else { throw ClientError.decoding }
+        return BackendEnvelope(
+            data: BackendDriveListDTO(drives: data.drives.map(\.model)), meta: response.message.meta.model
+        )
     }
 
     func drive(carID: Int, driveID: Int) async throws -> DriveDataDTO {
-        let response = try await get(
-            "v1/vehicles/\(carID)/drives/\(driveID)",
-            query: [URLQueryItem(name: "units", value: Self.unitSystem), URLQueryItem(name: "samples", value: "true")],
-            as: BackendEnvelope<BackendDriveWrapperDTO>.self
-        )
+        let response = try await driveResponse(carID, driveID, .full)
         return DriveDataDTO(
             car: CarReferenceDTO(carId: carID, carName: nil),
-            drive: response.data.drive.detailDTO,
-            units: response.meta?.units?.unitsDTO
+            drive: try response.drive(expectedID: driveID).drive, units: response.units
         )
     }
 
+    private func driveResponse(_ carID: Int, _ driveID: Int, _ mode: DriveDetailMode) async throws -> ProtobufResponse {
+        try await get("v2/vehicles/\(carID)/drives/\(driveID)", query: unitQuery + [
+            URLQueryItem(name: "samples", value: "true"),
+            URLQueryItem(name: "detail", value: mode.rawValue)
+        ])
+    }
+
     func drive(carID: Int, driveID: Int, detail: DriveDetailMode) async throws -> DriveDetailResult {
-        // A server without sampling ignores the parameter and sends every sample,
-        // and its answer then carries no `meta.detail` to say otherwise.
-        let response = try await get(
-            "v1/vehicles/\(carID)/drives/\(driveID)",
-            query: [
-                URLQueryItem(name: "units", value: Self.unitSystem),
-                URLQueryItem(name: "samples", value: "true"),
-                URLQueryItem(name: "detail", value: detail.rawValue)
-            ],
-            as: BackendEnvelope<BackendDriveWrapperDTO>.self
-        )
-        return DriveDetailResult(drive: response.data.drive.detailDTO, isSampled: response.meta?.detail?.isSampled ?? false)
+        try await driveResponse(carID, driveID, detail).drive(expectedID: driveID)
     }
 
     func drives(carID: Int, ids: [Int], detail: DriveDetailMode) async throws -> [DriveDetailResult] {
@@ -173,16 +163,20 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         for start in stride(from: 0, to: unique.count, by: limit) {
             let chunk = unique[start..<min(start + limit, unique.count)]
             let response = try await get(
-                "v1/vehicles/\(carID)/drives/details",
+                "v2/vehicles/\(carID)/drives/details",
                 query: [
                     URLQueryItem(name: "ids", value: chunk.map(String.init).joined(separator: ",")),
                     URLQueryItem(name: "detail", value: detail.rawValue),
                     URLQueryItem(name: "units", value: Self.unitSystem)
-                ],
-                as: BackendEnvelope<BackendDriveBatchDTO>.self
+                ]
             )
-            let isSampled = response.meta?.detail?.isSampled ?? false
-            results += response.data.drives.map { DriveDetailResult(drive: $0.detailDTO, isSampled: isSampled) }
+            guard case .batch(let batch) = response.message.body else { throw ClientError.decoding }
+            var remaining = Set(chunk)
+            for bytes in batch.items {
+                let item = try ProtobufResponse(bytes).drive()
+                guard remaining.remove(item.drive.driveId) != nil else { throw ClientError.decoding }
+                results.append(item)
+            }
         }
         return results
     }
@@ -216,79 +210,54 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         ]
         if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
         query.append(contentsOf: filter.backendQuery)
-        return try await get("v1/vehicles/\(carID)/charges", query: query, as: BackendEnvelope<BackendChargeListDTO>.self)
+        let response = try await get("v2/vehicles/\(carID)/charges", query: query)
+        guard case .charges(let data) = response.message.body else { throw ClientError.decoding }
+        return BackendEnvelope(
+            data: BackendChargeListDTO(charges: data.charges.map(\.model)), meta: response.message.meta.model
+        )
     }
 
     func charge(carID: Int, chargeID: Int) async throws -> ChargeDataDTO {
-        let response = try await get(
-            "v1/vehicles/\(carID)/charges/\(chargeID)",
-            query: [URLQueryItem(name: "units", value: Self.unitSystem), URLQueryItem(name: "samples", value: "true")],
-            as: BackendEnvelope<BackendChargeWrapperDTO>.self
-        )
-        return ChargeDataDTO(
-            car: CarReferenceDTO(carId: carID, carName: nil),
-            charge: response.data.charge.detailDTO,
-            units: response.meta?.units?.unitsDTO
-        )
+        try await get(
+            "v2/vehicles/\(carID)/charges/\(chargeID)",
+            query: unitQuery + [URLQueryItem(name: "samples", value: "true")]
+        ).charge(carID: carID, expectedID: chargeID)
     }
 
     func currentCharge(carID: Int) async throws -> ChargeDataDTO {
-        let response = try await get(
-            "v1/vehicles/\(carID)/charges/active",
-            query: [URLQueryItem(name: "units", value: Self.unitSystem)],
-            as: BackendEnvelope<BackendOptionalChargeDTO>.self
-        )
-        // The backend answers null for "nothing charging" rather than 404, which
-        // is the better contract; the app's protocol expects a throw.
-        guard let charge = response.data.charge else { throw ClientError.notFound }
-        return ChargeDataDTO(
-            car: CarReferenceDTO(carId: carID, carName: nil),
-            charge: charge.detailDTO,
-            units: response.meta?.units?.unitsDTO
-        )
+        try await get("v2/vehicles/\(carID)/charges/active", query: unitQuery).charge(carID: carID)
     }
 
     func batteryHealth(carID: Int) async throws -> BatteryHealthDataDTO {
-        let response = try await get(
-            "v1/vehicles/\(carID)/battery",
-            query: [URLQueryItem(name: "units", value: Self.unitSystem)],
-            as: BackendEnvelope<BackendBatteryWrapperDTO>.self
-        )
+        let response = try await get("v2/vehicles/\(carID)/battery", query: unitQuery)
+        guard case .battery(let data) = response.message.body, data.hasBattery else { throw ClientError.decoding }
         return BatteryHealthDataDTO(
             car: CarReferenceDTO(carId: carID, carName: nil),
-            batteryHealth: response.data.battery.healthDTO(units: response.meta?.units),
-            units: response.meta?.units?.unitsDTO
+            batteryHealth: data.battery.model.healthDTO(units: response.message.meta.model.units),
+            units: response.units
         )
     }
 
     func updates(carID: Int) async throws -> UpdatesDataDTO {
-        let response = try await get("v1/vehicles/\(carID)/updates", as: BackendEnvelope<BackendUpdateListDTO>.self)
+        let response = try await get("v2/vehicles/\(carID)/updates")
+        guard case .updates(let data) = response.message.body else { throw ClientError.decoding }
         return UpdatesDataDTO(
-            car: CarReferenceDTO(carId: carID, carName: nil),
-            updates: response.data.updates.map(\.updateDTO)
+            car: CarReferenceDTO(carId: carID, carName: nil), updates: data.updates.map { $0.model.updateDTO }
         )
     }
 
     func globalSettings() async throws -> GlobalSettingsDataDTO {
-        let response = try await get("v1/settings", as: BackendEnvelope<BackendSettingsWrapperDTO>.self)
+        let response = try await get("v2/settings")
+        guard case .settings(let data) = response.message.body else { throw ClientError.decoding }
         return GlobalSettingsDataDTO(
-            settings: GlobalSettingsDTO(teslamateUnits: response.data.settings?.units?.unitsDTO)
+            settings: GlobalSettingsDTO(teslamateUnits: data.hasSettings ? data.settings.model.units?.unitsDTO : nil)
         )
     }
 
-    // MARK: - Beyond TeslaMateApi
-
-    /// Lifetime totals, computed by the server.
-    ///
-    /// This is the one that earns the migration: the app previously paged the
-    /// entire drive and charge history to sum these itself — eight requests for
-    /// 800 drives, repeated per install.
     func totals(carID: Int) async throws -> BackendTotals {
-        try await get(
-            "v1/vehicles/\(carID)/totals",
-            query: [URLQueryItem(name: "units", value: Self.unitSystem)],
-            as: BackendEnvelope<BackendTotalsWrapperDTO>.self
-        ).data.totals
+        let response = try await get("v2/vehicles/\(carID)/totals", query: unitQuery)
+        guard case .totals(let data) = response.message.body, data.hasTotals else { throw ClientError.decoding }
+        return data.totals.model
     }
 
     /// The driven path, aggregated and simplified by the server.
@@ -310,6 +279,14 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         filter: DateRangeFilter = .init(),
         minimumSegmentPoints: Int? = nil
     ) async throws -> [[CoordinateDTO]] {
+        try await trackResponse(carID: carID, every: every, maxPoints: maxPoints, filter: filter,
+                                minimumSegmentPoints: minimumSegmentPoints).track()
+    }
+
+    func trackResponse(
+        carID: Int, every: Int = 10, maxPoints: Int = 24_000,
+        filter: DateRangeFilter = .init(), minimumSegmentPoints: Int? = nil
+    ) async throws -> ProtobufResponse {
         var query = [
             URLQueryItem(name: "every", value: String(every)),
             URLQueryItem(name: "max_points", value: String(maxPoints))
@@ -318,27 +295,17 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
             query.append(URLQueryItem(name: "min_segment_points", value: String(minimumSegmentPoints)))
         }
         query.append(contentsOf: filter.backendQuery)
-        let response = try await get(
-            "v1/vehicles/\(carID)/track",
-            query: query,
-            as: BackendEnvelope<BackendTrackDTO>.self
-        )
-        return response.data.segments.map { segment in
-            segment.points.compactMap { pair in
-                guard pair.count == 2 else { return nil }
-                return CoordinateDTO(latitude: pair[0], longitude: pair[1])
-            }
-        }
+        return try await get("v2/vehicles/\(carID)/track", query: query)
     }
 
     // MARK: - Transport
 
-    /// One GET request, with retries and the server's own error messages.
-    private func get<T: Decodable & Sendable>(
-        _ path: String,
-        query: [URLQueryItem] = [],
-        as type: T.Type
-    ) async throws -> T {
+    private func get(_ path: String, query: [URLQueryItem] = []) async throws -> ProtobufResponse {
+        let bytes = try await request(path, query: query, accept: ProtobufResponse.mediaType)
+        return try ProtobufResponse(bytes)
+    }
+
+    private func request(_ path: String, query: [URLQueryItem], accept: String) async throws -> Data {
         guard var components = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false) else {
             throw ClientError.invalidConfiguration
         }
@@ -347,7 +314,7 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
 
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = "GET"
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(accept, forHTTPHeaderField: "Accept")
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         authentication.apply(to: &request)
 
@@ -358,11 +325,10 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
                 try Task.checkCancellation()
                 let (data, response) = try await transport.data(for: request)
                 guard let http = response as? HTTPURLResponse else { throw ClientError.transport }
-                try Self.validate(http.statusCode, body: data, decoder: decoder)
-                do {
-                    return try decoder.decode(T.self, from: data)
-                } catch is CancellationError { throw CancellationError() }
-                catch { throw ClientError.decoding }
+                try Self.validate(http.statusCode, body: data)
+                guard http.mimeType == accept else { throw ClientError.decoding }
+                return data
+
             } catch is CancellationError { throw CancellationError() }
             catch let error as ClientError {
                 guard error.isRetryable, attempt < maximumAttempts else { throw error }
@@ -378,19 +344,19 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
 
     /// Maps a status code to an error, preferring the server's own explanation.
     ///
-    /// The backend answers failures as RFC 9457 problem documents, whose `detail`
+    /// The backend answers failures as typed problem messages, whose `detail`
     /// is written for a person — far more useful than a generic status message.
-    private static func validate(_ code: Int, body: Data, decoder: JSONDecoder) throws {
+    private static func validate(_ code: Int, body: Data) throws {
         guard !(200..<300).contains(code) else { return }
-        let problem = try? decoder.decode(BackendProblemDTO.self, from: body)
+        let detail = (try? KWProblemBody(serializedBytes: body))?.detail.nilIfEmpty
         switch code {
         case 401: throw ClientError.badToken
         case 403: throw ClientError.forbidden
         case 404: throw ClientError.notFound
-        case 422: throw ClientError.serverMessage(problem?.detail ?? "The server rejected a parameter.")
+        case 422: throw ClientError.serverMessage(detail ?? "The server rejected a parameter.")
         case 429: throw ClientError.rateLimited
         case 500, 502, 503, 504:
-            if let detail = problem?.detail { throw ClientError.serverMessage(detail) }
+            if let detail { throw ClientError.serverMessage(detail) }
             throw ClientError.backendUnavailable
         default: throw ClientError.unexpectedStatus(code)
         }
@@ -445,13 +411,13 @@ private extension DateRangeFilter {
 
 /// Whether each server supports delta patches and adaptive throttling on `/stream`.
 ///
-/// Probed once per server URL from `/v1`. A failed probe is not cached so a
-/// transient outage does not permanently lock a server into legacy full frames.
+/// Probed once per server URL from `/v2`. A failed probe is not cached so a
+/// transient outage does not permanently lock a server into full frames.
 struct LiveStreamCapabilities: Equatable, Sendable {
     let supportsDelta: Bool
     let supportsAdaptive: Bool
 
-    static let legacy = LiveStreamCapabilities(supportsDelta: false, supportsAdaptive: false)
+    static let fullFrames = LiveStreamCapabilities(supportsDelta: false, supportsAdaptive: false)
 }
 
 actor LiveStreamSupport {
@@ -476,7 +442,7 @@ actor LiveStreamSupport {
 
 /// Whether each server can send several drives at once, asked once per server.
 ///
-/// The answer comes from `/v1`, which says nothing that changes while the app
+/// The answer comes from `/v2`, which says nothing that changes while the app
 /// runs. A failed probe is not remembered, so the next batch asks again.
 actor DriveDetailSupport {
     static let shared = DriveDetailSupport()

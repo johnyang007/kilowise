@@ -246,17 +246,22 @@ struct DriveDetailView: View {
     /// Replaces a sampled drive with every sample. A failure leaves the sampled
     /// one on screen: it is the same route, just less of it.
     private func loadFull() async {
-        guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle,
-              detail != nil, isSampled || detailedRoute == nil else { return }
-        guard let full = try? await DriveRepository(context: context).fullDetail(
-            client: environment.client(for: profile), serverID: profile.id, carID: vehicle.id, driveID: driveID
-        ) else { return }
-        await show(full)
+        guard var drive = detail, isSampled || detailedRoute == nil else { return }
+        if isSampled {
+            guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle,
+                  let full = try? await DriveRepository(context: context).fullDetail(
+                      client: environment.client(for: profile), serverID: profile.id, carID: vehicle.id, driveID: driveID
+                  ) else { return }
+            await show(full)
+            drive = full.drive
+        }
         guard !Task.isCancelled else { return }
-        let coordinates = full.drive.driveDetails.map(\.coordinate), tolerance = Self.detailedTolerance
-        detailedRoute = await Task.detached(priority: .userInitiated) {
-            RouteSimplifier.simplify(coordinates, tolerance: tolerance)
+        let points = drive.driveDetails, tolerance = Self.detailedTolerance
+        let route = await Task.detached(priority: .userInitiated) {
+            RouteSimplifier.simplify(points.map(\.coordinate), tolerance: tolerance)
         }.value
+        guard !Task.isCancelled else { return }
+        detailedRoute = route
     }
 
     /// About a metre: close to what a phone shows zoomed in on a street.

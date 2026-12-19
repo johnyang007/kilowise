@@ -1,22 +1,18 @@
 import Foundation
 
-/// Wire types for Kilowise Server, and their mapping onto the app's models.
+/// App-facing projections of Kilowise Server responses.
 ///
-/// The backend nests related fields (`battery`, `range`, `security`) rather than
-/// flattening them, and reports a missing reading as `null` rather than `false`
-/// or `0`. Every property here is therefore optional, and the mappings below
-/// preserve the distinction instead of substituting defaults — that is the whole
-/// reason for moving off TeslaMateApi.
+/// Preserve field presence when mapping Protobuf readings to domain values.
 
 // MARK: - Envelope
 
-struct BackendEnvelope<T: Decodable & Sendable>: Decodable, Sendable {
+struct BackendEnvelope<T: Sendable>: Sendable {
     let data: T
     let meta: BackendMeta?
 }
 
-struct BackendMeta: Decodable, Sendable {
-    let generatedAt: String?
+struct BackendMeta: Sendable {
+    let generatedAt: FlexibleDate?
     let source: String?
     let units: BackendUnits?
     let page: BackendPage?
@@ -29,18 +25,18 @@ struct BackendMeta: Decodable, Sendable {
     let missing: [Int]?
 }
 
-struct BackendLiveMeta: Decodable, Sendable {
+struct BackendLiveMeta: Sendable {
     let available: Bool?
     let connected: Bool?
     let reason: String?
 }
 
-struct BackendDetailMeta: Decodable, Sendable {
+struct BackendDetailMeta: Sendable {
     let mode: String?
     var isSampled: Bool { mode == DriveDetailMode.sampled.rawValue }
 }
 
-struct BackendUnits: Decodable, Sendable {
+struct BackendUnits: Sendable {
     let length: String?
     let temperature: String?
     let pressure: String?
@@ -51,70 +47,54 @@ struct BackendUnits: Decodable, Sendable {
     }
 }
 
-struct BackendPage: Decodable, Sendable {
+struct BackendPage: Sendable {
     let limit: Int?
     let returned: Int?
     let hasMore: Bool?
     let next: String?
 }
 
-struct BackendFreshness: Decodable, Sendable {
-    let observedAt: String?
+struct BackendFreshness: Sendable {
+    let observedAt: FlexibleDate?
     let ageSeconds: Double?
     let stale: Bool?
-}
-
-struct BackendProblemDTO: Decodable, Sendable {
-    let type: String?
-    let title: String?
-    let status: Int?
-    let detail: String?
 }
 
 struct BackendPingDTO: Decodable, Sendable { let message: String? }
 
 // MARK: - Discovery
 
-struct BackendDiscoveryDTO: Decodable, Sendable { let data: BackendCapabilities }
-
-struct BackendCapabilities: Decodable, Sendable {
+struct BackendCapabilities: Sendable {
     let service: String?
     let version: String?
     let capabilities: Details?
 
-    struct Details: Decodable, Sendable {
+    struct Details: Sendable {
         let resources: [String]?
-        let analytics: Analytics?
-        let actions: Actions?
         let liveState: LiveState?
         let liveStream: LiveStream?
         let units: [String]?
         let driveDetail: DriveDetail?
 
-        struct Analytics: Decodable, Sendable { let queries: Int? }
         /// Sampled and batched drive details. Absent on servers without them.
-        struct DriveDetail: Decodable, Sendable {
+        struct DriveDetail: Sendable {
             let modes: [String]?
             let batchLimit: Int?
         }
-        struct Actions: Decodable, Sendable { let enabled: Bool?; let upstream: String? }
-        struct LiveState: Decodable, Sendable { let enabled: Bool?; let connected: Bool? }
-        /// Delta and adaptive SSE capabilities. Absent on older servers.
-        struct LiveStream: Decodable, Sendable {
+        struct LiveState: Sendable { let enabled: Bool?; let connected: Bool? }
+        /// Delta and adaptive binary stream capabilities.
+        struct LiveStream: Sendable {
             let modes: [String]?
             let adaptive: Bool?
         }
     }
 
-    /// Whether vehicle commands can be sent through this deployment.
-    var supportsActions: Bool { capabilities?.actions?.enabled ?? false }
     /// Whether lock, sentry and openings will have real values.
     var supportsLiveState: Bool { capabilities?.liveState?.enabled ?? false }
-    /// Whether `/stream` supports RFC 7396 delta patch frames (`mode=delta`).
+    /// Whether `/stream` supports section delta frames (`mode=delta`).
     var supportsDeltaStream: Bool { capabilities?.liveStream?.modes?.contains("delta") ?? false }
     /// Whether `/stream` supports activity-adaptive throttling (`adaptive=true`).
     var supportsAdaptiveStream: Bool { capabilities?.liveStream?.adaptive ?? false }
-    var analyticsQueryCount: Int { capabilities?.analytics?.queries ?? 0 }
     /// How many drives one detail request may name; nil when the server cannot batch.
     var driveBatchLimit: Int? {
         guard let detail = capabilities?.driveDetail,
@@ -124,14 +104,9 @@ struct BackendCapabilities: Decodable, Sendable {
     }
 }
 
-struct BackendDriveBatchDTO: Decodable, Sendable { let drives: [BackendDrive] }
-
 // MARK: - Vehicles
 
-struct BackendVehicleListDTO: Decodable, Sendable { let vehicles: [BackendVehicle] }
-struct BackendVehicleWrapperDTO: Decodable, Sendable { let vehicle: BackendVehicle }
-
-struct BackendVehicle: Decodable, Sendable {
+struct BackendVehicle: Sendable {
     let id: Int
     let name: String?
     let model: String?
@@ -141,7 +116,7 @@ struct BackendVehicle: Decodable, Sendable {
     let ratedConsumption: Double?
     let coverage: Coverage?
 
-    struct Coverage: Decodable, Sendable {
+    struct Coverage: Sendable {
         let drives: Int?
         let charges: Int?
         let updates: Int?
@@ -171,12 +146,12 @@ struct BackendVehicle: Decodable, Sendable {
 
 // MARK: - Live state
 
-struct BackendStateWrapperDTO: Decodable, Sendable { let state: BackendState }
+struct BackendStateWrapperDTO: Sendable { let state: BackendState }
 
-struct BackendState: Decodable, Sendable {
+struct BackendState: Sendable {
     let vehicleId: Int?
     let state: String?
-    let stateSince: String?
+    let stateSince: FlexibleDate?
     let name: String?
     let healthy: Bool?
     let location: Location?
@@ -188,7 +163,7 @@ struct BackendState: Decodable, Sendable {
     let tyres: Tyres?
     let software: Software?
 
-    struct Location: Decodable, Sendable {
+    struct Location: Sendable {
         let latitude: Double?
         let longitude: Double?
         let geofence: String?
@@ -196,7 +171,7 @@ struct BackendState: Decodable, Sendable {
         let elevation: Double?
     }
 
-    struct Battery: Decodable, Sendable {
+    struct Battery: Sendable {
         let level: Int?
         let usableLevel: Int?
         let buffer: Int?
@@ -206,7 +181,7 @@ struct BackendState: Decodable, Sendable {
         let rangeEstimated: Double?
     }
 
-    struct Climate: Decodable, Sendable {
+    struct Climate: Sendable {
         let insideTemperature: Double?
         let outsideTemperature: Double?
         let isOn: Bool?
@@ -214,7 +189,7 @@ struct BackendState: Decodable, Sendable {
         let keeperMode: String?
     }
 
-    struct Driving: Decodable, Sendable {
+    struct Driving: Sendable {
         let shiftState: String?
         let speed: Double?
         let power: Double?
@@ -229,13 +204,13 @@ struct BackendState: Decodable, Sendable {
         /// The block is null when nothing publishes it, and present with null
         /// members when something publishes half of it. That distinction is the
         /// point: a badge is drawn from a reading, never from an absence.
-        struct Autopilot: Decodable, Sendable {
+        struct Autopilot: Sendable {
             let state: String?
             let engaged: Bool?
         }
     }
 
-    struct Charging: Decodable, Sendable {
+    struct Charging: Sendable {
         let pluggedIn: Bool?
         let state: String?
         let energyAdded: Double?
@@ -247,7 +222,7 @@ struct BackendState: Decodable, Sendable {
         let hoursToFull: Double?
     }
 
-    struct Security: Decodable, Sendable {
+    struct Security: Sendable {
         let locked: Bool?
         let sentryMode: Bool?
         let windowsOpen: Bool?
@@ -256,21 +231,21 @@ struct BackendState: Decodable, Sendable {
         let frunkOpen: Bool?
     }
 
-    struct Tyres: Decodable, Sendable {
+    struct Tyres: Sendable {
         let frontLeft: Tyre?
         let frontRight: Tyre?
         let rearLeft: Tyre?
         let rearRight: Tyre?
 
-        struct Tyre: Decodable, Sendable {
+        struct Tyre: Sendable {
             let pressure: Double?
             let warning: Bool?
         }
     }
 
-    struct Software: Decodable, Sendable {
+    struct Software: Sendable {
         let version: String?
-        let installedAt: String?
+        let installedAt: FlexibleDate?
     }
 
     /// Maps onto the app's status model.
@@ -282,7 +257,7 @@ struct BackendState: Decodable, Sendable {
         VehicleStatus(
             displayName: name,
             state: state,
-            stateSince: stateSince.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
+            stateSince: stateSince,
             odometer: driving?.odometer,
             carStatus: CarStatusDTO(
                 healthy: healthy,
@@ -333,12 +308,12 @@ struct BackendState: Decodable, Sendable {
                 pluggedIn: charging?.pluggedIn,
                 chargingState: charging?.state,
                 chargeEnergyAdded: charging?.energyAdded,
-                chargeLimitSoc: charging?.chargeLimit.map { Int($0.rounded()) },
+                chargeLimitSoc: charging?.chargeLimit.flatMap { Int(exactly: $0.rounded()) },
                 chargePortDoorOpen: charging?.portOpen,
                 chargerActualCurrent: charging?.current,
                 chargerPhases: nil,
                 chargerPower: charging?.power,
-                chargerVoltage: charging?.voltage.map { Int($0.rounded()) },
+                chargerVoltage: charging?.voltage.flatMap { Int(exactly: $0.rounded()) },
                 scheduledChargingStartTime: nil,
                 timeToFullCharge: charging?.hoursToFull
             ),
@@ -358,13 +333,12 @@ struct BackendState: Decodable, Sendable {
 
 // MARK: - Drives
 
-struct BackendDriveListDTO: Decodable, Sendable { let drives: [BackendDrive] }
-struct BackendDriveWrapperDTO: Decodable, Sendable { let drive: BackendDrive }
+struct BackendDriveListDTO: Sendable { let drives: [BackendDrive] }
 
-struct BackendDrive: Decodable, Sendable {
+struct BackendDrive: Sendable {
     let id: Int
-    let startDate: String?
-    let endDate: String?
+    let startDate: FlexibleDate?
+    let endDate: FlexibleDate?
     let durationMinutes: Int?
     let distance: Double?
     let odometer: Window?
@@ -379,22 +353,22 @@ struct BackendDrive: Decodable, Sendable {
     let end: Endpoint?
     let samples: [BackendPosition]?
 
-    struct Window: Decodable, Sendable { let start: Double?; let end: Double? }
-    struct SpeedBlock: Decodable, Sendable { let max: Double?; let average: Double? }
-    struct PowerBlock: Decodable, Sendable { let max: Double?; let min: Double? }
-    struct ElevationBlock: Decodable, Sendable { let ascent: Double?; let descent: Double? }
-    struct TemperatureBlock: Decodable, Sendable { let outsideAverage: Double?; let insideAverage: Double? }
-    struct BatteryBlock: Decodable, Sendable {
+    struct Window: Sendable { let start: Double?; let end: Double? }
+    struct SpeedBlock: Sendable { let max: Double?; let average: Double? }
+    struct PowerBlock: Sendable { let max: Double?; let min: Double? }
+    struct ElevationBlock: Sendable { let ascent: Double?; let descent: Double? }
+    struct TemperatureBlock: Sendable { let outsideAverage: Double?; let insideAverage: Double? }
+    struct BatteryBlock: Sendable {
         let startLevel: Int?
         let endLevel: Int?
         let startUsableLevel: Int?
         let endUsableLevel: Int?
     }
-    struct RangeBlock: Decodable, Sendable { let start: Double?; let end: Double?; let consumed: Double? }
+    struct RangeBlock: Sendable { let start: Double?; let end: Double?; let consumed: Double? }
     /// Inferred by the server from range consumed and the car's efficiency;
     /// TeslaMate stores no energy figure per drive.
-    struct EnergyBlock: Decodable, Sendable { let used: Double?; let consumption: Double? }
-    struct Endpoint: Decodable, Sendable {
+    struct EnergyBlock: Sendable { let used: Double?; let consumption: Double? }
+    struct Endpoint: Sendable {
         let address: String?
         let geofence: String?
         let latitude: Double?
@@ -424,8 +398,8 @@ struct BackendDrive: Decodable, Sendable {
     var summaryDTO: DriveSummaryDTO {
         DriveSummaryDTO(
             driveId: id,
-            startDate: FlexibleDate(FlexibleDateParser.date(from: startDate ?? "")),
-            endDate: endDate.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
+            startDate: startDate,
+            endDate: endDate,
             startAddress: start?.label,
             endAddress: end?.label,
             odometerDetails: OdometerDetailsDTO(
@@ -454,8 +428,8 @@ struct BackendDrive: Decodable, Sendable {
     var detailDTO: DriveDetailDTO {
         DriveDetailDTO(
             driveId: id,
-            startDate: FlexibleDate(FlexibleDateParser.date(from: startDate ?? "")),
-            endDate: endDate.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
+            startDate: startDate,
+            endDate: endDate,
             startAddress: start?.label,
             endAddress: end?.label,
             odometerDetails: OdometerDetailsDTO(
@@ -478,8 +452,8 @@ struct BackendDrive: Decodable, Sendable {
     }
 }
 
-struct BackendPosition: Decodable, Sendable {
-    let date: String?
+struct BackendPosition: Sendable {
+    let date: FlexibleDate?
     let latitude: Double?
     let longitude: Double?
     let speed: Double?
@@ -498,7 +472,7 @@ struct BackendPosition: Decodable, Sendable {
         guard let latitude, let longitude else { return nil }
         return DrivePointDTO(
             detailId: id,
-            date: date.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
+            date: date,
             latitude: latitude,
             longitude: longitude,
             speed: speed,
@@ -513,14 +487,12 @@ struct BackendPosition: Decodable, Sendable {
 
 // MARK: - Charges
 
-struct BackendChargeListDTO: Decodable, Sendable { let charges: [BackendCharge] }
-struct BackendChargeWrapperDTO: Decodable, Sendable { let charge: BackendCharge }
-struct BackendOptionalChargeDTO: Decodable, Sendable { let charge: BackendCharge? }
+struct BackendChargeListDTO: Sendable { let charges: [BackendCharge] }
 
-struct BackendCharge: Decodable, Sendable {
+struct BackendCharge: Sendable {
     let id: Int
-    let startDate: String?
-    let endDate: String?
+    let startDate: FlexibleDate?
+    let endDate: FlexibleDate?
     let durationMinutes: Int?
     let energy: EnergyBlock?
     let cost: CostBlock?
@@ -531,13 +503,13 @@ struct BackendCharge: Decodable, Sendable {
     let location: LocationBlock?
     let samples: [BackendChargeSample]?
 
-    struct EnergyBlock: Decodable, Sendable { let added: Double?; let used: Double?; let efficiency: Double? }
-    struct CostBlock: Decodable, Sendable { let total: Double?; let perKwh: Double? }
-    struct PowerBlock: Decodable, Sendable { let average: Double? }
-    struct BatteryBlock: Decodable, Sendable { let startLevel: Int?; let endLevel: Int? }
-    struct RangeBlock: Decodable, Sendable { let start: Double?; let end: Double?; let added: Double? }
-    struct TemperatureBlock: Decodable, Sendable { let outsideAverage: Double? }
-    struct LocationBlock: Decodable, Sendable {
+    struct EnergyBlock: Sendable { let added: Double?; let used: Double?; let efficiency: Double? }
+    struct CostBlock: Sendable { let total: Double?; let perKwh: Double? }
+    struct PowerBlock: Sendable { let average: Double? }
+    struct BatteryBlock: Sendable { let startLevel: Int?; let endLevel: Int? }
+    struct RangeBlock: Sendable { let start: Double?; let end: Double?; let added: Double? }
+    struct TemperatureBlock: Sendable { let outsideAverage: Double? }
+    struct LocationBlock: Sendable {
         let address: String?
         let geofence: String?
         let latitude: Double?
@@ -549,8 +521,8 @@ struct BackendCharge: Decodable, Sendable {
     var summaryDTO: ChargeSummaryDTO {
         ChargeSummaryDTO(
             chargeId: id,
-            startDate: FlexibleDate(FlexibleDateParser.date(from: startDate ?? "")),
-            endDate: endDate.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
+            startDate: startDate,
+            endDate: endDate,
             address: location?.label,
             chargeEnergyAdded: energy?.added,
             chargeEnergyUsed: energy?.used,
@@ -575,8 +547,8 @@ struct BackendCharge: Decodable, Sendable {
     var detailDTO: ChargeDetailDTO {
         ChargeDetailDTO(
             chargeId: id,
-            startDate: FlexibleDate(FlexibleDateParser.date(from: startDate ?? "")),
-            endDate: endDate.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
+            startDate: startDate,
+            endDate: endDate,
             isCharging: endDate == nil,
             address: location?.label,
             chargeEnergyAdded: energy?.added,
@@ -601,8 +573,8 @@ struct BackendCharge: Decodable, Sendable {
     }
 }
 
-struct BackendChargeSample: Decodable, Sendable {
-    let date: String?
+struct BackendChargeSample: Sendable {
+    let date: FlexibleDate?
     let batteryLevel: Int?
     let usableBatteryLevel: Int?
     let energyAdded: Double?
@@ -614,7 +586,7 @@ struct BackendChargeSample: Decodable, Sendable {
     let outsideTemperature: Double?
     let charger: Charger?
 
-    struct Charger: Decodable, Sendable {
+    struct Charger: Sendable {
         let fast: Bool?
         let brand: String?
         let type: String?
@@ -624,7 +596,7 @@ struct BackendChargeSample: Decodable, Sendable {
     func chargePointDTO(id: Int) -> ChargePointDTO {
         ChargePointDTO(
             detailId: id,
-            date: date.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
+            date: date,
             batteryLevel: batteryLevel,
             usableBatteryLevel: usableBatteryLevel,
             chargeEnergyAdded: energyAdded,
@@ -654,15 +626,13 @@ struct BackendChargeSample: Decodable, Sendable {
 
 // MARK: - Battery health
 
-struct BackendBatteryWrapperDTO: Decodable, Sendable { let battery: BackendBattery }
-
-struct BackendBattery: Decodable, Sendable {
+struct BackendBattery: Sendable {
     let capacity: Block?
     let range: Block?
     let ratedConsumption: Double?
     let observations: Int?
 
-    struct Block: Decodable, Sendable {
+    struct Block: Sendable {
         let whenNew: Double?
         let now: Double?
         let lost: Double?
@@ -689,25 +659,23 @@ struct BackendBattery: Decodable, Sendable {
 
 // MARK: - Totals
 
-struct BackendTotalsWrapperDTO: Decodable, Sendable { let totals: BackendTotals }
-
-struct BackendTotals: Decodable, Sendable {
+struct BackendTotals: Sendable {
     let driving: Driving?
     let charging: Charging?
     let updates: Int?
 
-    struct Driving: Decodable, Sendable {
+    struct Driving: Sendable {
         let drives: Int?
         let distanceLogged: Double?
         let odometer: Double?
         let distanceUnlogged: Double?
         let coverage: Double?
         let durationMinutes: Int?
-        let firstDriveAt: String?
-        let lastDriveAt: String?
+        let firstDriveAt: FlexibleDate?
+        let lastDriveAt: FlexibleDate?
     }
 
-    struct Charging: Decodable, Sendable {
+    struct Charging: Sendable {
         let charges: Int?
         let energyAdded: Double?
         let energyUsed: Double?
@@ -722,39 +690,26 @@ struct BackendTotals: Decodable, Sendable {
 
 // MARK: - Updates and settings
 
-struct BackendUpdateListDTO: Decodable, Sendable { let updates: [BackendUpdate] }
-
-struct BackendUpdate: Decodable, Sendable {
+struct BackendUpdate: Sendable {
     let id: Int
     let version: String?
     let versionFull: String?
-    let startDate: String?
-    let endDate: String?
+    let startDate: FlexibleDate?
+    let endDate: FlexibleDate?
 
     var updateDTO: FirmwareUpdateDTO {
         FirmwareUpdateDTO(
             updateId: id,
-            startDate: startDate.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
-            endDate: endDate.flatMap { FlexibleDate(FlexibleDateParser.date(from: $0)) },
+            startDate: startDate,
+            endDate: endDate,
             version: version ?? versionFull
         )
     }
 }
 
-struct BackendSettingsWrapperDTO: Decodable, Sendable { let settings: BackendSettings? }
-
-struct BackendSettings: Decodable, Sendable {
+struct BackendSettings: Sendable {
     let units: BackendUnits?
     let language: String?
     let baseUrl: String?
     let grafanaUrl: String?
-}
-
-// MARK: - Track
-
-/// Coordinate pairs rather than objects: the same path as keyed objects is
-/// roughly four times the bytes for no added meaning.
-struct BackendTrackDTO: Decodable, Sendable {
-    struct Segment: Decodable, Sendable { let points: [[Double]] }
-    let segments: [Segment]
 }

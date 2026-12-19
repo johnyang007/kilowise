@@ -31,10 +31,10 @@ final class BackendClientTests: XCTestCase {
         "charging":{"plugged_in":null,"state":null,"charge_limit":null,"power":null},
         "tyres":{"front_left":{"pressure":null,"warning":null}},
         "climate":{"inside_temperature":null,"outside_temperature":null},
-        "driving":{"odometer":21068.6}},
-        "meta":{"source":"database"}}}
+        "driving":{"odometer":21068.6}}},
+        "meta":{"source":"database"}}
         """
-        let status = try await client(["/v1/vehicles/1/state": body]).status(carID: 1).status
+        let status = try await client(["/v2/vehicles/1/state": body]).status(carID: 1).status
 
         // Every one of these is `false` or `0` coming from TeslaMateApi.
         XCTAssertNil(status.carStatus?.locked)
@@ -59,7 +59,7 @@ final class BackendClientTests: XCTestCase {
         "tyres":{"front_left":{"pressure":2.75,"warning":false}},
         "battery":{"level":54,"usable_level":53}}},"meta":{"source":"mixed"}}
         """
-        let status = try await client(["/v1/vehicles/1/state": body]).status(carID: 1).status
+        let status = try await client(["/v2/vehicles/1/state": body]).status(carID: 1).status
 
         XCTAssertEqual(status.carStatus?.locked, true)
         XCTAssertEqual(status.carStatus?.sentryMode, false)
@@ -73,6 +73,12 @@ final class BackendClientTests: XCTestCase {
 
     // MARK: - Mapping
 
+    func testAnEmptySettingsTableReturnsNoUnitPreference() async throws {
+        let api = client(["/v2/settings": #"{"data":{"settings":null}}"#])
+        let response = try await api.globalSettings()
+        XCTAssertNil(response.settings.teslamateUnits)
+    }
+
     func testVehiclesMapOntoCarDTOs() async throws {
         let body = """
         {"data":{"vehicles":[{"id":1,"name":"Aurora","model":"3","model_name":"Model 3",
@@ -80,7 +86,7 @@ final class BackendClientTests: XCTestCase {
         "coverage":{"drives":798,"charges":87,"updates":9}}]},
         "meta":{"units":{"length":"mi","temperature":"C","pressure":"psi","range":"rated"}}}
         """
-        let cars = try await client(["/v1/vehicles": body]).cars()
+        let cars = try await client(["/v2/vehicles": body]).cars()
         let car = try XCTUnwrap(cars.cars.first)
 
         XCTAssertEqual(car.carId, 1)
@@ -103,7 +109,7 @@ final class BackendClientTests: XCTestCase {
         "end":{"address":"2479 Crystal Dr","geofence":"Home"}}]},
         "meta":{"page":{"limit":50,"returned":1,"has_more":false,"next":null}}}
         """
-        let drives = try await client(["/v1/vehicles/1/drives": body]).drives(carID: 1, page: 1, show: 50, filter: .init())
+        let drives = try await client(["/v2/vehicles/1/drives": body]).drives(carID: 1, page: 1, show: 50, filter: .init())
         let drive = try XCTUnwrap(drives.drives.first)
 
         XCTAssertEqual(drive.driveId, 841)
@@ -126,7 +132,7 @@ final class BackendClientTests: XCTestCase {
                    {"date":"2026-08-19T10:02:00","latitude":37.4,"longitude":-121.8,"speed":30}]}},
         "meta":{}}
         """
-        let detail = try await client(["/v1/vehicles/1/drives/5": body]).drive(carID: 1, driveID: 5).drive
+        let detail = try await client(["/v2/vehicles/1/drives/5": body]).drive(carID: 1, driveID: 5).drive
         XCTAssertEqual(detail.driveDetails.count, 2)
         XCTAssertEqual(detail.driveDetails.map(\.latitude), [37.3, 37.4])
     }
@@ -143,7 +149,7 @@ final class BackendClientTests: XCTestCase {
                     "latitude":37.300528,"longitude":-121.981734,"odometer":21058.9}}]},
         "meta":{}}
         """
-        let charges = try await client(["/v1/vehicles/1/charges": body]).charges(carID: 1, page: 1, show: 50, filter: .init())
+        let charges = try await client(["/v2/vehicles/1/charges": body]).charges(carID: 1, page: 1, show: 50, filter: .init())
         let charge = try XCTUnwrap(charges.charges.first)
 
         XCTAssertEqual(charge.chargeEnergyAdded ?? 0, 20.52, accuracy: 0.001)
@@ -159,7 +165,7 @@ final class BackendClientTests: XCTestCase {
         // but the app's protocol expresses "nothing charging" as a throw.
         let body = #"{"data":{"charge":null},"meta":{}}"#
         do {
-            _ = try await client(["/v1/vehicles/1/charges/active": body]).currentCharge(carID: 1)
+            _ = try await client(["/v2/vehicles/1/charges/active": body]).currentCharge(carID: 1)
             XCTFail("Expected notFound for an absent active charge")
         } catch ClientError.notFound {
             // Expected.
@@ -175,7 +181,7 @@ final class BackendClientTests: XCTestCase {
         "rated_consumption":219.0,"observations":87,"is_estimate":true}},
         "meta":{"units":{"length":"mi","temperature":"C","pressure":"psi","range":"rated"}}}
         """
-        let health = try await client(["/v1/vehicles/1/battery": body]).batteryHealth(carID: 1).batteryHealth
+        let health = try await client(["/v2/vehicles/1/battery": body]).batteryHealth(carID: 1).batteryHealth
 
         XCTAssertEqual(health.maxCapacity ?? 0, 74.29, accuracy: 0.01)
         XCTAssertEqual(health.currentCapacity ?? 0, 72.35, accuracy: 0.01)
@@ -194,7 +200,7 @@ final class BackendClientTests: XCTestCase {
         "efficiency":0.9622,"cycles":14.82,"cost_total":84.6,"priced_charges":40},
         "updates":9}},"meta":{}}
         """
-        let totals = try await client(["/v1/vehicles/1/totals": body]).totals(carID: 1)
+        let totals = try await client(["/v2/vehicles/1/totals": body]).totals(carID: 1)
         XCTAssertEqual(totals.driving?.drives, 798)
         XCTAssertEqual(totals.charging?.cycles ?? 0, 14.82, accuracy: 0.01)
         XCTAssertEqual(totals.driving?.coverage ?? 0, 0.8232, accuracy: 0.0001)
@@ -214,7 +220,7 @@ final class BackendClientTests: XCTestCase {
         "charging":{"charges":87,"energy_added":1102.8,"energy_used":1146.08,"cycles":14.82}}},
         "meta":{}}
         """
-        let totals = try await client(["/v1/vehicles/1/totals": body]).totals(carID: 1)
+        let totals = try await client(["/v2/vehicles/1/totals": body]).totals(carID: 1)
         statistics.applyServerTotals(totals)
 
         XCTAssertEqual(statistics.drives.driveCount, 798)
@@ -230,27 +236,25 @@ final class BackendClientTests: XCTestCase {
     func testCapabilitiesIdentifyTheBackend() async throws {
         let body = """
         {"data":{"service":"Kilowise Server","version":"0.1.0",
-        "capabilities":{"resources":["vehicles","state","positions","states"],
-        "analytics":{"queries":182},"actions":{"enabled":true,"upstream":"http://x"},
+        "capabilities":{"resources":["vehicles","state","drives","charges"],
         "live_state":{"enabled":true,"connected":true},
         "live_stream":{"modes":["full","delta"],"adaptive":true},
         "units":["teslamate","metric","imperial","raw"]}}}
         """
-        let capabilities = try await client(["/v1": body]).capabilities()
+        let capabilities = try await client(["/v2": body]).capabilities()
         XCTAssertEqual(capabilities.service, "Kilowise Server")
-        XCTAssertTrue(capabilities.supportsActions)
+        XCTAssertEqual(capabilities.capabilities?.resources, ["vehicles", "state", "drives", "charges"])
         XCTAssertTrue(capabilities.supportsLiveState)
         XCTAssertTrue(capabilities.supportsDeltaStream)
         XCTAssertTrue(capabilities.supportsAdaptiveStream)
-        XCTAssertEqual(capabilities.analyticsQueryCount, 182)
     }
 
-    func testLiveStreamCapabilitiesDefaultToLegacyWhenAbsent() async throws {
+    func testLiveStreamCapabilitiesDefaultToFullWhenAbsent() async throws {
         let body = """
         {"data":{"service":"Kilowise Server","version":"0.1.0",
         "capabilities":{"live_state":{"enabled":true,"connected":true}}}}
         """
-        let capabilities = try await client(["/v1": body]).capabilities()
+        let capabilities = try await client(["/v2": body]).capabilities()
         XCTAssertFalse(capabilities.supportsDeltaStream)
         XCTAssertFalse(capabilities.supportsAdaptiveStream)
     }
@@ -277,10 +281,9 @@ final class BackendClientTests: XCTestCase {
             // Expected.
         }
 
-        let caps = try JSONDecoder.kilowise.decode(
-            BackendDiscoveryDTO.self,
-            from: Data(#"{"data":{"capabilities":{"live_stream":{"modes":["full","delta"],"adaptive":true}}}}"#.utf8)
-        ).data
+        let caps = try await client([
+            "/v2": #"{"data":{"capabilities":{"live_stream":{"modes":["full","delta"],"adaptive":true}}}}"#
+        ]).capabilities()
 
         let first = try await support.capabilities(for: url) {
             probes.increment()
@@ -301,14 +304,14 @@ final class BackendClientTests: XCTestCase {
         {"data":{"state":{"vehicle_id":1,"state":"asleep","battery":{"level":80}}},
         "meta":{"source":"database","live":{"available":false,"connected":false,"reason":"disabled"}}}
         """
-        let disconnected = try await client(["/v1/vehicles/1/state": disconnectedBody]).status(carID: 1)
+        let disconnected = try await client(["/v2/vehicles/1/state": disconnectedBody]).status(carID: 1)
         XCTAssertEqual(disconnected.isLiveSourceConnected, false)
 
         let connectedBody = """
         {"data":{"state":{"vehicle_id":1,"state":"online","battery":{"level":80}}},
         "meta":{"source":"mixed","live":{"available":true,"connected":true}}}
         """
-        let connected = try await client(["/v1/vehicles/1/state": connectedBody]).status(carID: 1)
+        let connected = try await client(["/v2/vehicles/1/state": connectedBody]).status(carID: 1)
         XCTAssertEqual(connected.isLiveSourceConnected, true)
     }
 
@@ -316,9 +319,9 @@ final class BackendClientTests: XCTestCase {
         let problem = """
         {"type":"https://kilowise.invalid/errors/invalid-parameter","title":"Invalid parameter",
         "status":422,"detail":"Parameter 'units' must be one of teslamate, metric, imperial, raw.",
-        "instance":"/v1/vehicles/1/drives"}
+        "instance":"/v2/vehicles/1/drives"}
         """
-        let stub = StubTransport(responses: ["/v1/vehicles": problem], statusCode: 422)
+        let stub = StubTransport(responses: ["/v2/vehicles": problem], statusCode: 422)
         let subject = KilowiseServerClient(baseURL: baseURL, authentication: .bearer("t"), transport: stub)
         do {
             _ = try await subject.cars()
@@ -333,7 +336,7 @@ final class BackendClientTests: XCTestCase {
     }
 
     func testAnUnauthorizedResponseIsABadTokenNotAGenericFailure() async throws {
-        let stub = StubTransport(responses: ["/v1/vehicles": "{}"], statusCode: 401)
+        let stub = StubTransport(responses: ["/v2/vehicles": "{}"], statusCode: 401)
         let subject = KilowiseServerClient(baseURL: baseURL, authentication: .bearer("wrong"), transport: stub)
         do {
             _ = try await subject.cars()
@@ -344,14 +347,15 @@ final class BackendClientTests: XCTestCase {
     }
 
     func testTheBearerTokenIsSent() async throws {
-        let stub = StubTransport(responses: ["/v1/vehicles": #"{"data":{"vehicles":[]},"meta":{}}"#])
+        let stub = StubTransport(responses: ["/v2/vehicles": #"{"data":{"vehicles":[]},"meta":{}}"#])
         let subject = KilowiseServerClient(baseURL: baseURL, authentication: .bearer("secret"), transport: stub)
         _ = try await subject.cars()
         XCTAssertEqual(stub.lastRequest?.value(forHTTPHeaderField: "Authorization"), "Bearer secret")
+        XCTAssertEqual(stub.lastRequest?.value(forHTTPHeaderField: "Accept"), "application/protobuf")
     }
 
     func testUnitsAreRequestedFromTheServerRatherThanConvertedLocally() async throws {
-        let stub = StubTransport(responses: ["/v1/vehicles/1/state": #"{"data":{"state":{}},"meta":{}}"#])
+        let stub = StubTransport(responses: ["/v2/vehicles/1/state": #"{"data":{"state":{}},"meta":{}}"#])
         let subject = KilowiseServerClient(baseURL: baseURL, authentication: .bearer("t"), transport: stub)
         _ = try await subject.status(carID: 1)
         let query = stub.lastRequest?.url?.query ?? ""
@@ -373,8 +377,8 @@ extension BackendClientTests {
         "driving":{"shift_state":"D","speed":63.0,"power":34.0,"odometer":33938.43}}},
         "meta":{"source":"mixed","units":{"length":"mi","temperature":"C","pressure":"psi","range":"rated"}}}
         """
-        let polled = try await client(["/v1/vehicles/1/state": body]).status(carID: 1)
-        let streamed = try XCTUnwrap(LiveStateStream.decode(body: Data(body.utf8), carID: 1))
+        let polled = try await client(["/v2/vehicles/1/state": body]).status(carID: 1)
+        let streamed = try XCTUnwrap(WireFixtures.decode(body: Data(body.utf8), carID: 1))
 
         XCTAssertEqual(streamed.status.state, polled.status.state)
         XCTAssertEqual(streamed.status.drivingDetails?.speed, polled.status.drivingDetails?.speed)
@@ -400,13 +404,13 @@ private final class StubTransport: HTTPTransport, @unchecked Sendable {
         let path = request.url?.path ?? ""
         guard let body = responses.first(where: { path.hasSuffix($0.key) })?.value else {
             let response = HTTPURLResponse(
-                url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil
+                url: request.url!, statusCode: 404, httpVersion: nil, headerFields: WireFixtures.headers(request)
             )!
             return (Data("{}".utf8), response)
         }
         let response = HTTPURLResponse(
-            url: request.url!, statusCode: statusCode, httpVersion: nil, headerFields: nil
+            url: request.url!, statusCode: statusCode, httpVersion: nil, headerFields: WireFixtures.headers(request)
         )!
-        return (Data(body.utf8), response)
+        return (try WireFixtures.reply(body, path: request.url!.path, status: response.statusCode), response)
     }
 }

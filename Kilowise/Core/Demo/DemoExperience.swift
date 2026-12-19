@@ -570,7 +570,7 @@ enum DemoExperience {
             }
             let detailDescriptor = FetchDescriptor<DetailCacheRecord>(predicate: #Predicate { $0.cacheKey == key })
             if (try? context.fetch(detailDescriptor).first) == nil,
-               let payload = try? JSONEncoder().encode(fixture.detail) {
+               let payload = try? LocalProtobuf.encode(fixture.detail) {
                 context.insert(
                     DetailCacheRecord(
                         key: key,
@@ -617,7 +617,7 @@ enum DemoExperience {
         return repository.cached(serverID: serverID, carID: carID, limit: nil)
             .filter { $0.startDate.map(range.contains) ?? false }
             .compactMap { repository.cachedDetailPayload(serverID: serverID, carID: carID, driveID: $0.driveID) }
-            .compactMap { try? JSONDecoder.kilowise.decode(DriveDetailDTO.self, from: $0) }
+            .compactMap { try? ProtobufResponse($0).drive().drive }
             .map { $0.driveDetails.map(\.coordinate) }
             .filter { $0.count > 1 }
     }
@@ -635,7 +635,7 @@ enum DemoExperience {
             }
             let detailDescriptor = FetchDescriptor<DetailCacheRecord>(predicate: #Predicate { $0.cacheKey == key })
             if (try? context.fetch(detailDescriptor).first) == nil,
-               let payload = try? JSONEncoder().encode(fixture.detail) {
+               let payload = try? LocalProtobuf.encode(fixture.detail) {
                 context.insert(
                     DetailCacheRecord(
                         key: key,

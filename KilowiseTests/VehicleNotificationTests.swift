@@ -96,8 +96,8 @@ final class VehicleNotificationTests: XCTestCase {
     /// The alert used to depend on an open page. Now a finished sync is enough.
     func testASyncThatFindsATrendAnnouncesIt() async throws {
         let (environment, center, transport) = try makeEnvironment()
-        transport.on("/v1/vehicles/1/drives", Self.drivesGettingThirstier())
-        transport.on("/v1/vehicles/1/charges", #"{"data":{"charges":[]},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/drives", Self.drivesGettingThirstier())
+        transport.on("/v2/vehicles/1/charges", #"{"data":{"charges":[]},"meta":{}}"#)
 
         await environment.refreshHistory()
 
@@ -112,10 +112,10 @@ final class VehicleNotificationTests: XCTestCase {
     /// whether they want alerts at all.
     func testTheFirstSyncAnnouncesNothing() async throws {
         let (environment, center, transport) = try makeEnvironment()
-        transport.on("/v1/vehicles", #"{"data":{"vehicles":[{"id":1,"name":"Nova"}]},"meta":{}}"#)
-        transport.on("/v1/vehicles/1/drives", Self.drivesGettingThirstier())
-        transport.on("/v1/vehicles/1/charges", #"{"data":{"charges":[]},"meta":{}}"#)
-        transport.delay("/v1/vehicles/1/drives", by: .milliseconds(200))
+        transport.on("/v2/vehicles", #"{"data":{"vehicles":[{"id":1,"name":"Nova"}]},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/drives", Self.drivesGettingThirstier())
+        transport.on("/v2/vehicles/1/charges", #"{"data":{"charges":[]},"meta":{}}"#)
+        transport.delay("/v2/vehicles/1/drives", by: .milliseconds(200))
         var draft = ProfileDraft()
         draft.serverURL = TestSupport.baseURL.absoluteString
         draft.authenticationMethod = .none

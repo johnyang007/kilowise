@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftProtobuf
 
 /// One thing worth remembering about how the app behaved.
 struct DiagnosticEntry: Identifiable, Sendable {
@@ -134,12 +135,16 @@ final class Diagnostics {
         liveEventsSeen += 1
         lastLiveEventAt = date
         guard recordsLiveEvents else { return }
-        let text = Self.prettyPrinted(body)
+        let frame = try? KWFrame(serializedBytes: body)
+        var options = JSONEncodingOptions()
+        options.preserveProtoFieldNames = true
+        // Format decoded fields only for the local, opt-in diagnostics export.
+        let text = (try? frame?.jsonUTF8Data(options: options)).map(Self.prettyPrinted)
         append(
             DiagnosticEntry(
                 date: date,
                 kind: .liveEvent,
-                summary: Self.headline(forEventBody: body) ?? "\(body.count) bytes",
+                summary: frame.flatMap { Self.headline($0.state) } ?? "\(body.count) bytes",
                 detail: Self.truncated(text)
             )
         )
@@ -174,20 +179,14 @@ final class Diagnostics {
 
     /// A one-line description of a `/state` event: the fields a glance at the
     /// list is looking for.
-    static func headline(forEventBody body: Data) -> String? {
-        guard let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
-              let data = object["data"] as? [String: Any],
-              let state = data["state"] as? [String: Any] else { return nil }
+    static func headline(_ state: KWStatePayload) -> String? {
         var parts: [String] = []
-        if let name = state["state"] as? String { parts.append(name) }
-        if let driving = state["driving"] as? [String: Any] {
-            if let shift = driving["shift_state"] as? String { parts.append(shift) }
-            if let speed = driving["speed"] as? Double { parts.append("\(Int(speed.rounded())) speed") }
-            if let power = driving["power"] as? Double { parts.append("\(Int(power.rounded())) kW") }
-        }
-        if let battery = state["battery"] as? [String: Any], let level = battery["level"] as? Int {
-            parts.append("\(level)%")
-        }
+        if state.hasState { parts.append(state.state) }
+        let driving = state.driving
+        if driving.hasShiftState { parts.append(driving.shiftState) }
+        if driving.hasSpeed, let speed = Int(exactly: driving.speed.rounded()) { parts.append("\(speed) speed") }
+        if driving.hasPower, let power = Int(exactly: driving.power.rounded()) { parts.append("\(power) kW") }
+        if state.battery.hasLevel { parts.append("\(state.battery.level)%") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

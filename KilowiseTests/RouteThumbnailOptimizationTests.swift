@@ -416,32 +416,21 @@ final class RouteThumbnailOptimizationTests: XCTestCase {
 
     // MARK: - Lightweight Route Decoding & Preview Cleanup
 
-    func testLightweightRouteExtractionHandlesCamelAndSnakeCasePayloads() async {
-        let camel = Data(#"""
-        {
-          "driveDetails": [
-            {"latitude": 37.3861, "longitude": -122.0839, "date": "not-a-date", "speed": 42},
-            {"latitude": 37.3961, "longitude": -122.0739, "date": "also-ignored"},
-            {"latitude": 37.4061, "longitude": -122.0639}
-          ]
-        }
-        """#.utf8)
-        let snake = Data(#"""
-        {
-          "drive_details": [
-            {"latitude": 31.2304, "longitude": 121.4737},
-            {"latitude": 31.2404, "longitude": 121.4837}
-          ]
-        }
-        """#.utf8)
-
-        let camelRoute = await HistoryPreviews.route(from: camel)
-        let snakeRoute = await HistoryPreviews.route(from: snake)
-
-        XCTAssertEqual(camelRoute.first, CoordinateDTO(latitude: 37.3861, longitude: -122.0839))
-        XCTAssertEqual(camelRoute.last, CoordinateDTO(latitude: 37.4061, longitude: -122.0639))
-        XCTAssertEqual(snakeRoute.count, 2)
-        XCTAssertEqual(snakeRoute.first, CoordinateDTO(latitude: 31.2304, longitude: 121.4737))
+    func testRouteExtractionReadsBinarySamplesAndRejectsLegacyJSON() async throws {
+        let bytes = try WireFixtures.reply("""
+        {"data":{"drive":{"id":1,"samples":[
+          {"latitude":37.3861,"longitude":-122.0839},
+          {"latitude":37.3961},
+          {"latitude":37.4061,"longitude":-122.0639}
+        ]}}}
+        """)
+        let route = await HistoryPreviews.route(from: bytes)
+        XCTAssertEqual(route, [
+            CoordinateDTO(latitude: 37.3861, longitude: -122.0839),
+            CoordinateDTO(latitude: 37.4061, longitude: -122.0639)
+        ])
+        let legacy = await HistoryPreviews.route(from: Data(#"{"driveDetails":[{"latitude":1,"longitude":2}]}"#.utf8))
+        XCTAssertTrue(legacy.isEmpty)
     }
 
     func testHistoryPreviewsRemovesOnlyMatchingServer() {

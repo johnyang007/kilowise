@@ -53,9 +53,9 @@ final class RoutedTransport: HTTPTransport, @unchecked Sendable {
             url: request.url!,
             statusCode: body == nil ? 404 : 200,
             httpVersion: nil,
-            headerFields: ["Content-Type": "application/json"]
+            headerFields: WireFixtures.headers(request)
         )!
-        return (Data((body ?? "{}").utf8), response)
+        return (try WireFixtures.reply(body ?? "{}", path: request.url!.path, status: response.statusCode), response)
     }
 }
 

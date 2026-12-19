@@ -45,16 +45,13 @@ final class DateParsingTests: XCTestCase {
 
     func testDrivesDecodedFromAnOffsetLessServerAreNotAllInProgress() throws {
         // The end-to-end symptom, pinned.
-        let json = Data("""
+        let bytes = try WireFixtures.reply("""
         {"data":{"drives":[
           {"id":841,"start_date":"2026-08-20T06:05:16.326000","end_date":"2026-08-20T06:08:47.464000","distance":6.7},
           {"id":840,"start_date":"2026-08-20T06:04:22.613000","end_date":null,"distance":0.1}
         ]},"meta":{}}
-        """.utf8)
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let payload = try decoder.decode(BackendEnvelope<BackendDriveListDTO>.self, from: json)
-        let summaries = payload.data.drives.map(\.summaryDTO)
+        """)
+        let summaries = try ProtobufResponse(bytes).message.drives.drives.map { $0.model.summaryDTO }
 
         XCTAssertNotNil(summaries[0].endDate?.value, "A finished drive must not read as in progress")
         XCTAssertNotNil(summaries[0].startDate?.value, "A nil start date collapses sorting")
@@ -62,17 +59,14 @@ final class DateParsingTests: XCTestCase {
     }
 
     func testDrivesSortNewestFirstOnceDatesParse() throws {
-        let json = Data("""
+        let bytes = try WireFixtures.reply("""
         {"data":{"drives":[
           {"id":839,"start_date":"2026-08-20T05:59:21.555000","end_date":"2026-08-20T06:02:18.370000"},
           {"id":841,"start_date":"2026-08-20T06:05:16.326000","end_date":"2026-08-20T06:08:47.464000"},
           {"id":840,"start_date":"2026-08-20T06:04:22.613000","end_date":"2026-08-20T06:04:44.444000"}
         ]},"meta":{}}
-        """.utf8)
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let drives = try decoder.decode(BackendEnvelope<BackendDriveListDTO>.self, from: json)
-            .data.drives.map(\.summaryDTO)
+        """)
+        let drives = try ProtobufResponse(bytes).message.drives.drives.map { $0.model.summaryDTO }
         let sorted = drives.sorted { ($0.startDate?.value ?? .distantPast) > ($1.startDate?.value ?? .distantPast) }
         XCTAssertEqual(sorted.map(\.driveId), [841, 840, 839])
     }
@@ -133,10 +127,21 @@ extension DateParsingTests {
 // MARK: - Cache round trip
 
 extension DateParsingTests {
-    /// Regression: the local detail cache truncated timestamps on the way out.
-    ///
-    /// `FlexibleDate` is encoded into `DetailCacheRecord`, so a lossy encoder
-    /// silently degraded every cached drive even though parsing was exact.
+    func testAdjacentMicrosecondsSurviveTheBinaryDetailCache() throws {
+        let payload = try WireFixtures.reply("""
+        {"data":{"drive":{"id":7,"samples":[
+          {"date_us":"1800000000123456","latitude":1,"longitude":2},
+          {"date_us":"1800000000123457","latitude":2,"longitude":3}
+        ]}}}
+        """)
+        let detail = try ProtobufResponse(payload).drive(expectedID: 7)
+        let cached = try ProtobufResponse(XCTUnwrap(detail.wireData)).drive(expectedID: 7)
+        let dates = cached.drive.driveDetails.compactMap { $0.date?.value }
+        XCTAssertEqual(dates.count, 2)
+        XCTAssertEqual(dates[1].timeIntervalSince(dates[0]), 0.000001, accuracy: 0.0000003)
+    }
+
+    /// Codable dates are still used for local status snapshots.
     func testEncodingKeepsSubSecondPrecisionThroughARoundTrip() throws {
         let stamps = [
             "2026-08-20T06:05:16.326000+00:00",

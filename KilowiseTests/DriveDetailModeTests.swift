@@ -23,7 +23,7 @@ final class DriveDetailClientTests: XCTestCase {
 
     func testASampledDriveSaysSo() async throws {
         let transport = RoutedTransport()
-        transport.on("/v1/vehicles/1/drives/7", #"{"data":{"drive":\#(Self.drive(7))},"meta":{"detail":{"mode":"sampled","total":10,"returned":1}}}"#)
+        transport.on("/v2/vehicles/1/drives/7", #"{"data":{"drive":\#(Self.drive(7))},"meta":{"detail":{"mode":"sampled","total":10,"returned":1}}}"#)
         let result = try await client(transport).drive(carID: 1, driveID: 7, detail: .sampled)
         XCTAssertTrue(result.isSampled)
         XCTAssertEqual(result.drive.ascent, 42)
@@ -33,15 +33,15 @@ final class DriveDetailClientTests: XCTestCase {
     /// An older server ignores `detail` and sends everything, saying nothing.
     func testAServerThatCannotSampleSendsTheFullDrive() async throws {
         let transport = RoutedTransport()
-        transport.on("/v1/vehicles/1/drives/7", #"{"data":{"drive":\#(Self.drive(7))},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/drives/7", #"{"data":{"drive":\#(Self.drive(7))},"meta":{}}"#)
         let result = try await client(transport).drive(carID: 1, driveID: 7, detail: .sampled)
         XCTAssertFalse(result.isSampled)
     }
 
     func testDrivesAreAskedForInBatchesOfWhatTheServerAllows() async throws {
         let transport = RoutedTransport()
-        transport.on("/v1", Self.batching)
-        transport.on("/v1/vehicles/1/drives/details") { request in
+        transport.on("/v2", Self.batching)
+        transport.on("/v2/vehicles/1/drives/details") { request in
             let ids = (URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?
                 .first { $0.name == "ids" }?.value ?? "").split(separator: ",").compactMap { Int($0) }
             let drives = ids.filter { $0 != 4 }.map(Self.drive).joined(separator: ",")
@@ -58,14 +58,14 @@ final class DriveDetailClientTests: XCTestCase {
         XCTAssertEqual(batches.compactMap { query($0, "detail") }, ["sampled", "sampled"])
 
         _ = try await api.drives(carID: 1, ids: [5], detail: .sampled)
-        XCTAssertEqual(transport.requests(endingWith: "/v1").count, 1, "The server is asked what it can do once")
+        XCTAssertEqual(transport.requests(endingWith: "/v2").count, 1, "The server is asked what it can do once")
     }
 
     func testWithoutBatchingEachDriveIsAskedForAlone() async throws {
         let transport = RoutedTransport()
-        transport.on("/v1", #"{"data":{"service":"Kilowise Server","capabilities":{}}}"#)
+        transport.on("/v2", #"{"data":{"service":"Kilowise Server","capabilities":{}}}"#)
         for id in [3, 2] {
-            transport.on("/v1/vehicles/1/drives/\(id)", #"{"data":{"drive":\#(Self.drive(id))},"meta":{}}"#)
+            transport.on("/v2/vehicles/1/drives/\(id)", #"{"data":{"drive":\#(Self.drive(id))},"meta":{}}"#)
         }
         let results = try await client(transport).drives(carID: 1, ids: [3, 2], detail: .sampled)
         XCTAssertEqual(results.map(\.drive.driveId), [3, 2])
@@ -75,14 +75,14 @@ final class DriveDetailClientTests: XCTestCase {
     /// Unknown is not "cannot": a failed probe is asked again next time.
     func testAFailedProbeFallsBackAndIsNotRemembered() async throws {
         let transport = RoutedTransport()
-        transport.on("/v1/vehicles/1/drives/3", #"{"data":{"drive":\#(Self.drive(3))},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/drives/3", #"{"data":{"drive":\#(Self.drive(3))},"meta":{}}"#)
         let support = DriveDetailSupport()
         let api = client(transport, support: support)
         let results = try await api.drives(carID: 1, ids: [3], detail: .sampled)
         XCTAssertEqual(results.map(\.drive.driveId), [3])
 
-        transport.on("/v1", Self.batching)
-        transport.on("/v1/vehicles/1/drives/details", #"{"data":{"drives":[\#(Self.drive(3))]},"meta":{}}"#)
+        transport.on("/v2", Self.batching)
+        transport.on("/v2/vehicles/1/drives/details", #"{"data":{"drives":[\#(Self.drive(3))]},"meta":{}}"#)
         _ = try await api.drives(carID: 1, ids: [3], detail: .sampled)
         XCTAssertEqual(transport.requests(endingWith: "/drives/details").count, 1)
     }
@@ -147,10 +147,21 @@ final class DriveDetailKeepingTests: XCTestCase {
         XCTAssertEqual(opened.drive.driveDetails.count, 3)
     }
 
-    /// Kept before sampling existed: those were all full.
-    func testADriveKeptByAnEarlierVersionCountsAsFull() async throws {
+    func testBatchCachePreservesTheOriginalBytesAndRejectsAnotherDrive() async throws {
+        let repository = DriveRepository(context: container.mainContext)
+        var payload = try LocalProtobuf.encode(ModeAPI.detail(7, samples: 3), sampled: true)
+        // Unknown field 1000 would be lost in a round trip through app models.
+        payload.append(contentsOf: [0xC0, 0x3E, 0x01])
+        let result = try ProtobufResponse(payload).drive(expectedID: 7)
+        XCTAssertThrowsError(try ProtobufResponse(payload).drive(expectedID: 8))
+        XCTAssertThrowsError(try ProtobufResponse(Data(#"{"driveId":7}"#.utf8)))
+        _ = await repository.keepBatch([result], serverID: server, carID: 1)
+        XCTAssertEqual(repository.cachedDetailPayload(serverID: server, carID: 1, driveID: 7), payload)
+    }
+
+    func testFullProtobufPayloadIsAvailableOffline() async throws {
         let context = container.mainContext
-        let payload = try JSONEncoder().encode(ModeAPI.detail(7, samples: 3))
+        let payload = try LocalProtobuf.encode(ModeAPI.detail(7, samples: 3))
         context.insert(DetailCacheRecord(
             key: DriveRecord.key(serverID: server, carID: 1, id: 7), serverID: server, carID: 1,
             kind: "drive", backendID: 7, payload: payload, completed: true

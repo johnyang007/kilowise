@@ -73,7 +73,7 @@ enum ClientError: Error, Equatable, LocalizedError, Sendable {
     case unexpectedStatus(Int)
     /// The server explained the failure itself.
     ///
-    /// Kilowise Server answers errors as RFC 9457 problem documents whose
+    /// Kilowise Server returns a Protobuf ProblemBody whose
     /// `detail` is written for a person — "Parameter 'units' must be one of …"
     /// beats any message this app could invent for a 422.
     case serverMessage(String)
@@ -105,7 +105,7 @@ struct ConnectionTestResult: Sendable {
 
 /// Verifies that a URL is a Kilowise Server before a profile is saved.
 ///
-/// The `/v1` discovery document is a positive identification, so a wrong address
+/// The `/v2` discovery document is a positive identification, so a wrong address
 /// or a TeslaMate install without this service fails here rather than after
 /// onboarding with an empty dashboard.
 enum ServerProbe {

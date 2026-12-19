@@ -134,7 +134,7 @@ final class ActivityDetailsTests: XCTestCase {
         let detail = try charge("\"end_date\":\"2026-01-01T11:00:00Z\",", points: point(0, power: 130, voltage: 390, current: 0, fast: true))
         context.insert(DetailCacheRecord(
             key: record.cacheKey, serverID: server, carID: 1, kind: "charge", backendID: 1,
-            payload: try JSONEncoder().encode(detail), completed: true
+            payload: try LocalProtobuf.encode(detail), completed: true
         ))
         _ = try await ChargeRepository(context: context).detail(
             client: KilowiseServerClient(baseURL: URL(string: "https://example.com")!, authentication: .none), serverID: server, carID: 1, chargeID: 1
@@ -156,7 +156,7 @@ final class ActivityDetailsTests: XCTestCase {
         context.insert(record)
         context.insert(DetailCacheRecord(
             key: record.cacheKey, serverID: server, carID: 1, kind: "charge", backendID: 1,
-            payload: try JSONEncoder().encode(try charge("\"end_date\":\"2026-01-01T10:30:00Z\",")), completed: true
+            payload: try LocalProtobuf.encode(try charge("\"end_date\":\"2026-01-01T10:30:00Z\",")), completed: true
         ))
         _ = try await ChargeRepository(context: context).detail(
             client: KilowiseServerClient(baseURL: TestSupport.baseURL, authentication: .none), serverID: server, carID: 1, chargeID: 1

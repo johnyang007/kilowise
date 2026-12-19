@@ -62,7 +62,7 @@ final class PersistenceAndPollingTests: XCTestCase {
             totalDrives: nil, totalCharges: nil, totalUpdates: nil
         )
 
-        // When SSE is streaming and the backend live source is connected, periodic
+        // When the stream is active and the backend live source is connected, periodic
         // `/state` polling should be skipped completely.
         environment.isStreamingLive = true
         environment.startStatusPolling()
@@ -77,7 +77,7 @@ final class PersistenceAndPollingTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(countAfterFallback, 1)
         XCTAssertFalse(environment.isLiveSourceConnected)
 
-        // Even if SSE reconnects for keep-alives, a DB-only server (`isLiveSourceConnected == false`)
+        // Even if the stream reconnects for keep-alives, a DB-only server (`isLiveSourceConnected == false`)
         // must keep polling `/state` so Postgres updates still land.
         environment.isStreamingLive = true
         try await Task.sleep(for: .milliseconds(220))
@@ -212,8 +212,8 @@ private final class CountingStatusTransport: HTTPTransport, @unchecked Sendable 
         "meta":{"source":"database","live":{"available":\(liveConnected),"connected":\(liveConnected)}}}
         """
         let response = HTTPURLResponse(
-            url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil
+            url: request.url!, statusCode: 200, httpVersion: nil, headerFields: WireFixtures.headers(request)
         )!
-        return (Data(body.utf8), response)
+        return (try WireFixtures.reply(body, path: request.url!.path, status: response.statusCode), response)
     }
 }

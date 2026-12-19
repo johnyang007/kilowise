@@ -426,6 +426,7 @@ enum DriveDetailMode: String, Sendable {
 struct DriveDetailResult: Sendable {
     let drive: DriveDetailDTO
     let isSampled: Bool
+    var wireData: Data? = nil
 }
 struct DrivePointDTO: Codable, Identifiable, Sendable {
     let detailId: Int; let date: FlexibleDate?; let latitude: Double; let longitude: Double
@@ -489,7 +490,12 @@ struct ChargeSummaryDTO: Codable, Identifiable, Sendable {
     let rangeIdeal: RangeWindowDTO?
     var id: Int { chargeId }
 }
-struct ChargeDataDTO: Decodable, Sendable { let car: CarReferenceDTO; let charge: ChargeDetailDTO; let units: UnitsDTO? }
+struct ChargeDataDTO: Decodable, Sendable {
+    let car: CarReferenceDTO
+    let charge: ChargeDetailDTO
+    let units: UnitsDTO?
+    var wireData: Data? = nil
+}
 struct ChargeDetailDTO: Codable, Identifiable, Sendable {
     let chargeId: Int; let startDate: FlexibleDate?; let endDate: FlexibleDate?; let isCharging: Bool?
     let address: String?; let chargeEnergyAdded: Double?; let chargeEnergyUsed: Double?; let cost: Double?

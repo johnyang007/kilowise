@@ -221,7 +221,10 @@ final class LiveStreamRefreshTests: XCTestCase {
         deltaServer.send(state: Self.body(speed: 45, level: 71), id: 1)
         try await waitFor("initial snapshot") { self.environment.status?.drivingDetails?.speed == 45 }
 
-        deltaServer.send(patch: #"{"data":{"state":{"driving":{"speed":68.0},"battery":{"level":70}}}}"#, id: 2)
+        deltaServer.send(patch: """
+        {"data":{"state":{"vehicle_id":1,"state":"driving","driving":{"speed":68},"battery":{"level":70}}},
+        "meta":{"source":"mixed","live":{"available":true,"connected":true}}}
+        """, id: 2)
         try await waitFor("patched speed") { self.environment.status?.drivingDetails?.speed == 68 }
         XCTAssertEqual(environment.status?.batteryDetails?.batteryLevel, 70)
         XCTAssertTrue(environment.isLiveSourceConnected)

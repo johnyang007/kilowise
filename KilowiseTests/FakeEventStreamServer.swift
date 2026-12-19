@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-/// A loopback HTTP server that speaks `text/event-stream`.
+/// A loopback HTTP server that speaks `application/protobuf`.
 ///
 /// Exists because every unit test of the stream passed while the feature was
 /// completely broken. The framing was tested against strings the test itself
@@ -106,7 +106,7 @@ final class FakeEventStreamServer: @unchecked Sendable {
 
     /// - Parameters:
     ///   - statusLine: overridden by the tests that need a failure.
-    ///   - discoveryJSON: optional body served for `GET /v1` so capability
+    ///   - discoveryJSON: optional body served for `GET /v2` so capability
     ///     negotiation tests can advertise `live_stream` features.
     init(statusLine: String = "HTTP/1.1 200 OK", discoveryJSON: String? = nil) throws {
         let parameters = NWParameters.tcp
@@ -118,7 +118,7 @@ final class FakeEventStreamServer: @unchecked Sendable {
         listener.newConnectionHandler = { [state, queue] connection in
             connection.start(queue: queue)
             // Read the complete HTTP request headers first, and route on them. The app
-            // makes other requests to the same host — it fetches `/v1` or the drive's
+            // makes other requests to the same host — it fetches `/v2` or the drive's
             // route — and treating whichever socket arrived last as the event stream
             // sends the readings down the wrong connection.
             Self.receiveHTTPRequest(on: connection) { data in
@@ -130,11 +130,11 @@ final class FakeEventStreamServer: @unchecked Sendable {
                 let request = String(decoding: data, as: UTF8.self)
                 if let discoveryJSON,
                    let firstLine = request.split(separator: "\r\n", maxSplits: 1).first,
-                   firstLine.hasPrefix("GET /v1 ") || firstLine.hasPrefix("GET /v1?") {
-                    let body = Data(discoveryJSON.utf8)
+                   firstLine.hasPrefix("GET /v2 ") || firstLine.hasPrefix("GET /v2?") {
+                    let body = try! WireFixtures.reply(discoveryJSON, path: "/v2")
                     let ok = [
                         "HTTP/1.1 200 OK",
-                        "Content-Type: application/json",
+                        "Content-Type: application/protobuf",
                         "Content-Length: \(body.count)",
                         "Connection: close",
                         "",
@@ -151,11 +151,11 @@ final class FakeEventStreamServer: @unchecked Sendable {
                 guard request.contains("/stream") else {
                     let notFound = [
                         "HTTP/1.1 404 Not Found",
-                        "Content-Type: application/json",
-                        "Content-Length: 2",
+                        "Content-Type: application/protobuf",
+                        "Content-Length: 0",
                         "Connection: close",
                         "",
-                        "{}"
+                        ""
                     ].joined(separator: "\r\n")
                     connection.send(
                         content: Data(notFound.utf8),
@@ -165,13 +165,11 @@ final class FakeEventStreamServer: @unchecked Sendable {
                 }
                 let isSuccess = statusLine.contains(" 200 ")
                 var headers = [statusLine, "Cache-Control: no-store", "Connection: close"]
-                if isSuccess {
-                    headers.append("Content-Type: text/event-stream")
-                } else {
+                headers.append("Content-Type: application/protobuf")
+                if !isSuccess {
                     // A refusal is a complete response. Without a length,
                     // `URLSession` waits for a body that is never coming and the
                     // failure looks like a hang rather than a 401.
-                    headers.append("Content-Type: application/json")
                     headers.append("Content-Length: 0")
                 }
                 headers.append(contentsOf: ["", ""])
@@ -243,35 +241,23 @@ final class FakeEventStreamServer: @unchecked Sendable {
         return state.requestText()
     }
 
-    /// Writes one complete `state` event, blank line and all.
     func send(state json: String, id: Int? = nil) {
-        if let id {
-            write("id: \(id)\nevent: state\ndata: \(json)\n\n")
-        } else {
-            write("event: state\ndata: \(json)\n\n")
-        }
+        write(try! WireFixtures.packet(json, id: id ?? 1))
     }
 
-    /// Writes one complete `patch` event, blank line and all.
     func send(patch json: String, id: Int? = nil) {
-        if let id {
-            write("id: \(id)\nevent: patch\ndata: \(json)\n\n")
-        } else {
-            write("event: patch\ndata: \(json)\n\n")
-        }
+        write(try! WireFixtures.packet(json, id: id ?? 2, delta: true))
     }
 
-    /// A keep-alive comment, which must not be mistaken for a reading.
     func sendKeepAlive() {
-        write(": keep-alive\n\n")
+        write(Data(repeating: 0, count: 4))
     }
 
     /// Raw bytes, for the tests that split an event across two writes.
     ///
     /// Never blocks: see `hasClient`. Serialized on `queue` to preserve strict
     /// ordering relative to header transmission and `dropConnection()`.
-    func write(_ text: String) {
-        let payload = Data(text.utf8)
+    func write(_ payload: Data) {
         queue.async { [state] in
             state.current()?.send(content: payload, completion: .idempotent)
         }

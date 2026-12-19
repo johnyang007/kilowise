@@ -87,10 +87,12 @@ final class HistoryPreviews {
     /// the main actor.
     nonisolated static func route(from payload: Data) async -> [CoordinateDTO] {
         await Task.detached(priority: .utility) {
-            guard let detail = try? JSONDecoder.kilowise.decode(RouteOnlyDrivePayload.self, from: payload) else {
-                return []
+            guard let response = try? ProtobufResponse(payload),
+                  case .drive(let data) = response.message.body else { return [] }
+            let coordinates = data.drive.samples.compactMap { point -> CoordinateDTO? in
+                guard point.hasLatitude, point.hasLongitude else { return nil }
+                return CoordinateDTO(latitude: point.latitude, longitude: point.longitude)
             }
-            let coordinates = detail.driveDetails.map { CoordinateDTO(latitude: $0.latitude, longitude: $0.longitude) }
             return RouteSimplifier.simplify(coordinates, tolerance: Self.routeTolerance)
         }.value
     }
@@ -100,14 +102,4 @@ final class HistoryPreviews {
             RouteSimplifier.simplify(coordinates, tolerance: Self.routeTolerance)
         }.value
     }
-}
-
-/// Minimal decodable projection of `DriveDetailDTO` so thumbnail extraction
-/// skips parsing dates, telemetry scalars, and nested climate objects.
-private struct RouteOnlyDrivePayload: Decodable, Sendable {
-    struct Point: Decodable, Sendable {
-        let latitude: Double
-        let longitude: Double
-    }
-    let driveDetails: [Point]
 }

@@ -21,7 +21,7 @@ final class LiveReadingsCarriedThroughTests: XCTestCase {
     )
 
     private func status() throws -> VehicleStatus {
-        let decoded = LiveStateStream.decode(body: Self.body, carID: 1)
+        let decoded = WireFixtures.decode(body: Self.body, carID: 1)
         return try XCTUnwrap(decoded?.status)
     }
 
@@ -64,7 +64,7 @@ final class LiveReadingsCarriedThroughTests: XCTestCase {
             "battery":{"level":71},"tyres":{"front_left":{"pressure":2.75}}}},"meta":{"source":"database"}}
             """.utf8
         )
-        let status = try XCTUnwrap(LiveStateStream.decode(body: plain, carID: 1)?.status)
+        let status = try XCTUnwrap(WireFixtures.decode(body: plain, carID: 1)?.status)
         XCTAssertNil(status.drivingDetails?.autopilotState)
         XCTAssertNil(status.drivingDetails?.isAutopilotEngaged)
         XCTAssertNil(status.drivingDetails?.isUserPresent)

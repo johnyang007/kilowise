@@ -42,7 +42,7 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 
 1. **停车**：电量、续航和充电上限，是否锁车、哨兵模式、车内外温度和停车位置。车辆休眠时显示最后一次读数及其时间。
 2. **充电**：什么时候到达上限、一小时后的电量，以及实测与预测合在一起的充电曲线。
-3. **行驶**：速度、功率与能量回收、已走路线，以及带实时仪表的全屏地图。后端把 TeslaMate 的 MQTT 推送转成 SSE，画面跟着车动，而不是定时刷新。
+3. **行驶**：速度、功率与能量回收、已走路线，以及带实时仪表的全屏地图。后端把 TeslaMate 的 MQTT 推送转成 HTTP 二进制 Protobuf 流，画面跟着车动，而不是定时刷新。
 
 卡片下方是四轮胎压（含车辆自身的告警）和最近一次行程或充电。服务器上有多台车时，顶部可以切换。
 
@@ -94,6 +94,8 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 
 ## 部署后端
 
+本版与 Kilowise Server 同步切换到 `/v2` 和 Protobuf。1.0.13 客户端无法连接新版服务端。升级时删除旧 App 后重装，重新配置连接并同步历史数据。本机缓存和偏好设置会清除，TeslaMate 数据库保留。反向代理需转发 `/v2`、`/v2/*` 和原健康检查路径，并关闭实时流缓冲。
+
 ```text
 Tesla 车辆
     ↓
@@ -135,7 +137,7 @@ TeslaMate ── PostgreSQL 历史数据
 
 ## 开发
 
-使用 Swift 6、SwiftUI、Observation、结构化并发、URLSession、SwiftData、MapKit、Swift Charts、UserNotifications、Security、XCTest 和 XCUITest，没有第三方运行时依赖。需要 Xcode 16 或更高版本。
+使用 Swift 6、SwiftUI、Observation、结构化并发、URLSession、SwiftData、MapKit、Swift Charts、UserNotifications、Security、XCTest、XCUITest 和 SwiftProtobuf 1.32.0。需要 Xcode 16 或更高版本。
 
 ```text
 SwiftUI 页面

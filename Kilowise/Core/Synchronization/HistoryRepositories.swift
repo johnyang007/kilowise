@@ -96,11 +96,10 @@ final class DriveRepository: DriveRepositoryProtocol {
 
     private func decodedDetail(serverID: UUID, carID: Int, driveID: Int) async -> DriveDetailResult? {
         guard let record = cachedDetail(serverID: serverID, carID: carID, driveID: driveID) else { return nil }
-        let payload = record.payload, isSampled = record.isSampled
-        guard let decoded = await Task.detached(priority: .userInitiated, operation: {
-            try? JSONDecoder.kilowise.decode(DriveDetailDTO.self, from: payload)
-        }).value else { return nil }
-        return DriveDetailResult(drive: decoded, isSampled: isSampled)
+        let payload = record.payload
+        return await Task.detached(priority: .userInitiated) {
+            try? ProtobufResponse(payload).drive(expectedID: driveID)
+        }.value
     }
 
     /// Asks the server for a drive and keeps it once it has ended, so that it is
@@ -109,24 +108,20 @@ final class DriveRepository: DriveRepositoryProtocol {
         client: any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int, detail: DriveDetailMode = .sampled
     ) async throws -> DriveDetailResult {
         let result = try await client.drive(carID: carID, driveID: driveID, detail: detail)
-        try await keep(result, serverID: serverID, carID: carID)
+        try keep(result, serverID: serverID, carID: carID)
         return result
     }
 
     /// Keeps a drive that has ended. A drive still in progress is not kept: it
     /// would be missing the rest. A full copy replaces a sampled one, never the
     /// other way round.
-    ///
-    /// Encoded away from the main actor, for the same reason it is decoded there.
-    private func keep(_ result: DriveDetailResult, serverID: UUID, carID: Int) async throws {
+    private func keep(_ result: DriveDetailResult, serverID: UUID, carID: Int) throws {
         let detail = result.drive
         guard detail.endDate?.value != nil else { return }
-        if let kept = cachedDetail(serverID: serverID, carID: carID, driveID: detail.driveId),
-           !kept.isSampled || result.isSampled { return }
-        let payload = try await Task.detached(priority: .utility) { try JSONEncoder().encode(detail) }.value
-        // Looked up again: another caller may have kept it while this one was encoding.
-        if let kept = cachedDetail(serverID: serverID, carID: carID, driveID: detail.driveId) {
-            guard kept.isSampled, !result.isSampled else { return }
+        let kept = cachedDetail(serverID: serverID, carID: carID, driveID: detail.driveId)
+        if let kept, !kept.isSampled || result.isSampled { return }
+        let payload = try result.wireData ?? LocalProtobuf.encode(detail, sampled: result.isSampled)
+        if let kept {
             kept.payload = payload
             kept.isSampled = false
             kept.cachedAt = .now
@@ -162,10 +157,9 @@ final class DriveRepository: DriveRepositoryProtocol {
         let itemsToEncode = toEncode
 
         let encoded: [(DriveDetailResult, Data, [CoordinateDTO])] = await Task.detached(priority: .utility) {
-            let encoder = JSONEncoder()
             return itemsToEncode.compactMap { result in
                 guard !Task.isCancelled,
-                      let payload = try? encoder.encode(result.drive) else { return nil }
+                      let payload = try? (result.wireData ?? LocalProtobuf.encode(result.drive, sampled: result.isSampled)) else { return nil }
                 let simplified = RouteSimplifier.simplify(
                     result.drive.driveDetails.map(\.coordinate),
                     tolerance: HistoryPreviews.routeTolerance
@@ -597,16 +591,19 @@ final class ChargeRepository: ChargeRepositoryProtocol {
     func detail(client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, chargeID: Int) async throws -> ChargeDetailDTO {
         let key = ChargeRecord.key(serverID: serverID, carID: carID, id: chargeID)
         let descriptor = FetchDescriptor<DetailCacheRecord>(predicate: #Predicate { $0.cacheKey == key })
-        if let cache = try context.fetch(descriptor).first,
-           let decoded = try? JSONDecoder.kilowise.decode(ChargeDetailDTO.self, from: cache.payload) {
+        if let payload = try context.fetch(descriptor).first?.payload,
+           let decoded = await Task.detached(priority: .userInitiated, operation: {
+               try? ProtobufResponse(payload).charge(carID: carID, expectedID: chargeID).charge
+           }).value {
             if try keepCharger(of: decoded, key: key) { try context.save() }
             return decoded
         }
-        let detail = try await client().charge(carID: carID, chargeID: chargeID).charge
+        let result = try await client().charge(carID: carID, chargeID: chargeID)
+        let detail = result.charge
         if detail.endDate?.value != nil {
             _ = try keepCharger(of: detail, key: key)
             context.insert(DetailCacheRecord(key: key, serverID: serverID, carID: carID, kind: "charge", backendID: chargeID,
-                                             payload: try JSONEncoder().encode(detail), completed: true))
+                                             payload: try result.wireData ?? LocalProtobuf.encode(detail), completed: true))
             try context.save()
         }
         return detail

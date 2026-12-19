@@ -72,7 +72,7 @@ final class VehicleSwitchingTests: XCTestCase {
 
     func testOneCarsTotalsAreNeverShownForAnother() async throws {
         try prepare()
-        transport.on("/v1/vehicles/1/totals", #"{"data":{"totals":{"driving":{"drives":798,"distance_logged":4323.1}}},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/totals", #"{"data":{"totals":{"driving":{"drives":798,"distance_logged":4323.1}}},"meta":{}}"#)
         transport.on("/drives", #"{"data":{"drives":[]},"meta":{}}"#)
         transport.on("/charges", #"{"data":{"charges":[]},"meta":{}}"#)
         await environment.refreshHistory()
@@ -89,12 +89,12 @@ final class VehicleSwitchingTests: XCTestCase {
         try prepare()
         transport.on("/drives", #"{"data":{"drives":[]},"meta":{}}"#)
         transport.on("/charges", #"{"data":{"charges":[]},"meta":{}}"#)
-        transport.delay("/v1/vehicles/1/drives", by: .seconds(20))
+        transport.delay("/v2/vehicles/1/drives", by: .seconds(20))
 
         let firstSync = Task { await environment.refreshHistory() }
-        try await eventually { !self.transport.requests(endingWith: "/v1/vehicles/1/drives").isEmpty }
+        try await eventually { !self.transport.requests(endingWith: "/v2/vehicles/1/drives").isEmpty }
         environment.selectVehicle(second)
-        try await eventually { !self.transport.requests(endingWith: "/v1/vehicles/2/charges").isEmpty }
+        try await eventually { !self.transport.requests(endingWith: "/v2/vehicles/2/charges").isEmpty }
         try await eventually { !self.environment.isSyncingHistory }
         await firstSync.value
 
@@ -136,22 +136,22 @@ final class VehicleSwitchingTests: XCTestCase {
     }
 
     private func answerFirstSync() {
-        transport.on("/v1/vehicles", #"{"data":{"vehicles":[{"id":1,"name":"Nova"},{"id":2,"name":"Luna"}]},"meta":{}}"#)
+        transport.on("/v2/vehicles", #"{"data":{"vehicles":[{"id":1,"name":"Nova"},{"id":2,"name":"Luna"}]},"meta":{}}"#)
         transport.on("/drives", #"{"data":{"drives":[]},"meta":{}}"#)
         transport.on("/charges", #"{"data":{"charges":[]},"meta":{}}"#)
-        for id in [1, 2] { transport.on("/v1/vehicles/\(id)/state", Self.state(id, level: 60)) }
-        transport.delay("/v1/vehicles/1/drives", by: .milliseconds(600))
+        for id in [1, 2] { transport.on("/v2/vehicles/\(id)/state", Self.state(id, level: 60)) }
+        transport.delay("/v2/vehicles/1/drives", by: .milliseconds(600))
     }
 
     func testAPullAfterSkippingJoinsTheFirstSync() async throws {
         try prepare()
         answerFirstSync()
         let saving = Task { try await environment.saveProfile(draft()) }
-        try await eventually { !self.transport.requests(endingWith: "/v1/vehicles/1/drives").isEmpty }
+        try await eventually { !self.transport.requests(endingWith: "/v2/vehicles/1/drives").isEmpty }
         environment.finishPreparing()
         XCTAssertTrue(environment.isSyncingHistory)
         await environment.refreshHistory()
-        XCTAssertEqual(transport.requests(endingWith: "/v1/vehicles/1/drives").count, 1)
+        XCTAssertEqual(transport.requests(endingWith: "/v2/vehicles/1/drives").count, 1)
         try await saving.value
         environment.handleBackgroundEntry()
     }
@@ -159,16 +159,16 @@ final class VehicleSwitchingTests: XCTestCase {
     func testChangingCarsAfterSkippingLeavesTheFirstSyncBehind() async throws {
         try prepare()
         answerFirstSync()
-        transport.delay("/v1/vehicles/2/drives", by: .milliseconds(1_200))
+        transport.delay("/v2/vehicles/2/drives", by: .milliseconds(1_200))
         let saving = Task { try await environment.saveProfile(draft()) }
-        try await eventually { !self.transport.requests(endingWith: "/v1/vehicles/1/drives").isEmpty }
+        try await eventually { !self.transport.requests(endingWith: "/v2/vehicles/1/drives").isEmpty }
         environment.finishPreparing()
         environment.selectVehicle(try XCTUnwrap(environment.vehicles.first { $0.id == 2 }))
         try await saving.value
         XCTAssertEqual(environment.phase, .ready)
         XCTAssertEqual(environment.selectedVehicle?.id, 2)
         XCTAssertFalse(environment.isOffline, "An abandoned sync is not an unreachable server")
-        XCTAssertTrue(transport.requests(endingWith: "/v1/vehicles/1/totals").isEmpty, "Given up on, not carried through")
+        XCTAssertTrue(transport.requests(endingWith: "/v2/vehicles/1/totals").isEmpty, "Given up on, not carried through")
         environment.handleBackgroundEntry()
     }
 
@@ -249,13 +249,13 @@ final class VehicleSwitchingTests: XCTestCase {
     func testOtherCarsAreReadWithoutDisturbingTheOneOnScreen() async throws {
         try prepare()
         environment.status = try charging(level: 40)
-        transport.on("/v1/vehicles/2/state", Self.state(2, level: 63))
+        transport.on("/v2/vehicles/2/state", Self.state(2, level: 63))
 
         await environment.refreshOtherVehicles()
 
         XCTAssertEqual(environment.otherVehicleStatuses[2]?.status.batteryDetails?.batteryLevel, 63)
         XCTAssertEqual(environment.status?.batteryDetails?.batteryLevel, 40)
-        XCTAssertTrue(transport.requests(endingWith: "/v1/vehicles/1/state").isEmpty)
+        XCTAssertTrue(transport.requests(endingWith: "/v2/vehicles/1/state").isEmpty)
 
         // Written down, so switching to it has something to show at once.
         environment.selectVehicle(second)
@@ -265,7 +265,7 @@ final class VehicleSwitchingTests: XCTestCase {
 
     func testAFailedReadKeepsTheOldOneAndItsTime() async throws {
         try prepare()
-        transport.on("/v1/vehicles/2/state", Self.state(2, level: 63))
+        transport.on("/v2/vehicles/2/state", Self.state(2, level: 63))
         await environment.refreshOtherVehicles()
         let read = try XCTUnwrap(environment.otherVehicleStatuses[2]?.fetchedAt)
 
@@ -279,10 +279,10 @@ final class VehicleSwitchingTests: XCTestCase {
 
     func testARecentReadIsNotRepeated() async throws {
         try prepare()
-        transport.on("/v1/vehicles/2/state", Self.state(2, level: 63))
+        transport.on("/v2/vehicles/2/state", Self.state(2, level: 63))
         await environment.refreshOtherVehicles()
         await environment.refreshOtherVehicles()
-        XCTAssertEqual(transport.requests(endingWith: "/v1/vehicles/2/state").count, 1)
+        XCTAssertEqual(transport.requests(endingWith: "/v2/vehicles/2/state").count, 1)
     }
 
     // MARK: - Leaving nothing behind

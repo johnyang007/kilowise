@@ -8,6 +8,13 @@ Kilowise Server is not optional. TeslaMate does not serve the API this app reads
 
 Do not expose PostgreSQL, Mosquitto/MQTT, Tesla account tokens, or the API directly without access control.
 
+## Protocol upgrade
+
+Deploy a server with the [v2 contract](api-compatibility.md) together with this build.
+Forward both `/v2` and `/v2/*`, preserve binary bodies and flush each stream frame.
+Keep the existing probe paths. Remove the previous app before installing this build.
+Local preferences and cached data will be lost. Reconnect and sync from TeslaMate.
+
 ## Generic Docker Compose example
 
 Merge a service like this into your existing TeslaMate Compose project and replace every placeholder. The [backend repository](https://github.com/johnyang007/kilowise-server) carries the authoritative guide, including a complete Compose file for a fresh TeslaMate install.
@@ -56,8 +63,8 @@ unencrypted. Prefer the Caddy public Compose stack in the backend repository.
 From a device on the intended network:
 
 1. `/api/ping` should return success without application authentication when configured that way.
-2. `/v1/vehicles` should reject missing or wrong proxy credentials.
-3. `/v1/vehicles` should succeed with the intended credentials.
+2. `/v2/vehicles` should reject missing or wrong proxy credentials.
+3. `/v2/vehicles` should succeed with the intended credentials.
 4. The backend's forwarded command and wake-up routes should remain disabled; Kilowise never calls them.
 
 Enter only the protected backend base URL in Kilowise onboarding — not TeslaMate's port 4000 or Grafana's port 3000. Do not place deployment-specific values in this repository.

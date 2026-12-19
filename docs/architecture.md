@@ -19,11 +19,11 @@ Kilowise is a Swift 6, SwiftUI, iOS 18 application organized around user-facing 
 
 ## Data lifecycle
 
-Current status is volatile. While the app is in the foreground it follows the backend's event stream (SSE) and polls every 30 seconds beside it. It stops when backgrounded, never asks for a wake-up, and marks the previous reading as old after a network failure. Other vehicles on the same server refresh every five minutes; switching shows the last reading for that vehicle at once.
+Current status is volatile. While the app is in the foreground it follows the [binary Protobuf stream](api-compatibility.md) and uses polling when live readings are unavailable. It stops when backgrounded, never asks for a wake-up, and marks the previous reading as old after a network failure. Other vehicles on the same server refresh every five minutes; switching shows the last reading for that vehicle at once.
 
 A successful history sync also runs the checks in `Core/Intelligence` and hands anything notable to `Core/Notifications`. Notification identifiers carry the server and vehicle, so one car's update never cancels another's. Demo mode schedules nothing.
 
-Drive and charge summaries are fetched newest-first in pages of 30 and upserted by stable backend ID. Completed detail records are encoded into an externally stored SwiftData payload and retained indefinitely. In-progress charge details are not treated as immutable. Battery-health estimates refresh after approximately one day.
+Drive and charge summaries are fetched newest-first in pages of 30 and upserted by stable backend ID. SwiftData stores the original Protobuf replies for completed drives, charges and track segments. Local demo records use the same encoding. A full drive replaces its sampled copy. In-progress charge details are not treated as immutable. Battery-health estimates refresh after approximately one day.
 
 All cache keys include the server UUID and car ID. Credentials are never part of a SwiftData model.
 

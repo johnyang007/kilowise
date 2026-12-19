@@ -128,12 +128,12 @@ final class LiveStreamEndToEndTests: XCTestCase {
     func testAnEventSplitAcrossTwoWritesIsStillOneReading() async throws {
         // TCP does not respect message boundaries, so a reading can and does
         // arrive in pieces.
-        let body = Self.body(speed: 47)
+        let body = try WireFixtures.packet(Self.body(speed: 47))
         let split = body.index(body.startIndex, offsetBy: body.count / 2)
         let events = await collect(1, from: stream(server)) { [server] in
-            server?.write("event: state\ndata: \(body[..<split])")
+            server?.write(body[..<split])
             try? await Task.sleep(for: .milliseconds(120))
-            server?.write("\(body[split...])\n\n")
+            server?.write(body[split...])
         }
         XCTAssertEqual(events.compactMap(\.state).first?.status.drivingDetails?.speed, 47)
     }
@@ -148,12 +148,12 @@ final class LiveStreamEndToEndTests: XCTestCase {
         let request = server.recordedRequest()
         collector.cancel()
 
-        XCTAssertTrue(request.contains("GET /v1/vehicles/1/stream"), request)
+        XCTAssertTrue(request.contains("GET /v2/vehicles/1/stream"), request)
         XCTAssertTrue(request.contains("min_interval=1.0"), "The app pins the standard driving rate rather than inheriting a default")
         XCTAssertTrue(request.contains("units=teslamate"), "Both routes must report on one scale")
-        XCTAssertFalse(request.contains("mode=delta"), "Legacy default stream stays in full mode")
-        XCTAssertFalse(request.contains("adaptive=true"), "Legacy default stream omits adaptive")
-        XCTAssertTrue(request.lowercased().contains("accept: text/event-stream"), request)
+        XCTAssertFalse(request.contains("mode=delta"), "Default stream stays in full mode")
+        XCTAssertFalse(request.contains("adaptive=true"), "Default stream omits adaptive")
+        XCTAssertTrue(request.lowercased().contains("accept: application/protobuf"), request)
         XCTAssertTrue(request.contains("Authorization: Bearer token"), "Every route needs the token")
     }
 
@@ -196,7 +196,7 @@ final class LiveStreamEndToEndTests: XCTestCase {
         XCTAssertEqual(states[1].status.drivingDetails?.speed, 52)
         XCTAssertEqual(states[1].status.batteryDetails?.batteryLevel, 71)
         XCTAssertEqual(states[2].status.batteryDetails?.batteryLevel, 70)
-        XCTAssertNil(states[2].status.drivingDetails?.speed, "Null in merge patch must clear the field")
+        XCTAssertNil(states[2].status.drivingDetails?.speed, "An omitted reading in a replaced section must clear the field")
     }
 
     func testDeltaSequenceGapTriggersImmediateReconnectForFreshSnapshot() async throws {
