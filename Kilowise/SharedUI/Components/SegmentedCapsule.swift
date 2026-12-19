@@ -25,9 +25,7 @@ struct SegmentedCapsule<Value: Hashable>: View {
             ForEach(options) { option in
                 let isSelected = option.value == selection
                 Button {
-                    guard !isSelected else { return }
-                    Haptics.selection()
-                    withAnimation(reduceMotion ? nil : DS.stateAnimation) { selection = option.value }
+                    $selection.selectSegment(option.value, reduceMotion: reduceMotion)
                 } label: {
                     Text(locale.appString(option.title))
                         .textRole(.caption)
@@ -54,4 +52,51 @@ struct SegmentedCapsule<Value: Hashable>: View {
         .padding(3)
         .background(DS.track, in: .rect(cornerRadius: 22, style: .continuous))
     }
+}
+
+private extension Binding where Value: Equatable {
+    @MainActor func selectSegment(_ value: Value, reduceMotion: Bool) {
+        guard value != wrappedValue else { return }
+        Haptics.selection()
+        withAnimation(reduceMotion ? nil : DS.stateAnimation) { wrappedValue = value }
+    }
+}
+
+extension View {
+    /// Attach to the page content. The capsule displays the cases in declaration order.
+    func swipeToChangeSegment<Value: CaseIterable & Equatable>(_ selection: Binding<Value>) -> some View {
+        modifier(SegmentSwipe(selection: selection))
+    }
+}
+
+private struct SegmentSwipe<Value: CaseIterable & Equatable>: ViewModifier {
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Binding var selection: Value
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(.rect)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 20, coordinateSpace: .global)
+                    .onEnded { drag in
+                        guard let next = segmentAfterSwipe(
+                            from: selection, translation: drag.translation, layoutDirection: layoutDirection
+                        ) else { return }
+                        $selection.selectSegment(next, reduceMotion: reduceMotion)
+                    }
+            )
+    }
+}
+
+func segmentAfterSwipe<Value: CaseIterable & Equatable>(
+    from current: Value, translation: CGSize, layoutDirection: LayoutDirection
+) -> Value? {
+    let distance = abs(translation.width)
+    guard distance >= 40, distance > abs(translation.height) * 1.5 else { return nil }
+    let cases = Array(Value.allCases)
+    guard let index = cases.firstIndex(of: current) else { return nil }
+    let forward = (translation.width < 0) == (layoutDirection == .leftToRight)
+    let next = index + (forward ? 1 : -1)
+    return cases.indices.contains(next) ? cases[next] : nil
 }

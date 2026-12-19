@@ -28,6 +28,19 @@ final class InsightsUITests: XCTestCase {
         }
     }
 
+    func testSwipingAcrossTheFootprintStepsThroughPeriods() {
+        let app = launchInsights()
+        expect("segment-month", in: app).tap()
+        let card = expect("footprint-card", in: app)
+        for period in ["year", "all"] {
+            card.swipeLeft()
+            XCTAssertTrue(waitUntil { self.element("segment-\(period)", in: app).isSelected })
+        }
+        card.swipeRight()
+        XCTAssertTrue(waitUntil { self.element("segment-year", in: app).isSelected })
+        XCTAssertFalse(element("footprint-screen", in: app).exists)
+    }
+
     func testTheLedgerSwitchesBetweenCostAndEnergy() {
         let app = launchInsights()
         scroll(to: "charging-ledger-card", in: app).tap()

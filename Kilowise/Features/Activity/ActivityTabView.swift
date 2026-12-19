@@ -95,6 +95,7 @@ struct ActivityTabView: View {
             controls
             if environment.isOffline, !(drives.isEmpty && charges.isEmpty) {
                 OfflineBanner().padding(.horizontal, DS.pagePadding).padding(.bottom, 8)
+                    .swipeToChangeSegment($section)
             }
             ScrollView {
                 Group {
@@ -126,6 +127,7 @@ struct ActivityTabView: View {
             .id(section)
             .refreshable { await environment.refreshHistory() }
             .scrollDismissesKeyboard(.immediately)
+            .swipeToChangeSegment($section)
             .accessibilityIdentifier(section == .drives ? "drive-history-screen" : "charge-history-screen")
         }
     }
@@ -158,10 +160,9 @@ struct ActivityTabView: View {
     private var controls: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                SegmentedCapsule(selection: $section, options: [
-                    .init(value: .drives, title: "Drives", name: "drives"),
-                    .init(value: .charges, title: "Charging", name: "charges")
-                ])
+                SegmentedCapsule(selection: $section, options: Section.allCases.map {
+                    .init(value: $0, title: $0 == .drives ? "Drives" : "Charging", name: $0.rawValue)
+                })
                 control("Search", symbol: "magnifyingglass", isOn: isSearching) {
                     isSearching.toggle()
                     isSearchFocused = isSearching
@@ -172,6 +173,7 @@ struct ActivityTabView: View {
                     .accessibilityValue(choices > 0 ? "\(choices)" : "")
                     .accessibilityIdentifier("activity-filter")
             }
+            .swipeToChangeSegment($section)
             if isSearching {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(DS.textTertiary).accessibilityHidden(true)

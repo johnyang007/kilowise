@@ -29,6 +29,8 @@ The specification is the section below: colours, type scale, spacing, motion and
 
 Three tabs: Vehicle, Activity and Insights. Settings opens as a sheet from the gear beside the vehicle switcher. Full-screen covers are for maps only.
 
+Swipe horizontally across the Activity list or its controls to switch between Drives and Charging. On the Insights home page, swipe across the content to move between 30 days, This year and All time. Each swipe moves one segment and stops at either end. The vehicle bar, search field and detail views keep their own gestures.
+
 ## Specification
 
 ### Colour 色彩

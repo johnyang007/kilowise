@@ -19,6 +19,25 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(first("charge-card-", in: app).exists)
     }
 
+    func testSwipingAcrossTheListChangesSectionWithoutWrapping() {
+        let app = launchActivity()
+        scroll(to: first("drive-card-", in: app), in: app).swipeLeft()
+        expect("charge-history-screen", in: app)
+        XCTAssertTrue(element("segment-charges", in: app).isSelected)
+        let charge = scroll(to: first("charge-card-", in: app), in: app)
+        charge.swipeLeft()
+        XCTAssertTrue(charge.isHittable)
+        charge.swipeRight()
+        expect("drive-history-screen", in: app)
+        XCTAssertTrue(element("segment-drives", in: app).isSelected)
+
+        let totals = expect("activity-totals", in: app)
+        let start = totals.frame.minY
+        app.swipeUp()
+        XCTAssertTrue(waitUntil { !totals.exists || totals.frame.minY < start })
+        XCTAssertTrue(element("segment-drives", in: app).isSelected)
+    }
+
     func testASearchThatFindsNothingSaysSoAndCanBeCleared() {
         let app = launchActivity()
         expect("activity-search", in: app).tap()

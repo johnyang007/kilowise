@@ -34,6 +34,7 @@ struct InsightsHomeView: View {
                     await environment.refreshStatus()
                     await environment.refreshHistory()
                 }
+                .swipeToChangeSegment($period)
             }
             .navigationDestination(for: InsightsRoute.self) { route in
                 switch route {
