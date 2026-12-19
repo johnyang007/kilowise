@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UIKit
 import XCTest
 @testable import Kilowise
 
@@ -142,6 +143,38 @@ final class InsightsFiguresTests: XCTestCase {
         XCTAssertFalse(allTime.canStandIn(for: drawing(path, .month)))
         XCTAssertFalse(allTime.canStandIn(for: drawing(.offline, .all)), "A path that is gone")
         XCTAssertTrue(allTime.canStandIn(for: drawing(.ready([[.init(latitude: 1, longitude: 1), .init(latitude: 3, longitude: 3)]]), .all)))
+    }
+
+    @MainActor
+    func testALandscapePictureNeverWidensThePortraitColumn() {
+        func bitmap(width: CGFloat, height: CGFloat) -> UIImage {
+            UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { context in
+                UIColor.systemBlue.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            }
+        }
+        func columnSize(image: UIImage, height: CGFloat, in container: CGSize) -> CGSize {
+            let column = VStack(spacing: DS.cardSpacing) {
+                FootprintPreviewSurface(image: image, segments: [], height: height)
+            }
+            .padding(.horizontal, DS.pagePadding)
+            .readableColumn()
+            return UIHostingController(rootView: column).sizeThatFits(in: container)
+        }
+
+        let portrait = CGSize(width: 393, height: 852)
+        let fromPhoneLandscape = columnSize(image: bitmap(width: 688, height: 260), height: 260, in: portrait)
+        XCTAssertEqual(fromPhoneLandscape.width, portrait.width, accuracy: 0.5)
+        XCTAssertEqual(fromPhoneLandscape.height, 260, accuracy: 0.5)
+
+        let fromWideLandscape = columnSize(image: bitmap(width: 1_088, height: 380), height: 260, in: portrait)
+        XCTAssertEqual(fromWideLandscape.width, portrait.width, accuracy: 0.5)
+        XCTAssertEqual(fromWideLandscape.height, 260, accuracy: 0.5)
+
+        let landscape = CGSize(width: 734, height: 393)
+        let fromPortrait = columnSize(image: bitmap(width: 361, height: 260), height: 260, in: landscape)
+        XCTAssertEqual(fromPortrait.width, landscape.width, accuracy: 0.5)
+        XCTAssertEqual(fromPortrait.height, 260, accuracy: 0.5)
     }
 
     // MARK: - Visits

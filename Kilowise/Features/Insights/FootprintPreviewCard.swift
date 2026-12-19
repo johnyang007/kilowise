@@ -23,18 +23,12 @@ struct FootprintPreviewCard: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
         Button(action: open) {
-            ZStack {
-                DS.elevated
-                if let picture, picture.drawing.canStandIn(for: drawing) {
-                    Image(uiImage: picture.image).resizable().scaledToFill().transition(.opacity)
-                } else {
-                    FootprintTrace(segments: drawing?.segments ?? [])
-                }
-            }
-            .frame(height: height)
-            .frame(maxWidth: .infinity)
+            FootprintPreviewSurface(
+                image: picture.flatMap { $0.drawing.canStandIn(for: drawing) ? $0.image : nil },
+                segments: drawing?.segments ?? [],
+                height: height
+            )
             .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
-            .clipped()
             .overlay(alignment: .topTrailing) {
                 FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(12)
             }
@@ -67,7 +61,7 @@ struct FootprintPreviewCard: View {
     }
 
     private func draw() async {
-        guard let drawing, size.width > 1 else { return }
+        guard let drawing, size.width > 1, size.height > 1 else { return }
         let image = await RoutePicture.footprint(
             segments: drawing.segments, places: drawing.places, size: size, isDark: colorScheme == .dark
         )
@@ -93,6 +87,35 @@ struct FootprintPreviewCard: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .background(.regularMaterial, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
+    }
+}
+
+/// The map picture (or fallback trace), sized strictly by the card container.
+///
+/// Drawing the `scaledToFill` bitmap in an `overlay` keeps a wide landscape
+/// snapshot from widening the card — and the scroll column around it — after
+/// rotating back to portrait, so `onGeometryChange` sees the portrait width and
+/// redraws the snapshot.
+struct FootprintPreviewSurface: View {
+    let image: UIImage?
+    let segments: [[CoordinateDTO]]
+    let height: CGFloat
+
+    var body: some View {
+        DS.elevated
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .transition(.opacity)
+                } else {
+                    FootprintTrace(segments: segments)
+                }
+            }
+            .clipped()
     }
 }
 

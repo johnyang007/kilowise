@@ -1,7 +1,12 @@
+import UIKit
 import XCTest
 
 @MainActor
 final class InsightsUITests: XCTestCase {
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     func testEveryCardOpensItsPage() {
         let app = launchInsights()
         let pages = [
@@ -67,6 +72,31 @@ final class InsightsUITests: XCTestCase {
         scroll(to: "driving-efficiency-card", in: app).tap()
         scroll(to: "segment-use", in: app).tap()
         expect("driving-chart-use", in: app)
+    }
+
+    func testRotatingToLandscapeAndBackKeepsCardsInsideThePortraitWindow() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = launchInsights()
+        let portraitWidth = app.windows.firstMatch.frame.width
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(waitUntil { app.windows.firstMatch.frame.width > portraitWidth })
+        expect("footprint-card", in: app)
+
+        XCUIDevice.shared.orientation = .portrait
+        let footprint = expect("footprint-card", in: app)
+        XCTAssertTrue(waitUntil {
+            let window = app.windows.firstMatch.frame
+            let frame = footprint.frame
+            return abs(window.width - portraitWidth) < 2
+                && frame.minX >= window.minX - 1
+                && frame.maxX <= window.maxX + 1
+        }, "Footprint card stays within the portrait window after rotation")
+
+        let window = app.windows.firstMatch.frame
+        let battery = scroll(to: "battery-health-card", in: app).frame
+        XCTAssertGreaterThanOrEqual(battery.minX, window.minX - 1)
+        XCTAssertLessThanOrEqual(battery.maxX, window.maxX + 1)
     }
 }
 
