@@ -21,7 +21,6 @@ final class FakeEventStreamServer: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "fake-sse-server")
     private let ready = DispatchSemaphore(value: 0)
-    private let connected = DispatchSemaphore(value: 0)
 
     private let state = State()
 
@@ -32,11 +31,20 @@ final class FakeEventStreamServer: @unchecked Sendable {
         private var connection: NWConnection?
         private var request = Data()
         private var streamRequests: [String] = []
+        private var listenerReadySignaled = false
+        private var listenerFailed = false
 
         func adopt(_ connection: NWConnection, requestText: String) {
             lock.lock(); defer { lock.unlock() }
             self.connection = connection
             self.streamRequests.append(requestText)
+        }
+
+        func dropCurrent() -> NWConnection? {
+            lock.lock(); defer { lock.unlock() }
+            let active = connection
+            connection = nil
+            return active
         }
 
         func current() -> NWConnection? {
@@ -63,6 +71,37 @@ final class FakeEventStreamServer: @unchecked Sendable {
             lock.lock(); defer { lock.unlock() }
             return String(decoding: request, as: UTF8.self)
         }
+
+        func markListenerOutcome(failed: Bool) -> Bool {
+            lock.lock(); defer { lock.unlock() }
+            guard !listenerReadySignaled else { return false }
+            listenerReadySignaled = true
+            listenerFailed = failed
+            return true
+        }
+
+        func didListenerFail() -> Bool {
+            lock.lock(); defer { lock.unlock() }
+            return listenerFailed
+        }
+    }
+
+    private static let headerTerminator = Data("\r\n\r\n".utf8)
+
+    private static func receiveHTTPRequest(
+        on connection: NWConnection,
+        accumulated: Data = Data(),
+        completion: @escaping @Sendable (Data) -> Void
+    ) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 8_192) { data, _, isComplete, error in
+            var buffer = accumulated
+            if let data { buffer.append(data) }
+            if buffer.range(of: headerTerminator) != nil || isComplete || error != nil || buffer.count >= 65_536 {
+                completion(buffer)
+                return
+            }
+            receiveHTTPRequest(on: connection, accumulated: buffer, completion: completion)
+        }
     }
 
     /// - Parameters:
@@ -70,16 +109,25 @@ final class FakeEventStreamServer: @unchecked Sendable {
     ///   - discoveryJSON: optional body served for `GET /v1` so capability
     ///     negotiation tests can advertise `live_stream` features.
     init(statusLine: String = "HTTP/1.1 200 OK", discoveryJSON: String? = nil) throws {
-        listener = try NWListener(using: .tcp, on: .any)
+        let parameters = NWParameters.tcp
+        parameters.allowLocalEndpointReuse = true
+        // Pin explicitly to IPv4 loopback so the listener matches `http://127.0.0.1:<port>`
+        // without wildcard dual-stack interface negotiation quirks on iOS Simulator.
+        parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
+        listener = try NWListener(using: parameters)
         listener.newConnectionHandler = { [state, queue] connection in
             connection.start(queue: queue)
-            // Read the request first, and route on it. The app makes other requests
-            // to the same host — it fetches the drive's route while driving — and
-            // treating whichever socket arrived last as the event stream sends the
-            // readings down the wrong connection.
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 8_192) { data, _, _, _ in
-                if let data { state.append(request: data) }
-                let request = String(decoding: data ?? Data(), as: UTF8.self)
+            // Read the complete HTTP request headers first, and route on them. The app
+            // makes other requests to the same host — it fetches `/v1` or the drive's
+            // route — and treating whichever socket arrived last as the event stream
+            // sends the readings down the wrong connection.
+            Self.receiveHTTPRequest(on: connection) { data in
+                guard !data.isEmpty else {
+                    connection.cancel()
+                    return
+                }
+                state.append(request: data)
+                let request = String(decoding: data, as: UTF8.self)
                 if let discoveryJSON,
                    let firstLine = request.split(separator: "\r\n", maxSplits: 1).first,
                    firstLine.hasPrefix("GET /v1 ") || firstLine.hasPrefix("GET /v1?") {
@@ -115,7 +163,6 @@ final class FakeEventStreamServer: @unchecked Sendable {
                     )
                     return
                 }
-                state.adopt(connection, requestText: request)
                 let isSuccess = statusLine.contains(" 200 ")
                 var headers = [statusLine, "Cache-Control: no-store", "Connection: close"]
                 if isSuccess {
@@ -128,17 +175,42 @@ final class FakeEventStreamServer: @unchecked Sendable {
                     headers.append("Content-Length: 0")
                 }
                 headers.append(contentsOf: ["", ""])
+                // Adopt the stream connection only after the response headers are
+                // processed on the listener queue so a test's first `send(...)` can
+                // never race ahead of `HTTP/1.1 200 OK`.
                 connection.send(
                     content: Data(headers.joined(separator: "\r\n").utf8),
-                    completion: isSuccess ? .idempotent : .contentProcessed { _ in connection.cancel() }
+                    completion: .contentProcessed { error in
+                        if isSuccess {
+                            if error == nil {
+                                state.adopt(connection, requestText: request)
+                            }
+                        } else {
+                            connection.cancel()
+                        }
+                    }
                 )
             }
         }
-        listener.stateUpdateHandler = { [ready] state in
-            if case .ready = state { ready.signal() }
+        listener.stateUpdateHandler = { [ready, state] listenerState in
+            switch listenerState {
+            case .ready:
+                if state.markListenerOutcome(failed: false) {
+                    ready.signal()
+                }
+            case .failed:
+                if state.markListenerOutcome(failed: true) {
+                    ready.signal()
+                }
+            default:
+                break
+            }
         }
         listener.start(queue: queue)
-        guard ready.wait(timeout: .now() + 5) == .success, let bound = listener.port else {
+        guard ready.wait(timeout: .now() + 5) == .success,
+              !state.didListenerFail(),
+              let bound = listener.port else {
+            listener.cancel()
             throw Failure.didNotStart
         }
         port = bound.rawValue
@@ -168,8 +240,6 @@ final class FakeEventStreamServer: @unchecked Sendable {
         while Date() < deadline, state.current() == nil {
             usleep(20_000)
         }
-        // The receive handler runs a moment after the connection appears.
-        usleep(120_000)
         return state.requestText()
     }
 
@@ -198,18 +268,24 @@ final class FakeEventStreamServer: @unchecked Sendable {
 
     /// Raw bytes, for the tests that split an event across two writes.
     ///
-    /// Never blocks: see `hasClient`.
+    /// Never blocks: see `hasClient`. Serialized on `queue` to preserve strict
+    /// ordering relative to header transmission and `dropConnection()`.
     func write(_ text: String) {
-        state.current()?.send(content: Data(text.utf8), completion: .idempotent)
+        let payload = Data(text.utf8)
+        queue.async { [state] in
+            state.current()?.send(content: payload, completion: .idempotent)
+        }
     }
 
     /// Drops the connection, as a tunnel does.
     func dropConnection() {
-        state.current()?.cancel()
+        queue.async { [state] in
+            state.dropCurrent()?.cancel()
+        }
     }
 
     func stop() {
-        state.current()?.cancel()
+        state.dropCurrent()?.cancel()
         listener.cancel()
     }
 }

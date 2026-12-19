@@ -9,30 +9,43 @@ import XCTest
 /// `AsyncLineSequence` was quietly dropping the blank line that ends an event.
 final class LiveStreamEndToEndTests: XCTestCase {
     private var server: FakeEventStreamServer!
+    private var session: URLSession!
 
     override func setUpWithError() throws {
         server = try FakeEventStreamServer()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        configuration.connectionProxyDictionary = [:]
+        configuration.waitsForConnectivity = false
+        session = URLSession(configuration: configuration)
     }
 
     override func tearDown() {
-        server.stop()
+        session?.invalidateAndCancel()
+        session = nil
+        server?.stop()
         server = nil
     }
 
     private func stream(_ server: FakeEventStreamServer) -> LiveStateStream {
         var stream = LiveStateStream(baseURL: server.baseURL, authentication: .bearer("token"))
+        stream.session = session
         // A test must not wait out a production backoff.
         stream.backoff = [1]
         return stream
     }
 
-    /// Waits for the server to have a client, without blocking a thread the
-    /// client's own task may need.
-    private func waitForClient(timeout: TimeInterval = 8) async {
+    /// Waits for the server to accept at least `count` `/stream` connections,
+    /// without blocking a cooperative thread the client's own task may need.
+    @discardableResult
+    private func waitForStreamConnections(_ count: Int, timeout: TimeInterval = 8) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline, !server.hasClient {
+        while Date() < deadline {
+            if server.streamConnectionCount >= count { return true }
             try? await Task.sleep(for: .milliseconds(20))
         }
+        return server.streamConnectionCount >= count
     }
 
     private static func body(speed: Double, level: Int = 71) -> String {
@@ -50,7 +63,7 @@ final class LiveStreamEndToEndTests: XCTestCase {
         _ count: Int,
         from stream: LiveStateStream,
         timeout: TimeInterval = 10,
-        while sending: @escaping @Sendable () -> Void
+        while sending: @escaping @Sendable () async -> Void
     ) async -> [LiveStateStream.Event] {
         let source = stream.events(carID: 1)
         let collector = Task { () -> [LiveStateStream.Event] in
@@ -64,14 +77,16 @@ final class LiveStreamEndToEndTests: XCTestCase {
         // Only once the client has actually connected. Sending into a listener with
         // no client writes the events nowhere, which under load — the whole suite
         // running at once — turns these into flakes rather than tests.
-        await waitForClient()
-        Task.detached { sending() }
+        let connected = await waitForStreamConnections(1)
+        XCTAssertTrue(connected, "Client did not connect to fake event stream server")
+        let sender = Task { await sending() }
         let deadline = Task {
-            try await Task.sleep(for: .seconds(timeout))
+            try? await Task.sleep(for: .seconds(timeout))
             collector.cancel()
         }
         let events = await collector.value
         deadline.cancel()
+        sender.cancel()
         return events
     }
 
@@ -92,7 +107,7 @@ final class LiveStreamEndToEndTests: XCTestCase {
         let events = await collect(4, from: stream(server)) { [server] in
             for speed in [10.0, 20.0, 30.0, 40.0] {
                 server?.send(state: Self.body(speed: speed))
-                usleep(60_000)
+                try? await Task.sleep(for: .milliseconds(60))
             }
         }
         XCTAssertEqual(events.compactMap(\.state).compactMap { $0.status.drivingDetails?.speed }, [10, 20, 30, 40])
@@ -101,9 +116,9 @@ final class LiveStreamEndToEndTests: XCTestCase {
     func testAKeepAliveIsNotMistakenForAReading() async throws {
         let events = await collect(1, from: stream(server)) { [server] in
             server?.sendKeepAlive()
-            usleep(80_000)
+            try? await Task.sleep(for: .milliseconds(80))
             server?.sendKeepAlive()
-            usleep(80_000)
+            try? await Task.sleep(for: .milliseconds(80))
             server?.send(state: Self.body(speed: 55))
         }
         XCTAssertEqual(events.compactMap(\.state).count, 1)
@@ -117,7 +132,7 @@ final class LiveStreamEndToEndTests: XCTestCase {
         let split = body.index(body.startIndex, offsetBy: body.count / 2)
         let events = await collect(1, from: stream(server)) { [server] in
             server?.write("event: state\ndata: \(body[..<split])")
-            usleep(120_000)
+            try? await Task.sleep(for: .milliseconds(120))
             server?.write("\(body[split...])\n\n")
         }
         XCTAssertEqual(events.compactMap(\.state).first?.status.drivingDetails?.speed, 47)
@@ -128,6 +143,8 @@ final class LiveStreamEndToEndTests: XCTestCase {
         let collector = Task {
             for await _ in events { break }
         }
+        let connected = await waitForStreamConnections(1)
+        XCTAssertTrue(connected)
         let request = server.recordedRequest()
         collector.cancel()
 
@@ -150,6 +167,8 @@ final class LiveStreamEndToEndTests: XCTestCase {
         let collector = Task {
             for await _ in events { break }
         }
+        let connected = await waitForStreamConnections(1)
+        XCTAssertTrue(connected)
         let request = server.recordedRequest()
         collector.cancel()
 
@@ -165,9 +184,9 @@ final class LiveStreamEndToEndTests: XCTestCase {
 
         let events = await collect(3, from: configured) { [server] in
             server?.send(state: Self.body(speed: 45, level: 71), id: 1)
-            usleep(60_000)
+            try? await Task.sleep(for: .milliseconds(60))
             server?.send(patch: #"{"data":{"state":{"driving":{"speed":52.0}}}}"#, id: 2)
-            usleep(60_000)
+            try? await Task.sleep(for: .milliseconds(60))
             server?.send(patch: #"{"data":{"state":{"battery":{"level":70},"driving":{"speed":null}}}}"#, id: 3)
         }
 
@@ -187,14 +206,13 @@ final class LiveStreamEndToEndTests: XCTestCase {
 
         let events = await collect(2, from: configured, timeout: 8) { [server] in
             server?.send(state: Self.body(speed: 30), id: 1)
-            usleep(80_000)
+            try? await Task.sleep(for: .milliseconds(80))
             // Skip sequence 2 -> triggers immediate resync reconnect without waiting 10s backoff.
             server?.send(patch: #"{"data":{"state":{"driving":{"speed":99}}}}"#, id: 3)
             let deadline = Date().addingTimeInterval(4)
             while Date() < deadline, (server?.streamConnectionCount ?? 0) < 2 {
-                usleep(20_000)
+                try? await Task.sleep(for: .milliseconds(20))
             }
-            usleep(60_000)
             server?.send(state: Self.body(speed: 42), id: 1)
         }
 
@@ -204,17 +222,52 @@ final class LiveStreamEndToEndTests: XCTestCase {
     }
 
     func testADroppedConnectionIsReportedAndReconnected() async throws {
-        let events = await collect(2, from: stream(server), timeout: 15) { [server] in
-            server?.send(state: Self.body(speed: 30))
-            usleep(200_000)
-            server?.dropConnection()
-            // The retry schedule's first delay is a second, so the reconnected
-            // client is not there to receive anything before then.
-            usleep(1_800_000)
-            // The client reconnects to the same listener, which serves it again.
-            server?.send(state: Self.body(speed: 35))
+        let source = stream(server).events(carID: 1)
+        let firstReading = AsyncStream<Void>.makeStream()
+        let collector = Task { () -> [LiveStateStream.Event] in
+            var events: [LiveStateStream.Event] = []
+            var signaledFirst = false
+            for await event in source {
+                events.append(event)
+                let stateCount = events.filter(\.isState).count
+                if stateCount >= 1, !signaledFirst {
+                    signaledFirst = true
+                    firstReading.continuation.yield(())
+                    firstReading.continuation.finish()
+                }
+                if stateCount >= 2 { break }
+            }
+            return events
         }
-        XCTAssertEqual(events.compactMap(\.state).count, 2, "The reading after the drop arrives too")
+        let deadline = Task {
+            try? await Task.sleep(for: .seconds(15))
+            firstReading.continuation.finish()
+            collector.cancel()
+        }
+
+        let connectedFirst = await waitForStreamConnections(1, timeout: 8)
+        XCTAssertTrue(connectedFirst, "Client must open the initial stream connection")
+        server.send(state: Self.body(speed: 30))
+
+        // Wait until the client has decoded the first reading before dropping the
+        // socket so TCP RST cannot discard unread bytes still in flight.
+        var gotFirst = false
+        for await _ in firstReading.stream { gotFirst = true }
+        XCTAssertTrue(gotFirst, "The initial reading must arrive before dropping the connection")
+
+        server.dropConnection()
+        // Wait for the client to observe the drop, finish its 1s backoff, and
+        // establish a second stream connection rather than sleeping a fixed interval.
+        let reconnected = await waitForStreamConnections(2, timeout: 8)
+        XCTAssertTrue(reconnected, "Client must reconnect after a dropped socket")
+        server.send(state: Self.body(speed: 35))
+
+        let events = await collector.value
+        deadline.cancel()
+
+        let states = events.compactMap(\.state)
+        XCTAssertEqual(states.count, 2, "The reading after the drop arrives too")
+        XCTAssertEqual(states.compactMap { $0.status.drivingDetails?.speed }, [30, 35])
         XCTAssertEqual(events.filter(\.isConnected).count, 2, "Each connection is reported")
     }
 
