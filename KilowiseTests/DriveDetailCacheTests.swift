@@ -135,6 +135,79 @@ final class DriveDetailCacheTests: XCTestCase {
         await environment.finishDetailPrefetch()
         XCTAssertEqual(transport.requests.count, 0)
     }
+
+    func testSaveProfileAndForegroundEntryDoNotDuplicateSyncOrCancelPrefetch() async throws {
+        let defaults = TestSupport.defaults()
+        let transport = RoutedTransport()
+        let baseURL = URL(string: "https://onboarding-\(UUID().uuidString.lowercased()).invalid")!
+        let discovery = #"{"data":{"service":"Kilowise Server","capabilities":{"drive_detail":{"modes":["full","sampled"],"batch_limit":20}}}}"#
+        transport.on("/v2", discovery)
+        transport.on("/v2/vehicles", #"{"data":{"vehicles":[{"id":1,"name":"Nova"}]},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/state", #"{"data":{"state":{"vehicle_id":1,"state":"asleep"}},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/drives", #"{"data":{"drives":[{"id":7,"start_date":"2026-08-07T10:00:00Z","end_date":"2026-08-07T10:30:00Z","distance":5}]},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/charges", #"{"data":{"charges":[]},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/drives/details", """
+        {"data":{"drives":[{"id":7,"start_date":"2026-08-07T10:00:00Z","end_date":"2026-08-07T10:30:00Z",
+        "samples":[{"date":"2026-08-07T10:00:00Z","latitude":1,"longitude":1}]}]},"meta":{"detail":{"mode":"sampled","rate":0.05}}}
+        """)
+        transport.delay("/v2/vehicles/1/drives/details", by: .milliseconds(250))
+
+        let environment = AppEnvironment(
+            container: container, keychain: EmptyCredentialStore(), transport: transport,
+            notifications: TestSupport.notifications(center: RecordingNotificationCenter(), sharing: defaults),
+            userDefaults: defaults
+        )
+        var draft = ProfileDraft()
+        draft.name = "Garage"
+        draft.serverURL = baseURL.absoluteString
+        draft.authenticationMethod = .none
+
+        defer { environment.handleBackgroundEntry() }
+        try await environment.saveProfile(draft)
+        // MainTabView fires handleForegroundEntry() immediately when phase becomes .ready.
+        environment.handleForegroundEntry()
+        await environment.finishDetailPrefetch()
+
+        XCTAssertEqual(transport.requests(endingWith: "/v2/vehicles/1/drives").count, 1)
+        XCTAssertEqual(transport.requests(endingWith: "/v2/vehicles/1/drives/details").count, 1)
+        let profileID = try XCTUnwrap(environment.selectedProfile?.id)
+        let repository = DriveRepository(context: container.mainContext)
+        XCTAssertNotNil(repository.cachedDetailPayload(serverID: profileID, carID: 1, driveID: 7))
+    }
+
+    func testSecondRefreshDoesNotCancelInFlightDetailPrefetchForSameCar() async throws {
+        let defaults = TestSupport.defaults()
+        let transport = RoutedTransport()
+        let baseURL = URL(string: "https://prefetch-\(UUID().uuidString.lowercased()).invalid")!
+        let profile = ServerProfile(
+            id: UUID(), name: "Garage", baseURL: baseURL, authenticationMethod: .none, allowsLocalHTTP: false
+        )
+        let discovery = #"{"data":{"service":"Kilowise Server","capabilities":{"drive_detail":{"modes":["full","sampled"],"batch_limit":20}}}}"#
+        transport.on("/v2", discovery)
+        transport.on("/v2/vehicles/1/drives", #"{"data":{"drives":[{"id":7,"start_date":"2026-08-07T10:00:00Z","end_date":"2026-08-07T10:30:00Z","distance":5}]},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/charges", #"{"data":{"charges":[]},"meta":{}}"#)
+        transport.on("/v2/vehicles/1/drives/details", """
+        {"data":{"drives":[{"id":7,"start_date":"2026-08-07T10:00:00Z","end_date":"2026-08-07T10:30:00Z",
+        "samples":[{"date":"2026-08-07T10:00:00Z","latitude":1,"longitude":1}]}]},"meta":{"detail":{"mode":"sampled","rate":0.05}}}
+        """)
+        transport.delay("/v2/vehicles/1/drives/details", by: .milliseconds(250))
+
+        let environment = AppEnvironment(
+            container: container, keychain: EmptyCredentialStore(), transport: transport,
+            notifications: TestSupport.notifications(center: RecordingNotificationCenter(), sharing: defaults),
+            userDefaults: defaults
+        )
+        environment.selectedProfile = profile
+        environment.selectedVehicle = TestSupport.vehicle(1, server: profile.id)
+
+        await environment.refreshHistory()
+        await environment.refreshHistory()
+        await environment.finishDetailPrefetch()
+
+        XCTAssertEqual(transport.requests(endingWith: "/v2/vehicles/1/drives/details").count, 1)
+        let repository = DriveRepository(context: container.mainContext)
+        XCTAssertNotNil(repository.cachedDetailPayload(serverID: profile.id, carID: 1, driveID: 7))
+    }
 }
 
 /// Lists the given drives, and answers for each one's detail with two samples.

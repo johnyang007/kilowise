@@ -240,6 +240,8 @@ final class AppEnvironment {
     private var historyRefreshTask: Task<Void, Never>?
     private var historyRefreshID: UUID?
     private var detailPrefetchTask: Task<Void, Never>?
+    private var detailPrefetchTarget: CarIdentity?
+    private var detailPrefetchID: UUID?
     private var otherVehiclesReadAt: Date?
     private var otherVehiclesTask: Task<Void, Never>?
 
@@ -619,6 +621,8 @@ final class AppEnvironment {
     private func cancelHistoryRefresh() {
         detailPrefetchTask?.cancel()
         detailPrefetchTask = nil
+        detailPrefetchTarget = nil
+        detailPrefetchID = nil
         historyRefreshTask?.cancel()
         historyRefreshTask = nil
         historyRefreshID = nil
@@ -889,6 +893,13 @@ final class AppEnvironment {
             preparation.step = .history
             preparation.isCountingHistory = true
             await runHistorySync(profile: profile, vehicle: vehicle, reportsProgress: true)
+            // Start the periodic loop on its cadence before `finishPreparing()`
+            // mounts `MainTabView` (whose `.active` handler calls `startHistoryPolling()`),
+            // so onboarding does not immediately run a duplicate history sync and
+            // cancel the detail prefetch that `runHistorySync` just kicked off.
+            if !isOffline, isSelected(vehicle, on: profile) {
+                startHistoryPolling(immediately: false)
+            }
         }
         finishPreparing()
     }
@@ -1774,9 +1785,12 @@ final class AppEnvironment {
         pollingTarget = nil
     }
 
-    func startHistoryPolling() {
+    func startHistoryPolling(immediately: Bool = true) {
         guard !isDemoMode, historyTask == nil, selectedProfile != nil, selectedVehicle != nil else { return }
         historyTask = Task { [weak self] in
+            if !immediately {
+                do { try await Task.sleep(for: Cadence.history) } catch { return }
+            }
             while !Task.isCancelled {
                 await self?.refreshHistory()
                 do { try await Task.sleep(for: Cadence.history) } catch { return }
@@ -1836,14 +1850,24 @@ final class AppEnvironment {
     private func startDetailPrefetch(profile: ServerProfile, vehicle: Vehicle) {
         guard !isDemoMode, !isOffline, isSelected(vehicle, on: profile),
               let client = try? client(for: profile) else { return }
+        let target = CarIdentity(serverID: profile.id, carID: vehicle.id)
+        if detailPrefetchTask != nil, detailPrefetchTarget == target { return }
         detailPrefetchTask?.cancel()
+        detailPrefetchTarget = target
+        let prefetchID = UUID()
+        detailPrefetchID = prefetchID
         // The container, not just its context: a context whose container has
         // gone crashes on use, and this can outlive the environment that started it.
         let container = container
-        detailPrefetchTask = Task {
+        detailPrefetchTask = Task { [weak self] in
             _ = await DriveRepository(context: container.mainContext).prefetchRecent(
                 client: client, serverID: profile.id, carID: vehicle.id, limit: Self.prefetchedDrives
             )
+            if let self, self.detailPrefetchID == prefetchID {
+                self.detailPrefetchTask = nil
+                self.detailPrefetchTarget = nil
+                self.detailPrefetchID = nil
+            }
         }
     }
 
