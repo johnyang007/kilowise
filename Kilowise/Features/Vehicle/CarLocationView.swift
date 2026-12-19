@@ -15,7 +15,7 @@ struct CarLocationView: View {
     }
 
     private static func position(_ coordinate: CoordinateDTO) -> MapCameraPosition {
-        .region(MKCoordinateRegion(center: coordinate.mapCoordinate, latitudinalMeters: 700, longitudinalMeters: 700))
+        .region(PlaceMapScale.fullScreen.region(center: coordinate.mapCoordinate))
     }
 
     /// When the position was read, which for a sleeping car is when it stopped

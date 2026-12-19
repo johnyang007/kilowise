@@ -227,35 +227,18 @@ struct ChargingLedgerView: View {
 /// Grouped by address, with each place drawn in proportion to what was delivered
 /// there. A pin per session would say only where the car stopped.
 private struct ChargingMapCard: View {
-    @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let sites: [ChargingSite]
-    @State private var position: MapCameraPosition = .automatic
+    @State private var isShowingMap = false
+    @State private var fullScreenPosition = MapCameraPosition.automatic
 
     var body: some View {
         SectionCard("Charging places", subtitle: "Sized by the energy added there") {
             if sites.isEmpty {
                 ChartNeedsMoreHistory(needs: "a charge that reports where it was")
             } else {
-                Map(position: $position, interactionModes: [.pan, .zoom]) {
-                    ForEach(sites) { site in
-                        Annotation(
-                            site.name,
-                            coordinate: CoordinateDTO(latitude: site.latitude, longitude: site.longitude).mapCoordinate
-                        ) {
-                            SiteBubble(share: site.share)
-                                .accessibilityElement()
-                                .accessibilityLabel(site.name)
-                                .accessibilityValue(reading(site))
-                        }
-                        .annotationTitles(.hidden)
-                    }
-                }
-                .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
-                .frame(height: 240)
-                .clipShape(.rect(cornerRadius: DS.insetRadius, style: .continuous))
-                // `.automatic` frames what it knew about at first layout.
-                .onChange(of: sites) { position = .automatic }
-                .accessibilityIdentifier("charging-map")
+                preview
+                    .fullScreenCover(isPresented: $isShowingMap) { fullScreenMap }
                 VStack(spacing: 12) {
                     ForEach(sites.prefix(8)) { DetailRow(title: $0.name, value: reading($0)) }
                 }
@@ -263,8 +246,78 @@ private struct ChargingMapCard: View {
         }
     }
 
+    private func overview(_ scale: PlaceMapScale) -> MapCameraPosition {
+        .region(scale.region(fitting: sites.map(\.mapCoordinate)))
+    }
+
+    private var preview: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
+        return Button {
+            fullScreenPosition = overview(.fullScreen)
+            isShowingMap = true
+        } label: {
+            map(position: .constant(overview(.preview)), interactionModes: [])
+                .allowsHitTesting(false)
+                .frame(height: 340)
+                .overlay(alignment: .topTrailing) {
+                    FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(10)
+                }
+                .clipShape(shape)
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Charging places")
+        .accessibilityHint("Opens the map full screen")
+        .accessibilityIdentifier("charging-map")
+    }
+
+    private var fullScreenMap: some View {
+        map(position: $fullScreenPosition, interactionModes: [.pan, .zoom])
+            .ignoresSafeArea()
+            .onChange(of: sites) { fullScreenPosition = overview(.fullScreen) }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack {
+                    FloatingControl(title: "Close the map", symbol: "xmark") { isShowingMap = false }
+                        .accessibilityIdentifier("charging-map-close")
+                    Spacer()
+                    FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
+                        Haptics.impact()
+                        withAnimation(reduceMotion ? nil : DS.stateAnimation) { fullScreenPosition = overview(.fullScreen) }
+                    }
+                    .accessibilityIdentifier("charging-map-reset")
+                }
+                .padding(.horizontal, DS.pagePadding)
+                .padding(.vertical, 8)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("charging-map-screen")
+    }
+
+    private func map(position: Binding<MapCameraPosition>, interactionModes: MapInteractionModes) -> some View {
+        Map(position: position, interactionModes: interactionModes) {
+            ForEach(sites) { site in
+                Annotation(site.name, coordinate: site.mapCoordinate) {
+                    SiteBubble(share: site.share)
+                        .accessibilityElement()
+                        .accessibilityLabel(site.name)
+                        .accessibilityValue(reading(site))
+                }
+                .annotationTitles(.hidden)
+            }
+        }
+        .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+    }
+
     private func reading(_ site: ChargingSite) -> String {
         line([ValueFormatting.energy(site.energyAdded), ValueFormatting.percentage(site.share, digits: 0)])
+    }
+}
+
+private extension ChargingSite {
+    var mapCoordinate: CLLocationCoordinate2D {
+        CoordinateDTO(latitude: latitude, longitude: longitude).mapCoordinate
     }
 }
 

@@ -139,7 +139,7 @@ private struct LocationStrip: View {
     let action: () -> Void
 
     private var region: MKCoordinateRegion {
-        MKCoordinateRegion(center: coordinate.mapCoordinate, latitudinalMeters: 300, longitudinalMeters: 300)
+        PlaceMapScale.preview.region(center: coordinate.mapCoordinate)
     }
 
     var body: some View {

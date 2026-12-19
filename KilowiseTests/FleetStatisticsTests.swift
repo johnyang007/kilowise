@@ -1,3 +1,4 @@
+import MapKit
 import XCTest
 @testable import Kilowise
 
@@ -302,6 +303,33 @@ final class FleetStatisticsTests: XCTestCase {
     }
 
     // MARK: - Charging sites
+
+    func testNearbySitesUseTheParkedMapScale() {
+        let center = CLLocationCoordinate2D(latitude: 37, longitude: -121)
+        let nearby = CLLocationCoordinate2D(latitude: 37.0001, longitude: -121)
+        for scale in [PlaceMapScale.preview, .fullScreen] {
+            let parked = scale.region(center: center)
+            let single = scale.region(fitting: [center])
+            XCTAssertEqual(single.span.latitudeDelta, parked.span.latitudeDelta, accuracy: 1e-9)
+            XCTAssertEqual(single.span.longitudeDelta, parked.span.longitudeDelta, accuracy: 1e-9)
+            let pair = scale.region(fitting: [center, nearby])
+            XCTAssertEqual(pair.span.latitudeDelta, parked.span.latitudeDelta, accuracy: 1e-7)
+        }
+    }
+
+    func testDistantSitesFitWithRoomForTheBubbles() {
+        let sites = [
+            CLLocationCoordinate2D(latitude: 37, longitude: -121),
+            CLLocationCoordinate2D(latitude: 38, longitude: -120)
+        ]
+        for scale in [PlaceMapScale.preview, .fullScreen] {
+            let region = scale.region(fitting: sites)
+            XCTAssertEqual(region.center.latitude, 37.5)
+            XCTAssertEqual(region.center.longitude, -120.5)
+            XCTAssertGreaterThan(region.span.latitudeDelta, 1)
+            XCTAssertGreaterThan(region.span.longitudeDelta, 1)
+        }
+    }
 
     func testSitesGroupByAddressAndShareSumsToOne() {
         let sites = ChargingSiteBuilder.sites(from: [

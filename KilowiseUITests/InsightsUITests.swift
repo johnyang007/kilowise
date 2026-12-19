@@ -46,7 +46,20 @@ final class InsightsUITests: XCTestCase {
         scroll(to: "charging-ledger-card", in: app).tap()
         scroll(to: "segment-energy", in: app).tap()
         expect("ledger-chart-energy", in: app)
-        scroll(to: "charging-map", in: app, isContainer: true)
+    }
+
+    func testChargingPlacesOpenFullScreenAndReturnToTheLedger() {
+        let app = launchInsights()
+        scroll(to: "charging-ledger-card", in: app).tap()
+        let preview = scrollClear(to: "charging-map", in: app)
+        XCTAssertGreaterThan(preview.frame.height, 240)
+        preview.tap()
+        expect("charging-map-screen", in: app)
+        expect("charging-map-reset", in: app).tap()
+        expect("charging-map-close", in: app).tap()
+        XCTAssertTrue(waitUntil { !self.element("charging-map-screen", in: app).exists })
+        expect("charging-ledger-screen", in: app)
+        XCTAssertTrue(waitUntil { preview.isHittable })
     }
 
     func testDrivingSwitchesBetweenDistanceAndUse() {

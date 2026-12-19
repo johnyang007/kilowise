@@ -190,6 +190,24 @@ enum RoutePicture {
     }
 }
 
+/// The parked car and nearby charging sites share the same street-level framing.
+enum PlaceMapScale: Double {
+    case preview = 300
+    case fullScreen = 700
+
+    func region(center: CLLocationCoordinate2D) -> MKCoordinateRegion {
+        MKCoordinateRegion(center: center, latitudinalMeters: rawValue, longitudinalMeters: rawValue)
+    }
+
+    func region(fitting coordinates: [CLLocationCoordinate2D]) -> MKCoordinateRegion {
+        let bounds = RoutePicture.region(for: coordinates, minimumSpan: 0)
+        var result = region(center: bounds.center)
+        result.span.latitudeDelta = max(result.span.latitudeDelta, bounds.span.latitudeDelta)
+        result.span.longitudeDelta = max(result.span.longitudeDelta, bounds.span.longitudeDelta)
+        return result
+    }
+}
+
 private extension UIBezierPath {
     convenience init(_ coordinates: [CLLocationCoordinate2D], on snapshot: MKMapSnapshotter.Snapshot) {
         self.init()
