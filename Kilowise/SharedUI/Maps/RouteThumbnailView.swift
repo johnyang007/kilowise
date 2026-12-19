@@ -539,11 +539,11 @@ struct RouteSnapshotView: View {
     }
 }
 
-private extension Image {
+extension Image {
     /// `scaledToFill` without letting the image dictate the layout size.
     func scaledToFillFrame() -> some View {
         aspectRatio(contentMode: .fill)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .clipped()
     }
 }

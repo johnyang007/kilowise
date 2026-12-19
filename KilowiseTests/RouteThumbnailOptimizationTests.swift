@@ -1,5 +1,6 @@
 import os
 import SwiftData
+import SwiftUI
 import UIKit
 import XCTest
 @testable import Kilowise
@@ -481,6 +482,33 @@ final class RouteThumbnailOptimizationTests: XCTestCase {
         XCTAssertEqual(drive2.drive.driveDetails.count, 2)
 
         XCTAssertNil(repository.cachedDetailPayload(serverID: serverID, carID: 1, driveID: 3), "In-progress drive is not kept")
+    }
+
+    // MARK: - scaledToFillFrame
+
+    func testScaledToFillFrameNeverExpandsBeyondProposedBounds() {
+        func bitmap(width: CGFloat, height: CGFloat) -> UIImage {
+            UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { ctx in
+                UIColor.systemBlue.setFill()
+                ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            }
+        }
+        func measured(_ image: UIImage, height: CGFloat, in container: CGSize) -> CGSize {
+            let view = Image(uiImage: image)
+                .resizable()
+                .scaledToFillFrame()
+                .frame(height: height)
+                .frame(maxWidth: .infinity)
+            return UIHostingController(rootView: view).sizeThatFits(in: container)
+        }
+
+        let wideInNarrow = measured(bitmap(width: 688, height: 260), height: 260, in: CGSize(width: 361, height: 852))
+        XCTAssertEqual(wideInNarrow.width, 361, accuracy: 0.5)
+        XCTAssertEqual(wideInNarrow.height, 260, accuracy: 0.5)
+
+        let tallInWide = measured(bitmap(width: 200, height: 600), height: 150, in: CGSize(width: 688, height: 393))
+        XCTAssertEqual(tallInWide.width, 688, accuracy: 0.5)
+        XCTAssertEqual(tallInWide.height, 150, accuracy: 0.5)
     }
 
     // MARK: - Helpers
