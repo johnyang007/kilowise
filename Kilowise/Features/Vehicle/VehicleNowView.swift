@@ -78,7 +78,11 @@ struct VehicleNowView: View {
             case .location(let coordinate): CarLocationView(coordinate: coordinate)
             }
         }
-        .task(id: LatestKey(car: environment.selectedCar, revision: environment.historyRevision)) {
+        .task(id: LatestKey(
+            car: environment.selectedCar,
+            revision: environment.historyRevision,
+            placesRevision: environment.placeAddresses.revision
+        )) {
             latest = LatestActivity.load(environment: environment, context: context)
         }
         // The stream follows one car. The others are asked, now and then, while
@@ -95,6 +99,7 @@ struct VehicleNowView: View {
     private struct LatestKey: Equatable {
         let car: CarIdentity?
         let revision: Int
+        let placesRevision: Int
     }
 
     // MARK: - Cards
@@ -191,12 +196,18 @@ enum LatestActivity: Equatable {
         }
     }
 
-    static func latest(drive: DriveRecord?, charge: ChargeRecord?) -> LatestActivity? {
+    static func latest(
+        drive: DriveRecord?,
+        charge: ChargeRecord?,
+        fallback: (CoordinateDTO) -> String? = { _ in nil }
+    ) -> LatestActivity? {
         switch (drive, charge) {
         case let (drive?, charge?):
-            (drive.endDate ?? .distantPast) >= (charge.endDate ?? .distantPast) ? .drive(DriveEntry(drive)) : .charge(ChargeEntry(charge))
-        case let (drive?, nil): .drive(DriveEntry(drive))
-        case let (nil, charge?): .charge(ChargeEntry(charge))
+            (drive.endDate ?? .distantPast) >= (charge.endDate ?? .distantPast)
+                ? .drive(DriveEntry(drive, fallback: fallback))
+                : .charge(ChargeEntry(charge, fallback: fallback))
+        case let (drive?, nil): .drive(DriveEntry(drive, fallback: fallback))
+        case let (nil, charge?): .charge(ChargeEntry(charge, fallback: fallback))
         case (nil, nil): nil
         }
     }
@@ -204,10 +215,13 @@ enum LatestActivity: Equatable {
     @MainActor
     static func load(environment: AppEnvironment, context: ModelContext) -> LatestActivity? {
         guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else { return nil }
-        return latest(
-            drive: DriveRepository(context: context).latest(serverID: profile.id, carID: vehicle.id),
-            charge: ChargeRepository(context: context).latest(serverID: profile.id, carID: vehicle.id)
+        let drive = DriveRepository(context: context).latest(serverID: profile.id, carID: vehicle.id)
+        let charge = ChargeRepository(context: context).latest(serverID: profile.id, carID: vehicle.id)
+        environment.enqueueMissingPlaceNames(
+            for: drive.map { [$0] } ?? [],
+            charges: charge.map { [$0] } ?? []
         )
+        return latest(drive: drive, charge: charge) { environment.placeAddresses.cachedName(for: $0) }
     }
 }
 

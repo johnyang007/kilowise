@@ -570,6 +570,14 @@ final class ChargeRepository: ChargeRepositoryProtocol {
         return (try? context.fetch(descriptor))?.first
     }
 
+    /// The charge as listed, for the detail page to fall back on when a cached
+    /// detail payload pre-dates a server-side address backfill.
+    func record(serverID: UUID, carID: Int, chargeID: Int) -> ChargeRecord? {
+        let key = ChargeRecord.key(serverID: serverID, carID: carID, id: chargeID)
+        let descriptor = FetchDescriptor<ChargeRecord>(predicate: #Predicate { $0.cacheKey == key })
+        return try? context.fetch(descriptor).first
+    }
+
     func refresh(client: any VehicleDataAPI, serverID: UUID, carID: Int, page: Int, filter: DateRangeFilter) async throws -> [ChargeRecord] {
         let response = try await client.charges(carID: carID, page: page, show: 30, filter: filter)
         for dto in response.charges {

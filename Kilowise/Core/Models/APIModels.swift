@@ -243,6 +243,9 @@ struct CoordinateDTO: Codable, Hashable, Sendable {
     /// when it has none.
     var isReported: Bool { abs(latitude) > 0.0001 || abs(longitude) > 0.0001 }
 
+    /// Itself when reported, or nil for null island.
+    var reported: CoordinateDTO? { isReported ? self : nil }
+
     /// Where to draw this on Apple's map.
     ///
     /// Every map in the app takes its coordinates from here. They are drawn as
@@ -484,6 +487,11 @@ struct ChargeDetailDTO: Codable, Identifiable, Sendable {
     let batteryDetails: LevelWindowDTO?
     let rangeRated: RangeWindowDTO?
     var id: Int { chargeId }
+
+    var reportedCoordinate: CoordinateDTO? {
+        guard let latitude, let longitude else { return nil }
+        return CoordinateDTO(latitude: latitude, longitude: longitude).reported
+    }
 }
 struct ChargePointDTO: Codable, Identifiable, Sendable {
     let detailId: Int; let date: FlexibleDate?; let batteryLevel: Int?; let usableBatteryLevel: Int?

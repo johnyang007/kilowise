@@ -24,6 +24,17 @@ struct DriveDetailView: View {
     /// The route from every sample, simplified finely enough to zoom into. Only
     /// once the full-screen map has asked for it.
     @State private var detailedRoute: [CoordinateDTO]?
+    /// Summary addresses and endpoint coordinates from `DriveRecord`, used both
+    /// when a cached `DetailCacheRecord` pre-dates a server address backfill and
+    /// as coordinates for client-side fallback geocoding.
+    @State private var summaryEndpoints = SummaryEndpoints()
+
+    private struct SummaryEndpoints {
+        var startAddress: String?
+        var endAddress: String?
+        var startCoordinate: CoordinateDTO?
+        var endCoordinate: CoordinateDTO?
+    }
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
 
@@ -56,6 +67,7 @@ struct DriveDetailView: View {
         // The charts are worked out in the units on screen, which can change
         // under an open page.
         .task(id: LoadKey(driveID: driveID, units: units)) { await load() }
+        .onChange(of: environment.historyRevision) { refreshSummaryEndpoints() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("drive-detail-screen")
     }
@@ -170,7 +182,28 @@ struct DriveDetailView: View {
     }
 
     private func title(_ detail: DriveDetailDTO) -> String {
-        DriveEntry.route(from: detail.startAddress, to: detail.endAddress, locale: locale)
+        let startCoordinate = summaryEndpoints.startCoordinate ?? detail.driveDetails.first?.coordinate.reported
+        let endCoordinate = detail.endDate?.value != nil
+            ? (summaryEndpoints.endCoordinate ?? detail.driveDetails.last?.coordinate.reported)
+            : nil
+        let origin = detail.startAddress?.nilIfEmpty
+            ?? summaryEndpoints.startAddress?.nilIfEmpty
+            ?? environment.cachedPlaceName(for: startCoordinate)
+        let destination = detail.endAddress?.nilIfEmpty
+            ?? summaryEndpoints.endAddress?.nilIfEmpty
+            ?? environment.cachedPlaceName(for: endCoordinate)
+        return DriveEntry.route(from: origin, to: destination, locale: locale)
+    }
+
+    private func refreshSummaryEndpoints() {
+        guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle,
+              let record = DriveRepository(context: context).record(serverID: profile.id, carID: vehicle.id, driveID: driveID) else { return }
+        summaryEndpoints = SummaryEndpoints(
+            startAddress: record.startAddress,
+            endAddress: record.endAddress,
+            startCoordinate: record.startCoordinate,
+            endCoordinate: record.endCoordinate
+        )
     }
 
     /// "Mon, Dec 14 at 08:20 – 08:46"
@@ -184,8 +217,20 @@ struct DriveDetailView: View {
     private func load() async {
         guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else { return }
         let repository = DriveRepository(context: context)
-        if detail == nil, preview == nil, let record = repository.record(serverID: profile.id, carID: vehicle.id, driveID: driveID) {
-            preview = Preview(record)
+        if let record = repository.record(serverID: profile.id, carID: vehicle.id, driveID: driveID) {
+            summaryEndpoints = SummaryEndpoints(
+                startAddress: record.startAddress,
+                endAddress: record.endAddress,
+                startCoordinate: record.startCoordinate,
+                endCoordinate: record.endCoordinate
+            )
+            if detail == nil, preview == nil {
+                preview = Preview(record)
+            }
+            environment.enqueueMissingPlaceName(serverAddress: record.startAddress, coordinate: record.startCoordinate)
+            if record.endDate != nil {
+                environment.enqueueMissingPlaceName(serverAddress: record.endAddress, coordinate: record.endCoordinate)
+            }
         }
         do {
             let loaded = try await repository.detail(
@@ -229,6 +274,14 @@ struct DriveDetailView: View {
         detail = drive
         isSampled = loaded.isSampled
         preview = nil
+        let startAddress = drive.startAddress?.nilIfEmpty ?? summaryEndpoints.startAddress?.nilIfEmpty
+        let endAddress = drive.endAddress?.nilIfEmpty ?? summaryEndpoints.endAddress?.nilIfEmpty
+        let startCoordinate = summaryEndpoints.startCoordinate ?? drive.driveDetails.first?.coordinate.reported
+        let endCoordinate = summaryEndpoints.endCoordinate ?? drive.driveDetails.last?.coordinate.reported
+        environment.enqueueMissingPlaceName(serverAddress: startAddress, coordinate: startCoordinate)
+        if drive.endDate?.value != nil {
+            environment.enqueueMissingPlaceName(serverAddress: endAddress, coordinate: endCoordinate)
+        }
     }
 }
 

@@ -75,13 +75,15 @@ struct ChargeEntry: Identifiable, Equatable, Sendable {
 }
 
 extension DriveEntry {
-    init(_ record: DriveRecord) {
+    init(_ record: DriveRecord, fallback: (CoordinateDTO) -> String? = { _ in nil }) {
+        let origin = record.startAddress?.nilIfEmpty ?? record.startCoordinate.flatMap(fallback)
+        let destination = record.endAddress?.nilIfEmpty ?? (record.endDate != nil ? record.endCoordinate.flatMap(fallback) : nil)
         self.init(
             id: record.driveID, cacheKey: record.cacheKey, start: record.startDate, end: record.endDate,
-            origin: record.startAddress?.nilIfEmpty, destination: record.endAddress?.nilIfEmpty,
+            origin: origin, destination: destination,
             distance: record.distance, minutes: record.durationMinutes, energy: record.energy,
             efficiency: record.efficiency, startLevel: record.startLevel, endLevel: record.endLevel,
-            outsideTemperature: record.outsideTemp, stops: record.visitedEndpoints
+            outsideTemperature: record.outsideTemp, stops: record.visitedEndpoints(fallback: fallback)
         )
     }
 
@@ -98,14 +100,15 @@ extension DriveEntry {
 }
 
 extension ChargeEntry {
-    init(_ record: ChargeRecord) {
-        let position = CoordinateDTO(latitude: record.latitude ?? 0, longitude: record.longitude ?? 0)
+    init(_ record: ChargeRecord, fallback: (CoordinateDTO) -> String? = { _ in nil }) {
+        let position = record.reportedCoordinate
+        let address = record.address?.nilIfEmpty ?? position.flatMap(fallback)
         self.init(
             id: record.chargeID, cacheKey: record.cacheKey, start: record.startDate, end: record.endDate,
-            address: record.address?.nilIfEmpty, energyAdded: record.energyAdded, energyUsed: record.energyUsed,
+            address: address, energyAdded: record.energyAdded, energyUsed: record.energyUsed,
             cost: (record.cost ?? 0) > 0 ? record.cost : nil, minutes: record.durationMinutes,
             startLevel: record.startLevel, endLevel: record.endLevel,
-            coordinate: position.isReported ? position : nil,
+            coordinate: position,
             peakPower: record.peakPower, isFastCharger: record.isFastCharger
         )
     }

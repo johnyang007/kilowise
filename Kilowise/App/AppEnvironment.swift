@@ -172,6 +172,12 @@ final class AppEnvironment {
     /// that happened to end in one, which is an address from days ago presented
     /// as where the car is now.
     private(set) var livePlace = LivePlaceName()
+    /// Fallback names for history drives and charges whose server record arrived
+    /// without an address (e.g. in-progress sessions or servers without geocoding).
+    private(set) var placeAddresses = PlaceAddressCache(
+        resolver: GeocodedPlaceNames(),
+        storageURL: PlaceAddressCache.defaultStorageURL
+    )
     /// Whether the event stream is currently connected.
     var isStreamingLive = false
     /// Why the stream is not connected, when it isn't.
@@ -454,6 +460,7 @@ final class AppEnvironment {
         selectedVehicle = DemoExperience.vehicle
         // Demo mode never reaches the network, so the geocoder must not either.
         livePlace = LivePlaceName(resolver: DemoExperience.placeNames)
+        placeAddresses = PlaceAddressCache(resolver: DemoExperience.placeNames)
         demoScene = if charging { .charging } else if driving { .driving(animated: animated) } else { .parked(offline: offline) }
         showDemoVehicle()
         restoreOtherVehicleStatuses()
@@ -535,6 +542,7 @@ final class AppEnvironment {
         liveChargeSession.reset()
         liveTelemetry.reset()
         livePlace.clear()
+        placeAddresses.cancelPending()
         serverTotals = nil
         status = nil
         statusFetchedAt = nil
@@ -559,6 +567,10 @@ final class AppEnvironment {
         clearVehicleState()
         forgetOtherVehicles()
         livePlace = LivePlaceName()
+        placeAddresses = PlaceAddressCache(
+            resolver: GeocodedPlaceNames(),
+            storageURL: PlaceAddressCache.defaultStorageURL
+        )
         fleet = FleetStatistics()
         isDemoMode = false
         demoScene = nil
@@ -759,6 +771,7 @@ final class AppEnvironment {
             vehicles = []
             selectedVehicle = nil
             livePlace = LivePlaceName()
+            placeAddresses.cancelPending()
             fleet = FleetStatistics()
         }
         selectedProfile = profile
@@ -1205,6 +1218,7 @@ final class AppEnvironment {
     /// this; a unit test must not depend on Apple's geocoder answering.
     func usePlaceNamesForTesting(_ resolver: any PlaceNaming) {
         livePlace = LivePlaceName(resolver: resolver)
+        placeAddresses = PlaceAddressCache(resolver: resolver, spacing: .zero)
     }
 
     /// Feeds a reading down the same path the stream and the poll both use.
@@ -1385,6 +1399,40 @@ final class AppEnvironment {
             for: coordinate,
             precision: status.isDriving && !status.isStoppedInDrive ? .street : .address
         )
+    }
+
+    /// Cached client-side fallback name for a history coordinate. Pure read;
+    /// observes `placeAddresses.revision` so SwiftUI updates as lookups finish.
+    func cachedPlaceName(for coordinate: CoordinateDTO?) -> String? {
+        placeAddresses.cachedName(for: coordinate)
+    }
+
+    /// Schedules reverse geocoding only for drives and charges whose
+    /// server-reported address is absent.
+    func enqueueMissingPlaceNames(for drives: [DriveRecord], charges: [ChargeRecord]) {
+        var missing: [CoordinateDTO] = []
+        for drive in drives {
+            if drive.startAddress?.nilIfEmpty == nil, let start = drive.startCoordinate {
+                missing.append(start)
+            }
+            if drive.endDate != nil, drive.endAddress?.nilIfEmpty == nil, let end = drive.endCoordinate {
+                missing.append(end)
+            }
+        }
+        for charge in charges {
+            if charge.address?.nilIfEmpty == nil, let coordinate = charge.reportedCoordinate {
+                missing.append(coordinate)
+            }
+        }
+        guard !missing.isEmpty else { return }
+        placeAddresses.enqueue(missing)
+    }
+
+    /// Schedules reverse geocoding for a single coordinate when the server
+    /// supplied no address.
+    func enqueueMissingPlaceName(serverAddress: String?, coordinate: CoordinateDTO?) {
+        guard serverAddress?.nilIfEmpty == nil, let coordinate, coordinate.isReported else { return }
+        placeAddresses.enqueue([coordinate])
     }
 
     /// The position worth naming, which is not always the one on this reading.

@@ -18,14 +18,15 @@ final class InsightsModel {
     struct Key: Equatable {
         let car: CarIdentity?
         let revision: Int
+        let placesRevision: Int
         let units: UnitsDTO?
         let ratedEfficiency: Double?
         let period: InsightsPeriod
 
         /// The same car and the same records, whatever period is being shown.
         func isSameHistory(as other: Key) -> Bool {
-            car == other.car && revision == other.revision && units == other.units
-                && ratedEfficiency == other.ratedEfficiency
+            car == other.car && revision == other.revision && placesRevision == other.placesRevision
+                && units == other.units && ratedEfficiency == other.ratedEfficiency
         }
     }
 
@@ -46,6 +47,7 @@ final class InsightsModel {
     static func key(_ environment: AppEnvironment, period: InsightsPeriod) -> Key {
         Key(
             car: environment.selectedCar, revision: environment.historyRevision,
+            placesRevision: environment.placeAddresses.revision,
             units: environment.statusUnits, ratedEfficiency: environment.fleet.battery?.ratedEfficiency, period: period
         )
     }
@@ -63,13 +65,19 @@ final class InsightsModel {
             if history?.key.car != vehicle.identity { snapshot = nil }
             let drives = DriveRepository(context: context).cached(serverID: profile.id, carID: vehicle.id, limit: nil)
             let charges = ChargeRepository(context: context).cached(serverID: profile.id, carID: vehicle.id, limit: nil)
+            environment.enqueueMissingPlaceNames(for: drives, charges: charges)
+            let fallback: (CoordinateDTO) -> String? = { [placeAddresses = environment.placeAddresses] coordinate in
+                placeAddresses.cachedName(for: coordinate)
+            }
             battery = BatteryTrend(
                 drives: drives, charges: charges,
                 ratedEfficiency: key.ratedEfficiency, units: key.units
             )
             coverage = HistoryCoverage.summary(of: drives.compactMap(\.startDate) + charges.compactMap(\.startDate))
             history = History(
-                key: key, drives: drives.map { DriveEntry($0) }, charges: charges.map { ChargeEntry($0) }
+                key: key,
+                drives: drives.map { DriveEntry($0, fallback: fallback) },
+                charges: charges.map { ChargeEntry($0, fallback: fallback) }
             )
         }
         guard let history else { return }

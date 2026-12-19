@@ -14,6 +14,8 @@ struct ChargeDetailView: View {
     @State private var charts: [TelemetrySeries] = []
     @State private var errorMessage: String?
     @State private var shared: SummaryCardContent?
+    @State private var summaryAddress: String?
+    @State private var summaryCoordinate: CoordinateDTO?
 
     var body: some View {
         DetailPage {
@@ -37,6 +39,7 @@ struct ChargeDetailView: View {
         }
         .sheet(item: $shared) { SummaryCardShareSheet(content: $0) }
         .task(id: chargeID) { await load() }
+        .onChange(of: environment.historyRevision) { refreshSummaryLocation() }
         .task(id: PollingKey(isActive: scenePhase == .active, isOngoing: isOngoing)) { await poll() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("charge-detail-screen")
@@ -54,7 +57,7 @@ struct ChargeDetailView: View {
         GlassCard {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(detail.address?.nilIfEmpty ?? locale.appString("Location not reported"))
+                    Text(resolvedAddress(detail) ?? locale.appString("Location not reported"))
                         .textRole(.metric)
                         .foregroundStyle(DS.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -124,7 +127,7 @@ struct ChargeDetailView: View {
         }
         return SummaryCardContent(
             id: "charge-\(chargeID)",
-            title: detail.address?.nilIfEmpty ?? locale.appString(figures.kind.title),
+            title: resolvedAddress(detail) ?? locale.appString(figures.kind.title),
             subtitle: SummaryCardContent.subtitle(car: environment.selectedVehicle?.name, date: detail.startDate?.value),
             figures: [
                 figure("Energy added", ValueFormatting.number(detail.chargeEnergyAdded, unit: "kWh")),
@@ -137,16 +140,39 @@ struct ChargeDetailView: View {
         )
     }
 
+    private func resolvedAddress(_ detail: ChargeDetailDTO) -> String? {
+        detail.address?.nilIfEmpty
+            ?? summaryAddress?.nilIfEmpty
+            ?? environment.cachedPlaceName(for: detail.reportedCoordinate ?? summaryCoordinate)
+    }
+
+    private func refreshSummaryLocation() {
+        guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle,
+              let record = ChargeRepository(context: context).record(serverID: profile.id, carID: vehicle.id, chargeID: chargeID) else { return }
+        summaryAddress = record.address
+        summaryCoordinate = record.reportedCoordinate
+    }
+
     private func load() async {
         guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else { return }
+        let repository = ChargeRepository(context: context)
+        if let record = repository.record(serverID: profile.id, carID: vehicle.id, chargeID: chargeID) {
+            summaryAddress = record.address
+            summaryCoordinate = record.reportedCoordinate
+            environment.enqueueMissingPlaceName(serverAddress: record.address, coordinate: record.reportedCoordinate)
+        }
         do {
-            let loaded = try await ChargeRepository(context: context).detail(
+            let loaded = try await repository.detail(
                 client: environment.client(for: profile), serverID: profile.id, carID: vehicle.id, chargeID: chargeID
             )
             guard !Task.isCancelled else { return }
             charts = loaded.charts()
             detail = loaded
             errorMessage = nil
+            environment.enqueueMissingPlaceName(
+                serverAddress: loaded.address?.nilIfEmpty ?? summaryAddress?.nilIfEmpty,
+                coordinate: loaded.reportedCoordinate ?? summaryCoordinate
+            )
         } catch {
             if error is CancellationError || Task.isCancelled { return }
             errorMessage = error.userFacingMessage

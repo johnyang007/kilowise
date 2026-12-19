@@ -151,12 +151,22 @@ extension VisitedEndpoint {
 extension DriveRecord {
     /// Both ends of the drive, for whichever of them has coordinates.
     var visitedEndpoints: [VisitedEndpoint] {
+        visitedEndpoints(fallback: { _ in nil })
+    }
+
+    /// Both ends of the drive, falling back to `fallback` when the server
+    /// reported no address for a coordinate.
+    func visitedEndpoints(fallback: (CoordinateDTO) -> String?) -> [VisitedEndpoint] {
         var endpoints: [VisitedEndpoint] = []
         if let latitude = startLatitude, let longitude = startLongitude, let date = startDate {
-            endpoints.append(VisitedEndpoint(date: date, label: startAddress, latitude: latitude, longitude: longitude))
+            let coordinate = CoordinateDTO(latitude: latitude, longitude: longitude)
+            let label = startAddress?.nilIfEmpty ?? coordinate.reported.flatMap(fallback)
+            endpoints.append(VisitedEndpoint(date: date, label: label, latitude: latitude, longitude: longitude))
         }
         if let latitude = endLatitude, let longitude = endLongitude, let date = endDate ?? startDate {
-            endpoints.append(VisitedEndpoint(date: date, label: endAddress, latitude: latitude, longitude: longitude))
+            let coordinate = CoordinateDTO(latitude: latitude, longitude: longitude)
+            let label = endAddress?.nilIfEmpty ?? (endDate != nil ? coordinate.reported.flatMap(fallback) : nil)
+            endpoints.append(VisitedEndpoint(date: date, label: label, latitude: latitude, longitude: longitude))
         }
         return endpoints
     }

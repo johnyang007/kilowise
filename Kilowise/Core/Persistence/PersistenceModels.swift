@@ -125,6 +125,16 @@ final class DriveRecord {
         }
     }
 
+    var startCoordinate: CoordinateDTO? {
+        guard let startLatitude, let startLongitude else { return nil }
+        return CoordinateDTO(latitude: startLatitude, longitude: startLongitude).reported
+    }
+
+    var endCoordinate: CoordinateDTO? {
+        guard let endLatitude, let endLongitude else { return nil }
+        return CoordinateDTO(latitude: endLatitude, longitude: endLongitude).reported
+    }
+
     static func key(serverID: UUID, carID: Int, id: Int) -> String { "\(serverID.uuidString):\(carID):drive:\(id)" }
 }
 
@@ -159,6 +169,11 @@ final class ChargeRecord {
         startRatedRange = dto.rangeRated?.startRange
         endRatedRange = dto.rangeRated?.endRange
         outsideTemp = dto.outsideTempAvg
+    }
+
+    var reportedCoordinate: CoordinateDTO? {
+        guard let latitude, let longitude else { return nil }
+        return CoordinateDTO(latitude: latitude, longitude: longitude).reported
     }
 
     static func key(serverID: UUID, carID: Int, id: Int) -> String { "\(serverID.uuidString):\(carID):charge:\(id)" }

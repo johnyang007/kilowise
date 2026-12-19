@@ -51,7 +51,11 @@ struct ActivityTabView: View {
                 units: units
             )
         }
-        .task(id: LoadKey(car: environment.selectedCar, revision: environment.historyRevision)) { load() }
+        .task(id: LoadKey(
+            car: environment.selectedCar,
+            revision: environment.historyRevision,
+            placesRevision: environment.placeAddresses.revision
+        )) { load() }
         .onChange(of: environment.selectedCar) {
             filter = ActivityFilter()
             isSearching = false
@@ -63,6 +67,7 @@ struct ActivityTabView: View {
     private struct LoadKey: Equatable {
         let car: CarIdentity?
         let revision: Int
+        let placesRevision: Int
     }
 
     private func load() {
@@ -72,8 +77,14 @@ struct ActivityTabView: View {
             hasLoaded = false
             return
         }
-        drives = DriveRepository(context: context).cached(serverID: profile.id, carID: vehicle.id, limit: nil).map(DriveEntry.init)
-        charges = ChargeRepository(context: context).cached(serverID: profile.id, carID: vehicle.id, limit: nil).map(ChargeEntry.init)
+        let driveRecords = DriveRepository(context: context).cached(serverID: profile.id, carID: vehicle.id, limit: nil)
+        let chargeRecords = ChargeRepository(context: context).cached(serverID: profile.id, carID: vehicle.id, limit: nil)
+        environment.enqueueMissingPlaceNames(for: driveRecords, charges: chargeRecords)
+        let fallback: (CoordinateDTO) -> String? = { [placeAddresses = environment.placeAddresses] coordinate in
+            placeAddresses.cachedName(for: coordinate)
+        }
+        drives = driveRecords.map { DriveEntry($0, fallback: fallback) }
+        charges = chargeRecords.map { ChargeEntry($0, fallback: fallback) }
         hasLoaded = true
     }
 
