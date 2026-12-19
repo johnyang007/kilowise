@@ -214,7 +214,18 @@ struct CarDTO: Decodable, Identifiable, Sendable {
 struct CarDetailsDTO: Codable, Sendable { let model: String?; let trimBadging: String?; let efficiency: Double? }
 struct TeslaMateStatsDTO: Decodable, Sendable { let totalCharges: Int?; let totalDrives: Int?; let totalUpdates: Int? }
 
-struct StatusDataDTO: Decodable, Sendable { let car: CarReferenceDTO; let status: VehicleStatus; let units: UnitsDTO? }
+struct StatusDataDTO: Decodable, Sendable {
+    let car: CarReferenceDTO
+    let status: VehicleStatus
+    let units: UnitsDTO?
+    /// Whether the backend's live MQTT broker is connected. `nil` when the
+    /// response did not report `meta.live` (legacy servers or local fixtures).
+    var isLiveSourceConnected: Bool? = nil
+
+    private enum CodingKeys: String, CodingKey {
+        case car, status, units
+    }
+}
 struct VehicleStatus: Codable, Sendable {
     let displayName: String?
     let state: String?

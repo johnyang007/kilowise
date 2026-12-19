@@ -132,10 +132,75 @@ final class LiveStreamEndToEndTests: XCTestCase {
         collector.cancel()
 
         XCTAssertTrue(request.contains("GET /v1/vehicles/1/stream"), request)
-        XCTAssertTrue(request.contains("min_interval=0.4"), "The app pins the rate rather than inheriting a default")
+        XCTAssertTrue(request.contains("min_interval=1.0"), "The app pins the standard driving rate rather than inheriting a default")
         XCTAssertTrue(request.contains("units=teslamate"), "Both routes must report on one scale")
+        XCTAssertFalse(request.contains("mode=delta"), "Legacy default stream stays in full mode")
+        XCTAssertFalse(request.contains("adaptive=true"), "Legacy default stream omits adaptive")
         XCTAssertTrue(request.lowercased().contains("accept: text/event-stream"), request)
         XCTAssertTrue(request.contains("Authorization: Bearer token"), "Every route needs the token")
+    }
+
+    func testDeltaAdaptiveHighFrequencyRequestCarriesExpectedParameters() async throws {
+        var configured = stream(server)
+        configured.minimumInterval = LiveStateStream.highFrequencyInterval
+        configured.mode = .delta
+        configured.adaptive = true
+
+        let events = configured.events(carID: 1)
+        let collector = Task {
+            for await _ in events { break }
+        }
+        let request = server.recordedRequest()
+        collector.cancel()
+
+        XCTAssertTrue(request.contains("min_interval=0.5"), request)
+        XCTAssertTrue(request.contains("mode=delta"), request)
+        XCTAssertTrue(request.contains("adaptive=true"), request)
+    }
+
+    func testDeltaPatchesAreReassembledEndToEndOverLoopback() async throws {
+        var configured = stream(server)
+        configured.mode = .delta
+        configured.adaptive = true
+
+        let events = await collect(3, from: configured) { [server] in
+            server?.send(state: Self.body(speed: 45, level: 71), id: 1)
+            usleep(60_000)
+            server?.send(patch: #"{"data":{"state":{"driving":{"speed":52.0}}}}"#, id: 2)
+            usleep(60_000)
+            server?.send(patch: #"{"data":{"state":{"battery":{"level":70},"driving":{"speed":null}}}}"#, id: 3)
+        }
+
+        let states = events.compactMap(\.state)
+        XCTAssertEqual(states.count, 3)
+        XCTAssertEqual(states[0].status.drivingDetails?.speed, 45)
+        XCTAssertEqual(states[1].status.drivingDetails?.speed, 52)
+        XCTAssertEqual(states[1].status.batteryDetails?.batteryLevel, 71)
+        XCTAssertEqual(states[2].status.batteryDetails?.batteryLevel, 70)
+        XCTAssertNil(states[2].status.drivingDetails?.speed, "Null in merge patch must clear the field")
+    }
+
+    func testDeltaSequenceGapTriggersImmediateReconnectForFreshSnapshot() async throws {
+        var configured = stream(server)
+        configured.mode = .delta
+        configured.backoff = [10]
+
+        let events = await collect(2, from: configured, timeout: 8) { [server] in
+            server?.send(state: Self.body(speed: 30), id: 1)
+            usleep(80_000)
+            // Skip sequence 2 -> triggers immediate resync reconnect without waiting 10s backoff.
+            server?.send(patch: #"{"data":{"state":{"driving":{"speed":99}}}}"#, id: 3)
+            let deadline = Date().addingTimeInterval(4)
+            while Date() < deadline, (server?.streamConnectionCount ?? 0) < 2 {
+                usleep(20_000)
+            }
+            usleep(60_000)
+            server?.send(state: Self.body(speed: 42), id: 1)
+        }
+
+        let speeds = events.compactMap(\.state).compactMap { $0.status.drivingDetails?.speed }
+        XCTAssertEqual(speeds, [30, 42])
+        XCTAssertEqual(server.streamConnectionCount, 2)
     }
 
     func testADroppedConnectionIsReportedAndReconnected() async throws {

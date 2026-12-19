@@ -22,6 +22,7 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
     private let decoder: JSONDecoder
     private let timeout: TimeInterval
     private let driveDetailSupport: DriveDetailSupport
+    private let liveStreamSupport: LiveStreamSupport
 
     /// Ask for the units the server itself is configured for, so the app keeps
     /// rendering in the owner's chosen scale without having to convert.
@@ -36,9 +37,11 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         authentication: Authentication,
         transport: any HTTPTransport = URLSession.shared,
         timeout: TimeInterval = 30,
-        driveDetailSupport: DriveDetailSupport = .shared
+        driveDetailSupport: DriveDetailSupport = .shared,
+        liveStreamSupport: LiveStreamSupport = .shared
     ) {
         self.driveDetailSupport = driveDetailSupport
+        self.liveStreamSupport = liveStreamSupport
         self.baseURL = baseURL
         self.authentication = authentication
         self.transport = transport
@@ -52,6 +55,16 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
 
     func capabilities() async throws -> BackendCapabilities {
         try await get("v1", as: BackendDiscoveryDTO.self).data
+    }
+
+    /// Negotiated SSE stream extensions for this server. Falls back to legacy
+    /// full-frame streaming if `/v1` cannot be probed.
+    func liveStreamCapabilities() async -> LiveStreamCapabilities {
+        do {
+            return try await liveStreamSupport.capabilities(for: baseURL) { try await capabilities() }
+        } catch {
+            return .legacy
+        }
     }
 
     // MARK: - VehicleDataAPI
@@ -401,7 +414,8 @@ extension BackendEnvelope where T == BackendStateWrapperDTO {
         StatusDataDTO(
             car: CarReferenceDTO(carId: carID, carName: data.state.name),
             status: data.state.vehicleStatus,
-            units: meta?.units?.unitsDTO
+            units: meta?.units?.unitsDTO,
+            isLiveSourceConnected: meta?.live?.connected
         )
     }
 }
@@ -426,6 +440,37 @@ private extension DateRangeFilter {
         if let minimumDistance { items.append(URLQueryItem(name: "min_distance", value: String(minimumDistance))) }
         if let maximumDistance { items.append(URLQueryItem(name: "max_distance", value: String(maximumDistance))) }
         return items
+    }
+}
+
+/// Whether each server supports delta patches and adaptive throttling on `/stream`.
+///
+/// Probed once per server URL from `/v1`. A failed probe is not cached so a
+/// transient outage does not permanently lock a server into legacy full frames.
+struct LiveStreamCapabilities: Equatable, Sendable {
+    let supportsDelta: Bool
+    let supportsAdaptive: Bool
+
+    static let legacy = LiveStreamCapabilities(supportsDelta: false, supportsAdaptive: false)
+}
+
+actor LiveStreamSupport {
+    static let shared = LiveStreamSupport()
+
+    private var cached: [URL: LiveStreamCapabilities] = [:]
+
+    func capabilities(
+        for server: URL,
+        probe: @Sendable () async throws -> BackendCapabilities
+    ) async throws -> LiveStreamCapabilities {
+        if let known = cached[server] { return known }
+        let caps = try await probe()
+        let resolved = LiveStreamCapabilities(
+            supportsDelta: caps.supportsDeltaStream,
+            supportsAdaptive: caps.supportsAdaptiveStream
+        )
+        cached[server] = resolved
+        return resolved
     }
 }
 

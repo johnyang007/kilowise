@@ -93,6 +93,150 @@ final class EventFramingTests: XCTestCase {
     func testFieldsOtherThanDataAreIgnored() {
         XCTAssertEqual(bodies(["id: 7", "retry: 5000", "event: state", "data: x", ""]), ["x"])
     }
+
+    func testConsumeEventPreservesEventNameAndIDAndResetsBetweenEvents() {
+        var framing = EventFraming()
+        let raw = "id: 1\nevent: state\ndata: {\"a\":1}\n\nid: 2\nevent: patch\ndata: {\"a\":2}\n\ndata: {\"a\":3}\n\n"
+        let events = Array(raw.utf8).compactMap { framing.consumeEvent(byte: $0) }
+        XCTAssertEqual(events.count, 3)
+        XCTAssertEqual(events[0].name, "state")
+        XCTAssertEqual(events[0].id, "1")
+        XCTAssertEqual(String(decoding: events[0].data, as: UTF8.self), "{\"a\":1}")
+        XCTAssertEqual(events[1].name, "patch")
+        XCTAssertEqual(events[1].id, "2")
+        XCTAssertEqual(String(decoding: events[1].data, as: UTF8.self), "{\"a\":2}")
+        XCTAssertNil(events[2].name, "Event metadata must not leak into subsequent events")
+        XCTAssertNil(events[2].id)
+    }
+}
+
+final class LiveStateAssemblerTests: XCTestCase {
+    private let baseSnapshot = """
+    {"data":{"state":{"vehicle_id":1,"state":"driving","state_since":"2026-08-21T02:32:18Z",
+    "name":"wyy","healthy":true,
+    "location":{"latitude":37.36705,"longitude":-121.983088,"geofence":"Home","heading":120,"elevation":31},
+    "battery":{"level":71,"usable_level":71,"buffer":0,"range":234.8,"range_rated":234.8},
+    "climate":{"inside_temperature":21.5,"outside_temperature":19.0,"is_on":false},
+    "driving":{"shift_state":"D","speed":63.0,"power":34.0,"odometer":33938.43,"is_user_present":true,"autopilot":null},
+    "charging":{"plugged_in":false,"state":"Disconnected"},
+    "security":{"locked":true,"sentry_mode":false},
+    "tyres":{"front_left":{"pressure":2.825,"warning":false}},
+    "software":{"version":"2026.21.6"}}},
+    "meta":{"source":"mixed","live":{"available":true,"connected":true},
+    "units":{"length":"mi","temperature":"C","pressure":"psi","range":"rated"}}}
+    """
+
+    func testMergePatchUpdatesNestedFieldsAndRetractsNulls() throws {
+        let base = try JSONDecoder().decode(
+            JSONValue.self,
+            from: Data(#"{"a":{"x":1,"y":2},"b":"keep"}"#.utf8)
+        )
+        let patch = try JSONDecoder().decode(
+            JSONValue.self,
+            from: Data(#"{"a":{"y":null,"z":3}}"#.utf8)
+        )
+        let merged = base.applyingMergePatch(patch)
+        let expected = try JSONDecoder().decode(
+            JSONValue.self,
+            from: Data(#"{"a":{"x":1,"z":3},"b":"keep"}"#.utf8)
+        )
+        XCTAssertEqual(merged, expected)
+    }
+
+    func testAssemblerAppliesSequentialPatchesAndPreservesAutopilotContract() throws {
+        var assembler = LiveStateAssembler(carID: 1)
+
+        // Initial snapshot: autopilot is nil, geofence is "Home", live connected is true.
+        let initial = assembler.consume(.init(name: "state", id: "1", data: Data(baseSnapshot.utf8)))
+        guard case .state(let first) = initial else {
+            return XCTFail("Expected initial state")
+        }
+        XCTAssertEqual(first.status.drivingDetails?.speed, 63)
+        XCTAssertEqual(first.status.carGeodata?.geofence, "Home")
+        XCTAssertNil(first.status.drivingDetails?.autopilotState)
+        XCTAssertNil(first.status.drivingDetails?.isAutopilotEngaged)
+        XCTAssertEqual(first.isLiveSourceConnected, true)
+
+        // Patch 2: speed changes, geofence retracts to null, autopilot transitions from null to empty block.
+        let patch2 = """
+        {"data":{"state":{"location":{"geofence":null},"driving":{"speed":72.5,"autopilot":{"state":null,"engaged":null}}}},
+        "meta":{"live":{"connected":true}}}
+        """
+        guard case .state(let second) = assembler.consume(.init(name: "patch", id: "2", data: Data(patch2.utf8))) else {
+            return XCTFail("Expected patched state")
+        }
+        XCTAssertEqual(second.status.drivingDetails?.speed, 72.5)
+        XCTAssertEqual(second.status.drivingDetails?.power, 34.0, "Unchanged sibling fields survive")
+        XCTAssertNil(second.status.carGeodata?.geofence, "RFC 7396 null retracts optional field")
+        XCTAssertNil(second.status.drivingDetails?.autopilotState)
+        XCTAssertNil(second.status.drivingDetails?.isAutopilotEngaged)
+        XCTAssertEqual(second.status.batteryDetails?.batteryLevel, 71)
+        XCTAssertEqual(second.units?.unitOfLength, "mi")
+
+        // Verify at the JSON/wire level that RFC 7396 keeps `{}` distinct from `null` for `driving.autopilot`.
+        let rawBase = try JSONDecoder().decode(JSONValue.self, from: Data(baseSnapshot.utf8))
+        let rawPatch2 = try JSONDecoder().decode(JSONValue.self, from: Data(patch2.utf8))
+        let merged2Data = try JSONEncoder().encode(rawBase.applyingMergePatch(rawPatch2))
+        let decoded2 = try JSONDecoder.kilowise.decode(BackendEnvelope<BackendStateWrapperDTO>.self, from: merged2Data)
+        XCTAssertNotNil(decoded2.data.state.driving?.autopilot, "Non-null autopilot block must survive as non-nil")
+
+        // Patch 3: autopilot engages, live drops to disconnected.
+        let patch3 = """
+        {"data":{"state":{"driving":{"autopilot":{"state":"engaged","engaged":true}}}},
+        "meta":{"source":"database","live":{"connected":false}}}
+        """
+        guard case .state(let third) = assembler.consume(.init(name: "patch", id: "3", data: Data(patch3.utf8))) else {
+            return XCTFail("Expected third state")
+        }
+        XCTAssertEqual(third.status.drivingDetails?.autopilotState, "engaged")
+        XCTAssertEqual(third.status.drivingDetails?.isAutopilotEngaged, true)
+        XCTAssertEqual(third.isLiveSourceConnected, false)
+
+        // Patch 4: autopilot retracts back to null.
+        let patch4 = #"{"data":{"state":{"driving":{"autopilot":null}}}}"#
+        guard case .state(let fourth) = assembler.consume(.init(name: "patch", id: "4", data: Data(patch4.utf8))) else {
+            return XCTFail("Expected fourth state")
+        }
+        XCTAssertNil(fourth.status.drivingDetails?.autopilotState)
+        XCTAssertNil(fourth.status.drivingDetails?.isAutopilotEngaged)
+    }
+
+    func testAssemblerRequestsResyncOnMissingBaseOrSequenceGap() {
+        var assembler = LiveStateAssembler(carID: 1)
+
+        // Patch before any base snapshot must trigger resync.
+        if case .resyncRequired = assembler.consume(.init(name: "patch", id: "1", data: Data(#"{"data":{}}"#.utf8))) {
+            // Expected.
+        } else {
+            XCTFail("Expected resyncRequired when patch arrives before base snapshot")
+        }
+
+        // Seed base with id 1, then send id 3 (gap).
+        _ = assembler.consume(.init(name: "state", id: "1", data: Data(baseSnapshot.utf8)))
+        let gap = assembler.consume(.init(name: "patch", id: "3", data: Data(#"{"data":{"state":{"driving":{"speed":10}}}}"#.utf8)))
+        if case .resyncRequired = gap {
+            // Expected.
+        } else {
+            XCTFail("Expected resyncRequired on sequence gap")
+        }
+    }
+
+    func testAssemblerRequestsResyncOnMalformedPatchAndIgnoresUnknownEvent() {
+        var assembler = LiveStateAssembler(carID: 1)
+        _ = assembler.consume(.init(name: "state", id: "1", data: Data(baseSnapshot.utf8)))
+
+        if case .ignored = assembler.consume(.init(name: "notice", id: "2", data: Data(#"{"msg":"hi"}"#.utf8))) {
+            // Expected.
+        } else {
+            XCTFail("Unknown event types should be ignored")
+        }
+
+        if case .resyncRequired = assembler.consume(.init(name: "patch", id: "2", data: Data("not-json".utf8))) {
+            // Expected.
+        } else {
+            XCTFail("Malformed patch must trigger resync rather than silently desyncing")
+        }
+    }
 }
 
 /// The body of a `state` event is the body of `/state`. These decode the shape the

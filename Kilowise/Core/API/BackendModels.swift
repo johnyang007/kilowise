@@ -21,11 +21,18 @@ struct BackendMeta: Decodable, Sendable {
     let units: BackendUnits?
     let page: BackendPage?
     let freshness: BackendFreshness?
+    let live: BackendLiveMeta?
     /// Present when a drive detail was asked for with `detail=`; absent from a
     /// server that does not know the parameter, which then sent every sample.
     let detail: BackendDetailMeta?
     /// Ids a batch request named that this vehicle has no drive for.
     let missing: [Int]?
+}
+
+struct BackendLiveMeta: Decodable, Sendable {
+    let available: Bool?
+    let connected: Bool?
+    let reason: String?
 }
 
 struct BackendDetailMeta: Decodable, Sendable {
@@ -80,6 +87,7 @@ struct BackendCapabilities: Decodable, Sendable {
         let analytics: Analytics?
         let actions: Actions?
         let liveState: LiveState?
+        let liveStream: LiveStream?
         let units: [String]?
         let driveDetail: DriveDetail?
 
@@ -91,12 +99,21 @@ struct BackendCapabilities: Decodable, Sendable {
         }
         struct Actions: Decodable, Sendable { let enabled: Bool?; let upstream: String? }
         struct LiveState: Decodable, Sendable { let enabled: Bool?; let connected: Bool? }
+        /// Delta and adaptive SSE capabilities. Absent on older servers.
+        struct LiveStream: Decodable, Sendable {
+            let modes: [String]?
+            let adaptive: Bool?
+        }
     }
 
     /// Whether vehicle commands can be sent through this deployment.
     var supportsActions: Bool { capabilities?.actions?.enabled ?? false }
     /// Whether lock, sentry and openings will have real values.
     var supportsLiveState: Bool { capabilities?.liveState?.enabled ?? false }
+    /// Whether `/stream` supports RFC 7396 delta patch frames (`mode=delta`).
+    var supportsDeltaStream: Bool { capabilities?.liveStream?.modes?.contains("delta") ?? false }
+    /// Whether `/stream` supports activity-adaptive throttling (`adaptive=true`).
+    var supportsAdaptiveStream: Bool { capabilities?.liveStream?.adaptive ?? false }
     var analyticsQueryCount: Int { capabilities?.analytics?.queries ?? 0 }
     /// How many drives one detail request may name; nil when the server cannot batch.
     var driveBatchLimit: Int? {

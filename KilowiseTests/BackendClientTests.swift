@@ -233,13 +233,83 @@ final class BackendClientTests: XCTestCase {
         "capabilities":{"resources":["vehicles","state","positions","states"],
         "analytics":{"queries":182},"actions":{"enabled":true,"upstream":"http://x"},
         "live_state":{"enabled":true,"connected":true},
+        "live_stream":{"modes":["full","delta"],"adaptive":true},
         "units":["teslamate","metric","imperial","raw"]}}}
         """
         let capabilities = try await client(["/v1": body]).capabilities()
         XCTAssertEqual(capabilities.service, "Kilowise Server")
         XCTAssertTrue(capabilities.supportsActions)
         XCTAssertTrue(capabilities.supportsLiveState)
+        XCTAssertTrue(capabilities.supportsDeltaStream)
+        XCTAssertTrue(capabilities.supportsAdaptiveStream)
         XCTAssertEqual(capabilities.analyticsQueryCount, 182)
+    }
+
+    func testLiveStreamCapabilitiesDefaultToLegacyWhenAbsent() async throws {
+        let body = """
+        {"data":{"service":"Kilowise Server","version":"0.1.0",
+        "capabilities":{"live_state":{"enabled":true,"connected":true}}}}
+        """
+        let capabilities = try await client(["/v1": body]).capabilities()
+        XCTAssertFalse(capabilities.supportsDeltaStream)
+        XCTAssertFalse(capabilities.supportsAdaptiveStream)
+    }
+
+    func testLiveStreamSupportCachesSuccessAndRetriesAfterTransientFailure() async throws {
+        let support = LiveStreamSupport()
+        let url = URL(string: "https://cache-test.invalid")!
+        final class Counter: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value = 0
+            func increment() { lock.withLock { value += 1 } }
+            var count: Int { lock.withLock { value } }
+        }
+        let probes = Counter()
+
+        // First probe fails -> throws and must not be cached.
+        do {
+            _ = try await support.capabilities(for: url) {
+                probes.increment()
+                throw ClientError.transport
+            }
+            XCTFail("Expected probe failure")
+        } catch ClientError.transport {
+            // Expected.
+        }
+
+        let caps = try JSONDecoder.kilowise.decode(
+            BackendDiscoveryDTO.self,
+            from: Data(#"{"data":{"capabilities":{"live_stream":{"modes":["full","delta"],"adaptive":true}}}}"#.utf8)
+        ).data
+
+        let first = try await support.capabilities(for: url) {
+            probes.increment()
+            return caps
+        }
+        let second = try await support.capabilities(for: url) {
+            probes.increment()
+            return caps
+        }
+
+        XCTAssertEqual(first, LiveStreamCapabilities(supportsDelta: true, supportsAdaptive: true))
+        XCTAssertEqual(second, first)
+        XCTAssertEqual(probes.count, 2, "Failed probe retried once; successful probe was cached")
+    }
+
+    func testStatusCarriesLiveSourceConnectionFlagFromMeta() async throws {
+        let disconnectedBody = """
+        {"data":{"state":{"vehicle_id":1,"state":"asleep","battery":{"level":80}}},
+        "meta":{"source":"database","live":{"available":false,"connected":false,"reason":"disabled"}}}
+        """
+        let disconnected = try await client(["/v1/vehicles/1/state": disconnectedBody]).status(carID: 1)
+        XCTAssertEqual(disconnected.isLiveSourceConnected, false)
+
+        let connectedBody = """
+        {"data":{"state":{"vehicle_id":1,"state":"online","battery":{"level":80}}},
+        "meta":{"source":"mixed","live":{"available":true,"connected":true}}}
+        """
+        let connected = try await client(["/v1/vehicles/1/state": connectedBody]).status(carID: 1)
+        XCTAssertEqual(connected.isLiveSourceConnected, true)
     }
 
     func testAProblemDocumentsDetailBecomesTheUserFacingMessage() async throws {

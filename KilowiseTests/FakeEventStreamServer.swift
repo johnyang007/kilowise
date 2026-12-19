@@ -31,15 +31,27 @@ final class FakeEventStreamServer: @unchecked Sendable {
         private let lock = NSLock()
         private var connection: NWConnection?
         private var request = Data()
+        private var streamRequests: [String] = []
 
-        func adopt(_ connection: NWConnection) {
+        func adopt(_ connection: NWConnection, requestText: String) {
             lock.lock(); defer { lock.unlock() }
             self.connection = connection
+            self.streamRequests.append(requestText)
         }
 
         func current() -> NWConnection? {
             lock.lock(); defer { lock.unlock() }
             return connection
+        }
+
+        func connectionCount() -> Int {
+            lock.lock(); defer { lock.unlock() }
+            return streamRequests.count
+        }
+
+        func recordedStreamRequests() -> [String] {
+            lock.lock(); defer { lock.unlock() }
+            return streamRequests
         }
 
         func append(request bytes: Data) {
@@ -53,8 +65,11 @@ final class FakeEventStreamServer: @unchecked Sendable {
         }
     }
 
-    /// - Parameter statusLine: overridden by the tests that need a failure.
-    init(statusLine: String = "HTTP/1.1 200 OK") throws {
+    /// - Parameters:
+    ///   - statusLine: overridden by the tests that need a failure.
+    ///   - discoveryJSON: optional body served for `GET /v1` so capability
+    ///     negotiation tests can advertise `live_stream` features.
+    init(statusLine: String = "HTTP/1.1 200 OK", discoveryJSON: String? = nil) throws {
         listener = try NWListener(using: .tcp, on: .any)
         listener.newConnectionHandler = { [state, queue] connection in
             connection.start(queue: queue)
@@ -65,6 +80,26 @@ final class FakeEventStreamServer: @unchecked Sendable {
             connection.receive(minimumIncompleteLength: 1, maximumLength: 8_192) { data, _, _, _ in
                 if let data { state.append(request: data) }
                 let request = String(decoding: data ?? Data(), as: UTF8.self)
+                if let discoveryJSON,
+                   let firstLine = request.split(separator: "\r\n", maxSplits: 1).first,
+                   firstLine.hasPrefix("GET /v1 ") || firstLine.hasPrefix("GET /v1?") {
+                    let body = Data(discoveryJSON.utf8)
+                    let ok = [
+                        "HTTP/1.1 200 OK",
+                        "Content-Type: application/json",
+                        "Content-Length: \(body.count)",
+                        "Connection: close",
+                        "",
+                        ""
+                    ].joined(separator: "\r\n")
+                    var response = Data(ok.utf8)
+                    response.append(body)
+                    connection.send(
+                        content: response,
+                        completion: .contentProcessed { _ in connection.cancel() }
+                    )
+                    return
+                }
                 guard request.contains("/stream") else {
                     let notFound = [
                         "HTTP/1.1 404 Not Found",
@@ -80,7 +115,7 @@ final class FakeEventStreamServer: @unchecked Sendable {
                     )
                     return
                 }
-                state.adopt(connection)
+                state.adopt(connection, requestText: request)
                 let isSuccess = statusLine.contains(" 200 ")
                 var headers = [statusLine, "Cache-Control: no-store", "Connection: close"]
                 if isSuccess {
@@ -121,6 +156,12 @@ final class FakeEventStreamServer: @unchecked Sendable {
     /// made, and the deadlock reads as a broken app.
     var hasClient: Bool { state.current() != nil }
 
+    /// How many `/stream` connections this listener has accepted so far.
+    var streamConnectionCount: Int { state.connectionCount() }
+
+    /// Each `/stream` request received by this listener, in connection order.
+    var streamRequests: [String] { state.recordedStreamRequests() }
+
     /// The request line and headers the client sent, once it has connected.
     func recordedRequest(timeout: TimeInterval = 5) -> String {
         let deadline = Date().addingTimeInterval(timeout)
@@ -133,8 +174,21 @@ final class FakeEventStreamServer: @unchecked Sendable {
     }
 
     /// Writes one complete `state` event, blank line and all.
-    func send(state json: String) {
-        write("event: state\ndata: \(json)\n\n")
+    func send(state json: String, id: Int? = nil) {
+        if let id {
+            write("id: \(id)\nevent: state\ndata: \(json)\n\n")
+        } else {
+            write("event: state\ndata: \(json)\n\n")
+        }
+    }
+
+    /// Writes one complete `patch` event, blank line and all.
+    func send(patch json: String, id: Int? = nil) {
+        if let id {
+            write("id: \(id)\nevent: patch\ndata: \(json)\n\n")
+        } else {
+            write("event: patch\ndata: \(json)\n\n")
+        }
     }
 
     /// A keep-alive comment, which must not be mistaken for a reading.
