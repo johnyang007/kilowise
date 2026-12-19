@@ -180,6 +180,10 @@ final class AppEnvironment {
     )
     /// Whether the event stream is currently connected.
     var isStreamingLive = false
+    /// Whether the backend's live MQTT source is connected (`meta.live.connected`).
+    /// Defaults to `true` when older servers omit `meta.live`; when `false` (e.g.
+    /// database-only deployments), periodic `/state` polling stays active as fallback.
+    private(set) var isLiveSourceConnected = true
     /// Why the stream is not connected, when it isn't.
     var liveStreamMessage: String?
     var isOffline = false
@@ -215,7 +219,15 @@ final class AppEnvironment {
     /// The ticker behind `-ui-demo-driving-live`, and nothing else.
     private var demoDriveTask: Task<Void, Never>?
     private var demoScene: DemoScene?
-    private var liveStreamTarget: PollingTarget?
+    private var liveStreamTarget: StreamTarget?
+    /// Whether the full-screen live map/instruments screen is currently visible
+    /// and asking for the higher driving update rate (`0.5s` vs `1.0s`).
+    @ObservationIgnored private var isLiveMapActive = false
+    /// Last status snapshot evaluated for local status notifications, so streamed
+    /// ticks do not re-schedule identical alerts.
+    @ObservationIgnored private var lastNotificationFingerprint: StatusNotificationFingerprint?
+    /// Overridable in tests so status-polling skip logic does not wait 30 seconds.
+    @ObservationIgnored var statusPollingInterval: Duration = Cadence.statusForeground
     private var liveRouteTask: Task<Void, Never>?
     private var liveRouteKey: LiveRouteKey?
     private var liveRouteFetchedAt: Date?
@@ -281,6 +293,57 @@ final class AppEnvironment {
     private struct PollingTarget: Equatable {
         let profileID: UUID
         let carID: Int
+    }
+
+    /// Identifies the active SSE connection target and requested driving cadence.
+    private struct StreamTarget: Equatable {
+        let profileID: UUID
+        let carID: Int
+        let minimumInterval: Double
+    }
+
+    /// Subset of status fields that can alter local status notifications.
+    private struct StatusNotificationFingerprint: Equatable {
+        let profileID: UUID
+        let carID: Int
+        let batteryLevel: Int?
+        let pluggedIn: Bool?
+        let chargingState: String?
+        let chargeLimitSoc: Int?
+        let timeToFullFiveMinBucket: Int?
+        let updateAvailable: Bool?
+        let updateVersion: String?
+        let preferences: IntelligenceNotificationPreferences
+
+        init(
+            profileID: UUID,
+            carID: Int,
+            status: VehicleStatus,
+            preferences: IntelligenceNotificationPreferences
+        ) {
+            self.profileID = profileID
+            self.carID = carID
+            self.preferences = preferences
+            if preferences.enabled {
+                self.batteryLevel = status.batteryDetails?.batteryLevel
+                self.pluggedIn = status.chargingDetails?.pluggedIn
+                self.chargingState = status.chargingDetails?.chargingState
+                self.chargeLimitSoc = status.chargingDetails?.chargeLimitSoc
+                self.timeToFullFiveMinBucket = status.chargingDetails?.timeToFullCharge.map {
+                    Int(($0 * 12).rounded())
+                }
+                self.updateAvailable = status.carVersions?.updateAvailable
+                self.updateVersion = status.carVersions?.updateVersion
+            } else {
+                self.batteryLevel = nil
+                self.pluggedIn = nil
+                self.chargingState = nil
+                self.chargeLimitSoc = nil
+                self.timeToFullFiveMinBucket = nil
+                self.updateAvailable = nil
+                self.updateVersion = nil
+            }
+        }
     }
     var isStatusPolling: Bool { statusTask != nil }
     var isStatusRefreshing: Bool { statusRefreshTask != nil }
@@ -548,6 +611,8 @@ final class AppEnvironment {
         statusFetchedAt = nil
         lastLiveStatus = nil
         lastLiveStatusAt = nil
+        isLiveSourceConnected = true
+        lastNotificationFingerprint = nil
     }
 
     /// Gives up on the sync in flight, so the next car does not wait behind it.
@@ -574,6 +639,7 @@ final class AppEnvironment {
         fleet = FleetStatistics()
         isDemoMode = false
         demoScene = nil
+        isLiveMapActive = false
         profiles = []
         selectedProfile = nil
         vehicles = []
@@ -1065,6 +1131,20 @@ final class AppEnvironment {
         stopLiveStream()
     }
 
+    /// The driving floor interval requested from `/stream` for the current UI.
+    var desiredLiveStreamInterval: Double {
+        isLiveMapActive ? LiveStateStream.highFrequencyInterval : LiveStateStream.standardInterval
+    }
+
+    /// Switches `/stream` between standard driving cadence (`1.0s`) and high-frequency
+    /// cadence (`0.5s`) when entering or leaving the full-screen live map/instruments.
+    func setLiveMapActive(_ active: Bool) {
+        guard isLiveMapActive != active else { return }
+        isLiveMapActive = active
+        guard liveStreamTask != nil else { return }
+        startLiveStream()
+    }
+
     /// Opens the event stream for the selected vehicle.
     ///
     /// Runs whenever the app is in the foreground rather than only while driving:
@@ -1073,46 +1153,58 @@ final class AppEnvironment {
     /// stream costs a held connection and no traffic.
     func startLiveStream() {
         guard !isDemoMode, let profile = selectedProfile, let vehicle = selectedVehicle else { return }
-        let target = PollingTarget(profileID: profile.id, carID: vehicle.id)
+        let minimumInterval = desiredLiveStreamInterval
+        let target = StreamTarget(profileID: profile.id, carID: vehicle.id, minimumInterval: minimumInterval)
         if liveStreamTask != nil, liveStreamTarget == target { return }
         stopLiveStream()
         guard let client = try? backendClient(for: profile) else { return }
 
         liveStreamTarget = target
-        var stream = LiveStateStream(baseURL: profile.baseURL, authentication: client.authentication)
-        // Straight off the wire, before anything here has had an opinion on it.
         let diagnostics = diagnostics
-        stream.recorder = { body in
-            Task { @MainActor in diagnostics.recordLiveEvent(body: body) }
-        }
         diagnostics.record(.stream, "Opening the event stream for vehicle \(vehicle.id)")
         liveStreamTask = Task { [weak self] in
+            let capabilities = await client.liveStreamCapabilities()
+            guard !Task.isCancelled else { return }
+            let stillActive = self?.liveStreamTarget == target
+            guard stillActive else { return }
+
+            var stream = LiveStateStream(baseURL: profile.baseURL, authentication: client.authentication)
+            stream.minimumInterval = minimumInterval
+            stream.mode = capabilities.supportsDelta ? .delta : .full
+            stream.adaptive = capabilities.supportsAdaptive
+            // Straight off the wire, before anything here has had an opinion on it.
+            stream.recorder = { body in
+                Task { @MainActor in diagnostics.recordLiveEvent(body: body) }
+            }
+
             for await event in stream.events(carID: vehicle.id) {
-                guard let self, !Task.isCancelled else { return }
+                guard let self, !Task.isCancelled, self.liveStreamTarget == target else { return }
                 switch event {
                 case .connected:
-                    isStreamingLive = true
-                    liveStreamMessage = nil
+                    if !isStreamingLive { isStreamingLive = true }
+                    if liveStreamMessage != nil { liveStreamMessage = nil }
                     diagnostics.record(.stream, "Connected")
                     // Whatever happened while the stream was down is on the server
                     // but not in the buffer, so the route is fetched again rather
                     // than left with a gap where the outage was.
                     liveRouteKey = nil
                 case .interrupted(let message):
-                    isStreamingLive = false
-                    liveStreamMessage = message
+                    if isStreamingLive { isStreamingLive = false }
+                    if liveStreamMessage != message { liveStreamMessage = message }
                     diagnostics.record(.stream, "Interrupted", detail: message)
                 case .state(let payload):
                     // A reading is itself proof the stream is alive: the buffer
                     // keeps only the newest events, so a `connected` that was
                     // dropped to make room must not leave the badge saying
                     // reconnecting during a working drive.
-                    isStreamingLive = true
-                    liveStreamMessage = nil
+                    if !isStreamingLive { isStreamingLive = true }
+                    if liveStreamMessage != nil { liveStreamMessage = nil }
                     apply(streamed: payload, profile: profile, vehicle: vehicle)
                 }
             }
-            self?.isStreamingLive = false
+            if let self, self.liveStreamTarget == target, self.isStreamingLive {
+                self.isStreamingLive = false
+            }
         }
     }
 
@@ -1189,7 +1281,8 @@ final class AppEnvironment {
             liveCoordinate = nil
             return
         }
-        if let position = status.carGeodata?.location, position.isReported { liveCoordinate = position }
+        let reportedPosition = status.carGeodata?.location?.reported
+        if let position = reportedPosition { liveCoordinate = position }
         liveDriveTotals.record(
             odometer: status.odometer,
             speed: status.liveSpeed,
@@ -1205,7 +1298,13 @@ final class AppEnvironment {
             longitude: status.carGeodata?.location?.longitude,
             elevation: status.drivingDetails?.elevation
         )
-        updateLiveMapRoute()
+        if let position = reportedPosition {
+            if liveMapRoute.isEmpty && !liveRoute.isEmpty {
+                updateLiveMapRoute()
+            } else {
+                appendLiveMapCoordinate(position)
+            }
+        }
     }
 
     #if DEBUG
@@ -1463,6 +1562,14 @@ final class AppEnvironment {
         if next != liveMapRoute { liveMapRoute = next }
     }
 
+    /// Extends the drawn route with a single streamed coordinate in O(1),
+    /// assigning back only when the route actually changed.
+    private func appendLiveMapCoordinate(_ coordinate: CoordinateDTO) {
+        var next = liveMapRoute
+        next.appendLive(coordinate)
+        if next != liveMapRoute { liveMapRoute = next }
+    }
+
     private func clearDrivingLatch() {
         isLiveDriving = false
         lastDrivingReadingAt = nil
@@ -1484,10 +1591,17 @@ final class AppEnvironment {
     private func apply(streamed payload: StatusDataDTO, profile: ServerProfile, vehicle: Vehicle) {
         guard selectedProfile?.id == profile.id, selectedVehicle?.id == vehicle.id else { return }
         let previousState = status?.state
+        let wasDriving = isLiveDriving
+        let liveConnected = payload.isLiveSourceConnected ?? true
+        if isLiveSourceConnected != liveConnected {
+            isLiveSourceConnected = liveConnected
+        }
         status = payload.status
-        statusUnits = payload.units ?? statusUnits
+        if let units = payload.units, units != serverUnits {
+            statusUnits = units
+        }
         statusFetchedAt = .now
-        isOffline = false
+        if isOffline { isOffline = false }
 
         if payload.status.reportsLiveTelemetry {
             lastLiveStatus = payload.status
@@ -1495,7 +1609,35 @@ final class AppEnvironment {
         }
 
         recordLive(payload.status)
+        if wasDriving && !isLiveDriving {
+            recomputeFleetStatistics(profile: profile, vehicle: vehicle)
+        }
         refreshLiveRoute(profile: profile, vehicle: vehicle, status: payload.status)
+
+        // With 30s status polling paused while live streaming is healthy, trigger
+        // status notifications when any notification-relevant field changes.
+        let preferences = IntelligenceNotificationPreferences.stored(in: userDefaults)
+        let fingerprint = StatusNotificationFingerprint(
+            profileID: profile.id,
+            carID: vehicle.id,
+            status: payload.status,
+            preferences: preferences
+        )
+        if fingerprint != lastNotificationFingerprint {
+            lastNotificationFingerprint = fingerprint
+            let notifications = self.notifications
+            let scope = VehicleNotificationScope(serverID: profile.id, carID: vehicle.id)
+            let vehicleName = vehicle.name ?? "Your Tesla"
+            let statusSnapshot = payload.status
+            Task {
+                await notifications.updateStatusNotifications(
+                    status: statusSnapshot,
+                    scope: scope,
+                    vehicleName: vehicleName,
+                    preferences: preferences
+                )
+            }
+        }
 
         // A change of state is the one reading worth writing immediately: it is
         // what a cold launch reads back, and "driving" turning into "parked" is
@@ -1617,8 +1759,11 @@ final class AppEnvironment {
         pollingTarget = target
         statusTask = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.refreshStatus(profile: profile, vehicle: vehicle)
-                do { try await Task.sleep(for: Cadence.statusForeground) } catch { return }
+                if let self, !(self.isStreamingLive && self.isLiveSourceConnected) {
+                    await self.refreshStatus(profile: profile, vehicle: vehicle)
+                }
+                let interval = self?.statusPollingInterval ?? Cadence.statusForeground
+                do { try await Task.sleep(for: interval) } catch { return }
             }
         }
     }
@@ -1999,10 +2144,15 @@ final class AppEnvironment {
         do {
             let response = try await client(for: profile).status(carID: vehicle.id)
             guard selectedProfile?.id == profile.id, selectedVehicle?.id == vehicle.id else { return }
+            if let liveConnected = response.isLiveSourceConnected, isLiveSourceConnected != liveConnected {
+                isLiveSourceConnected = liveConnected
+            }
             status = response.status
-            statusUnits = response.units
+            if response.units != serverUnits {
+                statusUnits = response.units
+            }
             statusFetchedAt = .now
-            isOffline = false
+            if isOffline { isOffline = false }
             diagnostics.record(
                 .request,
                 "Status polled: \(response.status.state ?? "unknown")",
@@ -2036,6 +2186,12 @@ final class AppEnvironment {
 
         let preferences = IntelligenceNotificationPreferences.stored(in: userDefaults)
         if let notificationStatus {
+            lastNotificationFingerprint = StatusNotificationFingerprint(
+                profileID: profile.id,
+                carID: vehicle.id,
+                status: notificationStatus,
+                preferences: preferences
+            )
             await notifications.updateStatusNotifications(
                 status: notificationStatus,
                 scope: VehicleNotificationScope(serverID: profile.id, carID: vehicle.id),

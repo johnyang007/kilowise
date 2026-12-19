@@ -33,6 +33,8 @@ struct LiveMapScreen: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) { header }
         .safeAreaInset(edge: .bottom, spacing: 0) { if mode == .map { readout } }
+        .onAppear { environment.setLiveMapActive(true) }
+        .onDisappear { environment.setLiveMapActive(false) }
         // Contained rather than named outright: an identifier on a view wrapping
         // controls is inherited by all of them, and the close button ends up
         // called after the screen.

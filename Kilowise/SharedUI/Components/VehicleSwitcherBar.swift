@@ -123,6 +123,7 @@ struct VehicleSwitcherItem: Identifiable, Equatable {
     static func items(in environment: AppEnvironment) -> [VehicleSwitcherItem] {
         environment.vehicles.map { vehicle in
             let isSelected = vehicle.id == environment.selectedVehicle?.id
+            let isLive = isSelected && environment.isStreamingLive
             let other = environment.otherVehicleStatuses[vehicle.id]
             let status = isSelected ? environment.status : other?.status
             let summary = status.map { VehicleHeroSummary(status: $0) }
@@ -146,9 +147,12 @@ struct VehicleSwitcherItem: Identifiable, Equatable {
                 chargeLimitFraction: summary?.chargeLimitFraction,
                 rangeText: range,
                 isFastCharging: status?.isFastCharging == true,
-                readAt: isSelected ? environment.statusFetchedAt : other?.fetchedAt,
+                // Avoid reading `statusFetchedAt` while streaming live — the caption
+                // hides the relative time in live mode, and reading it would redraw
+                // this header across all tabs on every telemetry tick.
+                readAt: isSelected ? (isLive ? nil : environment.statusFetchedAt) : other?.fetchedAt,
                 isSelected: isSelected,
-                isLive: isSelected && environment.isStreamingLive
+                isLive: isLive
             )
         }
     }

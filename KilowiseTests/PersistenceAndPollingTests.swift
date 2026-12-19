@@ -40,6 +40,51 @@ final class PersistenceAndPollingTests: XCTestCase {
         environment.stopStatusPolling(); XCTAssertFalse(environment.isStatusPolling)
     }
 
+    func testStatusPollingSkipsWhenLiveStreamAndSourceAreActiveButPollsForDatabaseOnlyServer() async throws {
+        let container = try makeContainer()
+        let transport = CountingStatusTransport(liveConnected: false)
+        let environment = AppEnvironment(
+            container: container,
+            keychain: TestCredentialStore(),
+            transport: transport
+        )
+        environment.statusPollingInterval = .milliseconds(60)
+        let server = ServerProfile(
+            id: UUID(),
+            name: "Test",
+            baseURL: URL(string: "https://polling.invalid")!,
+            authenticationMethod: .none,
+            allowsLocalHTTP: false
+        )
+        environment.selectedProfile = server
+        environment.selectedVehicle = Vehicle(
+            serverID: server.id, id: 1, name: "Aurora", model: nil, trim: nil,
+            totalDrives: nil, totalCharges: nil, totalUpdates: nil
+        )
+
+        // When SSE is streaming and the backend live source is connected, periodic
+        // `/state` polling should be skipped completely.
+        environment.isStreamingLive = true
+        environment.startStatusPolling()
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(transport.requestCount, 0, "Healthy live stream must suppress redundant /state polling")
+
+        // When the stream drops, polling resumes; the response reports
+        // `meta.live.connected = false` (DB-only deployment).
+        environment.isStreamingLive = false
+        try await Task.sleep(for: .milliseconds(200))
+        let countAfterFallback = transport.requestCount
+        XCTAssertGreaterThanOrEqual(countAfterFallback, 1)
+        XCTAssertFalse(environment.isLiveSourceConnected)
+
+        // Even if SSE reconnects for keep-alives, a DB-only server (`isLiveSourceConnected == false`)
+        // must keep polling `/state` so Postgres updates still land.
+        environment.isStreamingLive = true
+        try await Task.sleep(for: .milliseconds(220))
+        XCTAssertGreaterThan(transport.requestCount, countAfterFallback)
+        environment.stopStatusPolling()
+    }
+
     func testVehicleStatusCacheReturnsLastKnownStatusAndUnits() throws {
         let container = try makeContainer()
         let cache = VehicleStatusCache(context: container.mainContext)
@@ -146,4 +191,29 @@ private struct TestCredentialStore: CredentialStore {
     func save(_ credentials: StoredCredentials, profileID: UUID) throws {}
     func credentials(profileID: UUID) throws -> StoredCredentials? { nil }
     func delete(profileID: UUID) throws {}
+}
+
+private final class CountingStatusTransport: HTTPTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var requests = 0
+    private let liveConnected: Bool
+
+    init(liveConnected: Bool) {
+        self.liveConnected = liveConnected
+    }
+
+    var requestCount: Int { lock.withLock { requests } }
+
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        lock.withLock { requests += 1 }
+        let body = """
+        {"data":{"state":{"vehicle_id":1,"state":"asleep","name":"Aurora",
+        "battery":{"level":78,"usable_level":78,"range":250.0}}},
+        "meta":{"source":"database","live":{"available":\(liveConnected),"connected":\(liveConnected)}}}
+        """
+        let response = HTTPURLResponse(
+            url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil
+        )!
+        return (Data(body.utf8), response)
+    }
 }

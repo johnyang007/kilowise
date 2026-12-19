@@ -187,6 +187,68 @@ final class LiveStreamRefreshTests: XCTestCase {
         XCTAssertEqual(cached?.status.batteryDetails?.batteryLevel, 64)
         XCTAssertFalse(environment.isStreamingLive, "Backgrounding closes the stream")
     }
+
+    func testDeltaCapableServerNegotiatesDeltaAndAdaptiveAndAppliesPatches() async throws {
+        let discovery = """
+        {"data":{"service":"Kilowise Server","version":"0.2.0",
+        "capabilities":{"live_state":{"enabled":true,"connected":true},
+        "live_stream":{"modes":["full","delta"],"adaptive":true}}}}
+        """
+        let deltaServer = try FakeEventStreamServer(discoveryJSON: discovery)
+        defer { deltaServer.stop() }
+
+        let profile = ServerProfile(
+            id: UUID(),
+            name: "Delta",
+            baseURL: deltaServer.baseURL,
+            authenticationMethod: .none,
+            allowsLocalHTTP: true
+        )
+        environment.selectedProfile = profile
+        environment.selectedVehicle = Vehicle(
+            serverID: profile.id, id: 1, name: "Test", model: nil, trim: nil,
+            totalDrives: nil, totalCharges: nil, totalUpdates: nil
+        )
+
+        environment.startLiveStream()
+        try await waitFor("delta client to connect") { deltaServer.hasClient }
+
+        let streamRequest = try XCTUnwrap(deltaServer.streamRequests.first)
+        XCTAssertTrue(streamRequest.contains("min_interval=1.0"), streamRequest)
+        XCTAssertTrue(streamRequest.contains("mode=delta"), streamRequest)
+        XCTAssertTrue(streamRequest.contains("adaptive=true"), streamRequest)
+
+        deltaServer.send(state: Self.body(speed: 45, level: 71), id: 1)
+        try await waitFor("initial snapshot") { self.environment.status?.drivingDetails?.speed == 45 }
+
+        deltaServer.send(patch: #"{"data":{"state":{"driving":{"speed":68.0},"battery":{"level":70}}}}"#, id: 2)
+        try await waitFor("patched speed") { self.environment.status?.drivingDetails?.speed == 68 }
+        XCTAssertEqual(environment.status?.batteryDetails?.batteryLevel, 70)
+        XCTAssertTrue(environment.isLiveSourceConnected)
+
+        // Switching into the full-screen live map upgrades cadence from 1.0s to 0.5s.
+        environment.setLiveMapActive(true)
+        try await waitFor("high-frequency reconnect") { deltaServer.streamConnectionCount >= 2 }
+        XCTAssertTrue(deltaServer.streamRequests.last?.contains("min_interval=0.5") == true)
+
+        // Closing the full-screen live map restores standard 1.0s cadence.
+        environment.setLiveMapActive(false)
+        try await waitFor("standard-frequency reconnect") { deltaServer.streamConnectionCount >= 3 }
+        XCTAssertTrue(deltaServer.streamRequests.last?.contains("min_interval=1.0") == true)
+    }
+
+    func testDisconnectedLiveMetaFlagsLiveSourceAsDisconnected() async throws {
+        try await connect()
+        let dbOnlyBody = """
+        {"data":{"state":{"vehicle_id":1,"state":"asleep","name":"wyy",
+        "battery":{"level":80,"usable_level":80,"range":250.0}}},
+        "meta":{"source":"database","live":{"available":false,"connected":false,"reason":"disabled"},
+        "units":{"length":"mi","temperature":"C","pressure":"psi","range":"rated"}}}
+        """.replacingOccurrences(of: "\n", with: "")
+        server.send(state: dbOnlyBody)
+        try await waitFor("db-only reading") { self.environment.status?.batteryDetails?.batteryLevel == 80 }
+        XCTAssertFalse(environment.isLiveSourceConnected)
+    }
 }
 
 private struct NoCredentials: CredentialStore {

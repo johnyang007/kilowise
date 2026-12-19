@@ -150,4 +150,69 @@ final class LiveRouteTrailTests: XCTestCase {
         XCTAssertEqual(trail.revision, 0)
         XCTAssertTrue(trail.isEmpty)
     }
+
+    func testAppendLiveMatchesBatchDecimationAndIsNoOpOnRepeatedCoordinate() {
+        let points = line(from: 0, to: 0.01, step: 0.00004)
+        var incremental = LiveRouteTrail()
+        for point in points {
+            incremental.appendLive(point)
+        }
+
+        var batch = LiveRouteTrail()
+        batch.update(seed: [], live: points)
+        XCTAssertEqual(incremental.coordinates, batch.coordinates)
+
+        let revisionBeforeRepeat = incremental.revision
+        incremental.appendLive(points.last!)
+        incremental.appendLive(points.last!)
+        XCTAssertEqual(incremental.revision, revisionBeforeRepeat, "Identical coordinate must not bump revision")
+    }
+
+    func testAppendLiveUpdatesTrailingTipInPlaceAndCommitsOnSeparation() {
+        var trail = LiveRouteTrail()
+        let start = CoordinateDTO(latitude: 37.0, longitude: -122.0)
+        let tip1 = CoordinateDTO(latitude: 37.00003, longitude: -122.0)
+        let tip2 = CoordinateDTO(latitude: 37.00006, longitude: -122.0)
+        let anchor2 = CoordinateDTO(latitude: 37.00020, longitude: -122.0)
+
+        trail.appendLive(start)
+        XCTAssertEqual(trail.coordinates, [start])
+
+        trail.appendLive(tip1)
+        XCTAssertEqual(trail.coordinates, [start, tip1])
+
+        // Still closer than minimumSeparation to start -> replaces tip in place.
+        trail.appendLive(tip2)
+        XCTAssertEqual(trail.coordinates, [start, tip2])
+
+        // Far enough from start -> promotes to committed anchor replacing temporary tip.
+        trail.appendLive(anchor2)
+        XCTAssertEqual(trail.coordinates, [start, anchor2])
+
+        // Next small move appends a new trailing tip after anchor2.
+        let tip3 = CoordinateDTO(latitude: 37.00023, longitude: -122.0)
+        trail.appendLive(tip3)
+        XCTAssertEqual(trail.coordinates, [start, anchor2, tip3])
+    }
+
+    func testAppendLiveCoarsensWithinBudgetOnLongDrive() {
+        var trail = LiveRouteTrail()
+        for index in 0..<5_000 {
+            trail.appendLive(CoordinateDTO(latitude: 37.0 + Double(index) * 0.0002, longitude: -122.0))
+        }
+        XCTAssertLessThanOrEqual(trail.coordinates.count, LiveRouteTrail.maximumPoints)
+        XCTAssertGreaterThan(trail.coordinates.count, 100)
+        XCTAssertEqual(trail.coordinates.last?.latitude ?? 0, 37.0 + 4_999 * 0.0002, accuracy: 0.000001)
+    }
+
+    func testAppendLiveAfterUpdatePreservesAnchors() {
+        var trail = LiveRouteTrail()
+        let seed = line(from: 0, to: 0.005, step: 0.0005)
+        trail.update(seed: seed, live: [])
+        let before = trail.coordinates
+
+        let next = CoordinateDTO(latitude: 37.0055, longitude: -122.0)
+        trail.appendLive(next)
+        XCTAssertEqual(trail.coordinates, before + [next])
+    }
 }
