@@ -717,11 +717,16 @@ struct RouteThumbnailView: View {
 
         let persist = isCompleted
         let cache = RouteSnapshotCache.shared
-        let onComplete: RouteSnapshotCoordinator.CompletionHandler? = persist ? { rendered in
-            _ = Task { @MainActor in
-                cache.store(rendered, forKey: renderKey, persist: true)
+        let onComplete: RouteSnapshotCoordinator.CompletionHandler?
+        if persist {
+            onComplete = { @Sendable rendered in
+                _ = Task { @MainActor in
+                    cache.store(rendered, forKey: renderKey, persist: true)
+                }
             }
-        } : nil
+        } else {
+            onComplete = nil
+        }
 
         guard let rendered = await RouteSnapshotCoordinator.shared.render(
             key: renderKey,
@@ -858,11 +863,16 @@ struct RouteSnapshotView: View {
         let coordinates = route
         let persist = isCompleted
         let cache = RouteSnapshotCache.shared
-        let onComplete: RouteSnapshotCoordinator.CompletionHandler? = persist ? { rendered in
-            _ = Task { @MainActor in
-                cache.store(rendered, forKey: cacheKey, persist: true)
+        let onComplete: RouteSnapshotCoordinator.CompletionHandler?
+        if persist {
+            onComplete = { @Sendable rendered in
+                _ = Task { @MainActor in
+                    cache.store(rendered, forKey: cacheKey, persist: true)
+                }
             }
-        } : nil
+        } else {
+            onComplete = nil
+        }
 
         guard let rendered = await RouteSnapshotCoordinator.shared.render(
             key: cacheKey,
