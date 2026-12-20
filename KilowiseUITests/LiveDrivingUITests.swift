@@ -13,8 +13,11 @@ final class LiveDrivingUITests: XCTestCase {
         for identifier in ["driving-hero-card", "vehicle-speed", "vehicle-power", "vehicle-shift-state", "live-drive-totals"] {
             expect(identifier, in: app)
         }
-        XCTAssertTrue(expect("hero-live-map", in: app).isHittable)
         XCTAssertEqual(expect("self-driving-badge", in: app).label, "Full Self-Driving engaged")
+        // Exercise the actual tap, including the transition to the full map.
+        openLiveMap(app)
+        expect("live-map-close", in: app).tap()
+        expect("driving-hero-card", in: app)
     }
 
     func testTheFullScreenMapCarriesTheLiveFigures() {

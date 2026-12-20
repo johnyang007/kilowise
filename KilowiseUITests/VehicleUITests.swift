@@ -89,11 +89,14 @@ final class VehicleUITests: XCTestCase {
         // Swiping left and right on the header cycles between vehicles directly.
         openTab("Vehicle", in: app)
         let header = expect("vehicle-header", in: app)
-        header.swipeLeft()
+        // Stay inside the header so a system edge gesture cannot take the swipe.
+        let left = header.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.5))
+        let right = header.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.5))
+        right.press(forDuration: 0.1, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.1)
         XCTAssertTrue(waitUntil { self.element("vehicle-name", in: app).label == "Aurora" })
         XCTAssertTrue(waitUntil { self.element("vehicle-battery", in: app).value as? String == "78%" })
 
-        header.swipeRight()
+        left.press(forDuration: 0.1, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.1)
         XCTAssertTrue(waitUntil { self.element("vehicle-name", in: app).label == "Comet" })
         XCTAssertTrue(waitUntil { self.element("vehicle-battery", in: app).value as? String == "54%" })
     }

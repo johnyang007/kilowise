@@ -117,9 +117,7 @@ struct DrivingMap: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(TapOnlyButtonStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
+        .buttonStyle(.plain)
         .accessibilityLabel("The route driven so far")
         .accessibilityValue(place)
         .accessibilityHint("Opens the full screen map")

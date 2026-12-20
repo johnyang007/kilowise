@@ -159,6 +159,9 @@ struct ParkedNow: View {
         let state = VehicleStateLine(
             readings: readings, tyres: omitsTyres ? nil : environment.tyreSnapshot?.verdict, locale: locale
         )
+        let age = readings.readWhileAwakeAt.map {
+            locale.appFormat("Read when it was last awake, %@", RelativeTime.short(since: $0, locale: locale))
+        }
         return Button(action: openTyres) {
             VStack(alignment: .leading, spacing: 4) {
                 AdaptiveRow(spacing: 12) {
@@ -178,8 +181,8 @@ struct ParkedNow: View {
                         Text(climate).textRole(.caption).foregroundStyle(DS.textSecondary).padding(.top, 2)
                     }
                 }
-                if let readAt = readings.readWhileAwakeAt {
-                    Text(locale.appFormat("Read when it was last awake, %@", RelativeTime.short(since: readAt, locale: locale)))
+                if let age {
+                    Text(age)
                         .textRole(.caption)
                         .foregroundStyle(DS.textTertiary)
                         .padding(.leading, 38)
@@ -191,7 +194,9 @@ struct ParkedNow: View {
             .frame(minHeight: 56)
         }
         .buttonStyle(TapOnlyButtonStyle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(Text(verbatim: line([state.text, state.climate, age])))
         .accessibilityHint("Opens the tyre pressures")
         .accessibilityIdentifier("tyre-card")
     }

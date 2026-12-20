@@ -270,6 +270,8 @@ private struct VehicleSwipe: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // The space between the name and Settings is also a swipe target.
+            .contentShape(.rect)
             .offset(x: reduceMotion ? 0 : offset)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 20, coordinateSpace: .global)

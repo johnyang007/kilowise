@@ -337,7 +337,7 @@ private func zip<A, B>(_ a: A?, _ b: B?) -> (A, B)? {
 /// All traces and the map use the same chronological sample index. Neither the
 /// simplified route nor the thinned lines retain every selectable point.
 struct DriveTimeline: Sendable {
-    /// Lock the initial direction until SwiftUI resets the gesture on lift or cancellation.
+    /// The pan recognizer starts a new direction lock for each touch.
     struct Drag {
         private var horizontal: Bool?
         private(set) var fraction: Double?
@@ -447,7 +447,6 @@ private struct DriveTimelineChart: View {
     @Binding var selection: DriveTimeline.Moment?
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var typeSize
-    @GestureState private var drag = DriveTimeline.Drag()
 
     var body: some View {
         CardHeader("Along the way") {
@@ -501,11 +500,6 @@ private struct DriveTimelineChart: View {
                     .padding(.trailing, stacked ? 0 : rangeWidth - 24)
                     .padding(.vertical, 6)
                 }
-            }
-            .onChange(of: drag.fraction) { _, fraction in
-                guard let fraction, let moment = timeline.moment(at: fraction),
-                      moment.index != selection?.index else { return }
-                selection = moment
             }
         }
     }
@@ -565,7 +559,6 @@ private struct DriveTimelineChart: View {
     private func plot(_ series: TelemetrySeries, _ summary: TelemetrySeries.Summary, value: Double?) -> some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let originX = geometry.frame(in: .global).minX
             let height = size.height - 12
             let span = summary.maximum - summary.minimum
             let y = { (v: Double) in span > 0 ? 6 + height * (summary.maximum - v) / span : size.height / 2 }
@@ -603,16 +596,49 @@ private struct DriveTimelineChart: View {
                 guard size.width > 0 else { return }
                 selection = timeline.moment(at: point.x / size.width)
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 10, coordinateSpace: .global)
-                    .updating($drag) { gesture, state, _ in
-                        guard size.width > 0 else { return }
-                        let x = gesture.location.x - originX
-                        state.move(by: gesture.translation, fraction: x / size.width)
-                    }
-            )
+            .gesture(ChartScrub(width: size.width) { fraction in
+                guard let moment = timeline.moment(at: fraction), moment.index != selection?.index else { return }
+                selection = moment
+            })
         }
         .frame(height: 48)
+    }
+}
+
+/// Reject a vertical pan *before* it can claim the touch from the scroll
+/// view. Ignoring vertical updates once a drag has begun is too late.
+private struct ChartScrub: UIGestureRecognizerRepresentable {
+    let width: CGFloat
+    let select: (Double) -> Void
+
+    @MainActor final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var drag = DriveTimeline.Drag()
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: pan.view)
+            drag = DriveTimeline.Drag()
+            drag.move(by: CGSize(width: velocity.x, height: velocity.y), fraction: 0)
+            return drag.fraction != nil
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        guard pan.state == .began || pan.state == .changed || pan.state == .ended else { return }
+        let point = context.converter.localLocation
+        guard width > 0 else { return }
+        let movement = pan.translation(in: pan.view)
+        context.coordinator.drag.move(by: CGSize(width: movement.x, height: movement.y), fraction: point.x / width)
+        if let fraction = context.coordinator.drag.fraction { select(fraction) }
     }
 }
 

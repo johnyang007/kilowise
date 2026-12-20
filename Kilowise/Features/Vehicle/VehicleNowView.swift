@@ -133,9 +133,10 @@ struct VehicleNowView: View {
                 }
             }
             .overlay(alignment: .top) {
-                VehicleHeader(isFloating: true).padding(.horizontal, DS.pagePadding)
+                VehicleHeader(isFloating: true)
+                    .padding(.horizontal, DS.pagePadding)
+                    .swipeToSwitchVehicle()
             }
-            .swipeToSwitchVehicle()
             .transition(.opacity)
         } else {
             column(size, isWide: false)
