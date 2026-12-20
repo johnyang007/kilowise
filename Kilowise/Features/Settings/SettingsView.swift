@@ -26,22 +26,25 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                header
-                SettingsPage {
-                    if environment.isDemoMode { demoSection }
-                    vehicleSection
-                    appearanceSection
-                    aboutSection
-                    versionSection
-                    if !environment.isDemoMode { dataSection }
-                }
-                .contentMargins(.top, 8, for: .scrollContent)
-                .accessibilityIdentifier("settings-screen")
+            SettingsPage {
+                if environment.isDemoMode { demoSection }
+                vehicleSection
+                appearanceSection
+                aboutSection
+                versionSection
+                if !environment.isDemoMode { dataSection }
             }
-            .pageCanvas()
-            .navigationTitle("Settings")
-            .toolbar(.hidden, for: .navigationBar)
+            .contentMargins(.top, 8, for: .scrollContent)
+            .accessibilityIdentifier("settings-screen")
+            // Keep the navigation bar's top inset stable throughout a push or pop.
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if #available(iOS 26.0, *) {
+                    header.sharedBackgroundVisibility(.hidden)
+                } else {
+                    header
+                }
+            }
             .navigationDestination(for: Destination.self) { destination in
                 switch destination {
                 case .vehicle: VehicleArchiveView()
@@ -83,9 +86,18 @@ struct SettingsView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            Headline(lead: locale.appString("Settings"), role: .pageTitle)
+    @ToolbarContentBuilder
+    private var header: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Text("Settings")
+                .textRole(.pageTitle)
+                .foregroundStyle(DS.textPrimary)
+                .lineLimit(1)
+                .fixedSize()
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityAddTraits(.isHeader)
+        }
+        ToolbarItem(placement: .topBarTrailing) {
             Button { dismiss() } label: {
                 Text("Done")
                     .textRole(.title)
@@ -93,17 +105,10 @@ struct SettingsView: View {
                     .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                     .contentShape(.rect)
             }
-            .buttonStyle(.plain)
-            .fixedSize()
+            .tint(Tone.live.text)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .accessibilityIdentifier("dismiss-button")
         }
-        // Keep room for the scrolling list below this fixed header.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .padding(.horizontal, DS.pagePadding)
-        .padding(.top, 20)
-        .padding(.bottom, 8)
-        .readableColumn()
-        .zIndex(1)
     }
 
     // MARK: - Groups

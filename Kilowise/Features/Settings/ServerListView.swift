@@ -34,6 +34,7 @@ struct ServerListView: View {
             }
         }
         .navigationTitle("Servers")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isAdding) { AddServerView() }
     }
 }
