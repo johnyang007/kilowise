@@ -1,4 +1,4 @@
-状态：进行中（五阶段已实现，待 Actions 验证） | 更新：2026-12-20 (Codex) | 分支/路径：main @ ~/personal/kilowise（联动 main @ ~/personal/kilowise-server）
+状态：已完成（两仓已推送，GitHub Actions 构建与测试通过，未部署） | 更新：2026-12-20 (Codex) | 分支/路径：main @ ~/personal/kilowise（联动 main @ ~/personal/kilowise-server）
 
 ## 任务目标
 解决洞察足迹地图在多年/高里程场景下的不可控查询、重复通勤挤占点数预算与全屏地图段数过多卡顿问题。
@@ -33,6 +33,13 @@
 ## 实施记录
 - 4943060 完成窗口和硬预算。先复现未传日期直查、非法参数返回 200、15,000 个短段超限，修复后 go vet 和全量 race 测试通过。
 - a17966c 合成 6,550 趟混合场景段数 6,550 → 52、23,318 点、容差 0.00128 → 0.00032。Go 1.27.3 arm64 去重耗时通勤 9.09 ms、长途 24.11 ms，长途保留 500 段。加入近似平移副本快速判别与 600 万采样步保护，超出后保留后续边交给预算裁剪。
-- 757d706 完成分块、缓存、文档和手动 Actions。仅完整且已缓存行程保证零 positions 查询，边界和进行中行程精查。结果缓存按精确起止时间与完整行程清单匹配。模拟 6500 趟 readTrack 冷 5.73 ms、热 27.5 µs，不含真实 DB 和网络。go vet、race、Linux amd64 静态构建通过。PostgreSQL 专项待 Actions。
+- 757d706 完成分块、缓存、文档和手动 Actions。仅完整且已缓存行程保证零 positions 查询，边界和进行中行程精查。结果缓存按精确起止时间与完整行程清单匹配。模拟 6500 趟 readTrack 冷 5.73 ms、热 27.5 µs，不含真实 DB 和网络。go vet、race、Linux amd64 静态构建通过。PostgreSQL 专项由 Actions 验证。
 - 74ea800 切换三档周期和六语种，复用后台、按需请求及滚窗检查。纯 Swift 验证闰日、年末和夏令时，663 条六语种零问题，语法解析通过。
 - d173484 完成 MKMultiPolyline、标注增量更新、单次投影与预览缓存。补充预览缓存键、5,000 段 overlay 数与复用测试。本地语法、本地化检查通过。
+
+## GitHub Actions 验收（2026-12-20，上海时间）
+
+1. iOS 代码 `b53bc1d` 的 [IPA 打包](https://github.com/johnyang007/kilowise/actions/runs/50563115856)通过，[Kilowise 1.0.19 IPA](https://github.com/johnyang007/kilowise/actions/runs/50563115856/artifacts/17340625279) 使用现有工作流的 ad-hoc 签名。
+2. [iOS 测试](https://github.com/johnyang007/kilowise/actions/runs/50563121241)通过。单元 602 项通过、5 项真实服务兼容测试因未配置凭据跳过。iPhone UI 58 项通过、3 项截图用例跳过。iPad UI 6 项通过。工程一致性和本地化通过。新周期、跨天、离线、5,000 段 overlay 复用与足迹交互用例均通过。
+3. 服务端首轮 500 趟长途去重 117.18 ms 超过 100 ms 目标。`18a6c02` 复用相邻网格块并批量分配，单次分配次数从 155,925 降至 3,670。[Linux amd64 复测](https://github.com/johnyang007/kilowise-server/actions/runs/50563620473)通勤 39.16 ms、长途 51.51 ms，分别输出 2 段和 500 段。模拟 readTrack 冷 26.47 ms、热 0.104 ms。go vet、race、临时表 PostgreSQL 轨迹 SQL 对照、[Linux amd64 构建](https://github.com/johnyang007/kilowise-server/actions/runs/50563620473/artifacts/17340610982)通过。
+4. 未部署生产。合成基准不代表真实车库端到端时延。未运行需要完整 TeslaMate 数据集的 TestDatabaseIntegration，未做真机帧率、手势与视觉验收。
