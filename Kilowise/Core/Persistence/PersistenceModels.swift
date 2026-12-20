@@ -248,22 +248,26 @@ final class TrackRecord {
     /// The newest drive the path covers, so a refresh is only made when there is
     /// something new to draw.
     var coversUntil: Date?
+    /// Nil on legacy records that cover the entire history.
+    var windowStart: Date?
     var fetchedAt: Date
 
-    init(serverID: UUID, carID: Int, segments: [[CoordinateDTO]], coversUntil: Date?, wireData: Data? = nil) {
+    init(serverID: UUID, carID: Int, segments: [[CoordinateDTO]], coversUntil: Date?, windowStart: Date? = nil, wireData: Data? = nil) {
         cacheKey = Self.key(serverID: serverID, carID: carID)
         self.serverID = serverID.uuidString
         self.carID = carID
         encodedSegments = wireData ?? Self.encode(segments)
         pointCount = segments.reduce(0) { $0 + $1.count }
         self.coversUntil = coversUntil
+        self.windowStart = windowStart
         fetchedAt = .now
     }
 
-    func update(segments: [[CoordinateDTO]], coversUntil: Date?, wireData: Data? = nil) {
+    func update(segments: [[CoordinateDTO]], coversUntil: Date?, windowStart: Date? = nil, wireData: Data? = nil) {
         encodedSegments = wireData ?? Self.encode(segments)
         pointCount = segments.reduce(0) { $0 + $1.count }
         self.coversUntil = coversUntil
+        self.windowStart = windowStart
         fetchedAt = .now
     }
 

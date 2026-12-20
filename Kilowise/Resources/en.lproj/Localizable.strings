@@ -72,7 +72,7 @@
 "All" = "All";
 "All history" = "All history";
 "Both are open source. Issues and pull requests are welcome." = "Both are open source. Issues and pull requests are welcome.";
-"All time" = "All time";
+"Past year" = "Past year";
 "Allow insecure HTTP" = "Allow insecure HTTP";
 "Allowed" = "Allowed";
 "Allowing for the rate falling as the pack fills" = "Allowing for the rate falling as the pack fills";
@@ -399,7 +399,7 @@
 "Off" = "Off";
 "Offline" = "Offline";
 "Offline — showing synchronized data" = "Offline — showing synchronized data";
-"Offline, only the all-time footprint is available" = "Offline, only the all-time footprint is available";
+"Offline, only the past-year footprint is available" = "Offline, only the past-year footprint is available";
 "On" = "On";
 "On the server" = "On the server";
 "One charge" = "One charge";

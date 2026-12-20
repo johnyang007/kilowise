@@ -72,7 +72,7 @@
 "All" = "全部";
 "All history" = "全部历史";
 "Both are open source. Issues and pull requests are welcome." = "两个项目均为开源。欢迎提交问题与合并请求。";
-"All time" = "全部";
+"Past year" = "近一年";
 "Allow insecure HTTP" = "允许不安全的 HTTP";
 "Allowed" = "已允许";
 "Allowing for the rate falling as the pack fills" = "已计入电量上升后速率的下降";
@@ -399,7 +399,7 @@
 "Off" = "关闭";
 "Offline" = "离线";
 "Offline — showing synchronized data" = "离线 — 显示已同步的数据";
-"Offline, only the all-time footprint is available" = "离线时只能查看全部时段的足迹";
+"Offline, only the past-year footprint is available" = "离线时只能查看近一年的足迹";
 "On" = "开";
 "On the server" = "服务器上";
 "One charge" = "单次充电";

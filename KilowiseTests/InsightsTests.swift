@@ -49,7 +49,15 @@ final class InsightsFiguresTests: XCTestCase {
         let range = try XCTUnwrap(InsightsPeriod.year.range(now: now, calendar: shanghai))
         XCTAssertEqual(range.lowerBound, at(1, 1, hour: 0))
         XCTAssertEqual(range.upperBound, at(5, 21, hour: 0))
-        XCTAssertNil(InsightsPeriod.all.range(now: now, calendar: shanghai))
+    }
+
+    func testPastYearIs365CalendarDaysAndStableUntilMidnight() throws {
+        let range = try XCTUnwrap(InsightsPeriod.pastYear.range(now: now, calendar: shanghai))
+        XCTAssertEqual(range.lowerBound, at(2025, 5, 21, hour: 0))
+        XCTAssertEqual(range.upperBound, at(5, 21, hour: 0))
+        XCTAssertEqual(range, InsightsPeriod.pastYear.range(now: at(5, 20, hour: 23), calendar: shanghai))
+        XCTAssertEqual(InsightsPeriod.pastYear.column, .month)
+        XCTAssertNil(InsightsPeriod(rawValue: "all"))
     }
 
     /// The range names a cached path, so it must not change through the day.
@@ -63,7 +71,7 @@ final class InsightsFiguresTests: XCTestCase {
     func testASnapshotCountsOnlyItsPeriod() {
         let drives = [
             drive(1, at(5, 20, hour: 8)), drive(2, at(4, 21, hour: 0)), drive(3, at(4, 20, hour: 23)),
-            drive(4, at(2025, 12, 31)), drive(5, nil)
+            drive(4, at(2025, 12, 31)), drive(5, nil), drive(6, at(2025, 5, 20))
         ]
         func count(_ period: InsightsPeriod) -> Int {
             InsightsSnapshot(
@@ -72,7 +80,7 @@ final class InsightsFiguresTests: XCTestCase {
         }
         XCTAssertEqual(count(.month), 2)
         XCTAssertEqual(count(.year), 3)
-        XCTAssertEqual(count(.all), 5)
+        XCTAssertEqual(count(.pastYear), 4)
     }
 
     // MARK: - Columns
@@ -135,14 +143,14 @@ final class InsightsFiguresTests: XCTestCase {
             FootprintDrawing(footprint, snapshot: InsightsSnapshot(period: period, drives: [], charges: [], units: .metricDefaults))
         }
         let path = Footprint.ready([[.init(latitude: 1, longitude: 1), .init(latitude: 2, longitude: 2)]])
-        let allTime = try XCTUnwrap(drawing(path, .all))
+        let allTime = try XCTUnwrap(drawing(path, .pastYear))
         XCTAssertNil(drawing(nil, .month))
         XCTAssertNotNil(drawing(.offline, .month), "The places are still drawn")
         XCTAssertFalse(allTime.canStandIn(for: nil))
         XCTAssertFalse(allTime.canStandIn(for: drawing(.offline, .month)))
         XCTAssertFalse(allTime.canStandIn(for: drawing(path, .month)))
-        XCTAssertFalse(allTime.canStandIn(for: drawing(.offline, .all)), "A path that is gone")
-        XCTAssertTrue(allTime.canStandIn(for: drawing(.ready([[.init(latitude: 1, longitude: 1), .init(latitude: 3, longitude: 3)]]), .all)))
+        XCTAssertFalse(allTime.canStandIn(for: drawing(.offline, .pastYear)), "A path that is gone")
+        XCTAssertTrue(allTime.canStandIn(for: drawing(.ready([[.init(latitude: 1, longitude: 1), .init(latitude: 3, longitude: 3)]]), .pastYear)))
     }
 
     @MainActor
@@ -296,12 +304,39 @@ final class FootprintTests: XCTestCase {
         _ = await environment.footprint(for: .month, now: now)
         XCTAssertEqual(transport.requests(endingWith: "/track").count, 1)
         _ = await environment.footprint(for: .year, now: now)
+        _ = await environment.footprint(for: .pastYear, now: now)
+        _ = await environment.footprint(for: .pastYear, now: now)
+        let requests = transport.requests(endingWith: "/track")
+        XCTAssertEqual(requests.count, 3)
+        for (period, request) in zip(InsightsPeriod.allCases, requests) {
+            let expected = try XCTUnwrap(period.range(now: now))
+            let url = try XCTUnwrap(request.url)
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            func value(_ name: String) -> String? { query.first { $0.name == name }?.value }
+            XCTAssertEqual(value("every"), "15")
+            XCTAssertEqual(value("max_points"), "24000")
+            XCTAssertEqual(value("dedupe"), "true")
+            XCTAssertEqual(value("start_date").flatMap { FlexibleDateParser.date(from: $0) }, expected.lowerBound)
+            XCTAssertEqual(value("end_date").flatMap { FlexibleDateParser.date(from: $0) }, expected.upperBound)
+        }
+    }
+
+    func testLegacyTrackRefreshesAndRollsForwardWithoutANewDrive() async throws {
+        try prepare()
+        let record = TrackRecord(serverID: profile.id, carID: 1, segments: [], coversUntil: nil)
+        container.mainContext.insert(record)
+        transport.on("/track", Self.track)
+        for day in [20, 20, 21] {
+            let now = at(5, day)
+            _ = await environment.footprint(for: .pastYear, now: now)
+            XCTAssertEqual(record.windowStart, InsightsPeriod.pastYear.range(now: now)?.lowerBound)
+        }
         XCTAssertEqual(transport.requests(endingWith: "/track").count, 2)
     }
 
     /// The stored path has no dates on it. Showing it for thirty days would be
     /// showing years and calling them a month.
-    func testOfflineAPeriodSaysSoAndAllTimeStillWorks() async throws {
+    func testOfflineAPeriodSaysSoAndPastYearStillWorks() async throws {
         try prepare()
         let segments = [[CoordinateDTO(latitude: 1, longitude: 2), CoordinateDTO(latitude: 3, longitude: 4)]]
         container.mainContext.insert(TrackRecord(serverID: profile.id, carID: 1, segments: segments, coversUntil: nil))
@@ -309,7 +344,7 @@ final class FootprintTests: XCTestCase {
 
         let month = await environment.footprint(for: .month)
         XCTAssertEqual(month, .offline)
-        let all = await environment.footprint(for: .all)
+        let all = await environment.footprint(for: .pastYear)
         XCTAssertEqual(all, .ready(segments))
         XCTAssertTrue(transport.requests.allSatisfy { $0.url?.query?.contains("start_date") == true })
     }

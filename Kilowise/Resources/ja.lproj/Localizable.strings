@@ -72,7 +72,7 @@
 "All" = "すべて";
 "All history" = "全履歴";
 "Both are open source. Issues and pull requests are welcome." = "どちらもオープンソースです。Issue や Pull Request を歓迎します。";
-"All time" = "全期間";
+"Past year" = "過去 1 年";
 "Allow insecure HTTP" = "安全でない HTTP を許可";
 "Allowed" = "許可済み";
 "Allowing for the rate falling as the pack fills" = "残量が増えるにつれ速度が落ちることを織り込み済み";
@@ -399,7 +399,7 @@
 "Off" = "オフ";
 "Offline" = "オフライン";
 "Offline — showing synchronized data" = "オフライン — 同期済みデータを表示中";
-"Offline, only the all-time footprint is available" = "オフラインでは全期間の走行マップのみ表示できます";
+"Offline, only the past-year footprint is available" = "オフラインでは過去 1 年の走行マップのみ表示できます";
 "On" = "オン";
 "On the server" = "サーバー上";
 "One charge" = "1 回の充電";

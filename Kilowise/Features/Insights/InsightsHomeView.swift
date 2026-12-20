@@ -10,6 +10,7 @@ struct InsightsHomeView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var colorScheme
     @SceneStorage("insights-period") private var period = InsightsPeriod.month
+    @State private var day = Calendar.current.startOfDay(for: .now)
     @State private var model = InsightsModel()
     @State private var path = NavigationPath()
     @State private var isShowingFootprint = false
@@ -46,12 +47,15 @@ struct InsightsHomeView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("insights-screen")
         }
-        .task(id: InsightsModel.key(environment, period: period)) {
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            day = Calendar.current.startOfDay(for: .now)
+        }
+        .task(id: InsightsModel.key(environment, period: period, day: day)) {
             await model.load(environment: environment, context: context, period: period)
         }
         .task(id: FootprintKey(
             car: environment.selectedCar, revision: environment.historyRevision,
-            isOffline: environment.isOffline, period: period
+            isOffline: environment.isOffline, period: period, day: day
         )) {
             await model.loadFootprint(environment: environment, period: period)
         }
@@ -68,6 +72,7 @@ struct InsightsHomeView: View {
         /// Coming back online is worth another try.
         let isOffline: Bool
         let period: InsightsPeriod
+        let day: Date
     }
 
     @ViewBuilder private func content(isWide: Bool) -> some View {

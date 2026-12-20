@@ -72,7 +72,7 @@
 "All" = "全部";
 "All history" = "全部歷史";
 "Both are open source. Issues and pull requests are welcome." = "兩個專案均為開源。歡迎提交問題與合併請求。";
-"All time" = "全部";
+"Past year" = "近一年";
 "Allow insecure HTTP" = "允許不安全的 HTTP";
 "Allowed" = "已允許";
 "Allowing for the rate falling as the pack fills" = "已計入電量上升後速率的下降";
@@ -399,7 +399,7 @@
 "Off" = "關閉";
 "Offline" = "離線";
 "Offline — showing synchronized data" = "離線 — 顯示已同步的資料";
-"Offline, only the all-time footprint is available" = "離線時只能檢視全部時段的足跡";
+"Offline, only the past-year footprint is available" = "離線時只能檢視近一年的足跡";
 "On" = "開";
 "On the server" = "伺服器上";
 "One charge" = "單次充電";

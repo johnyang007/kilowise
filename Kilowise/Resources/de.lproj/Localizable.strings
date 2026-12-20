@@ -72,7 +72,7 @@
 "All" = "Alle";
 "All history" = "Gesamte Historie";
 "Both are open source. Issues and pull requests are welcome." = "Beide sind quelloffen. Issues und Pull Requests sind willkommen.";
-"All time" = "Gesamt";
+"Past year" = "Letzte 12 Monate";
 "Allow insecure HTTP" = "Unsicheres HTTP zulassen";
 "Allowed" = "Erlaubt";
 "Allowing for the rate falling as the pack fills" = "Berücksichtigt, dass die Rate mit steigendem Ladestand sinkt";
@@ -399,7 +399,7 @@
 "Off" = "Aus";
 "Offline" = "Offline";
 "Offline — showing synchronized data" = "Offline - zeigt synchronisierte Daten";
-"Offline, only the all-time footprint is available" = "Offline ist nur die gesamte Streckenkarte verfügbar";
+"Offline, only the past-year footprint is available" = "Offline ist nur die Streckenkarte der letzten 12 Monate verfügbar";
 "On" = "Ein";
 "On the server" = "Auf dem Server";
 "One charge" = "Ein Ladevorgang";

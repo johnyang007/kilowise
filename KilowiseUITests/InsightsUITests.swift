@@ -25,7 +25,7 @@ final class InsightsUITests: XCTestCase {
 
     func testThePeriodCanBeChanged() {
         let app = launchInsights()
-        for period in ["month", "year", "all"] {
+        for period in ["month", "year", "pastYear"] {
             let segment = expect("segment-\(period)", in: app)
             segment.tap()
             XCTAssertTrue(waitUntil { segment.isSelected }, "\(period) is chosen")

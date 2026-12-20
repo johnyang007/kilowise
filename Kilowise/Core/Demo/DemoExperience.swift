@@ -597,16 +597,22 @@ enum DemoExperience {
     private static func seedTrack(in context: ModelContext, now: Date) {
         let key = TrackRecord.key(serverID: profileID, carID: carID)
         let descriptor = FetchDescriptor<TrackRecord>(predicate: #Predicate { $0.cacheKey == key })
-        guard (try? context.fetch(descriptor).first) == nil else { return }
+        guard let range = InsightsPeriod.pastYear.range(now: now) else { return }
+        let record = try? context.fetch(descriptor).first
+        guard record?.windowStart != range.lowerBound else { return }
 
         let ledger = batteryLedger(now: now)
         let segments = DemoAnalyticsFactory.samples(now: now).drives
+            .filter { range.contains($0.date) }
             .map { driveFixture($0, now: now, ledger: ledger).detail.driveDetails.map(\.coordinate) }
             .filter { $0.count > 1 }
         guard !segments.isEmpty else { return }
-        context.insert(
-            TrackRecord(serverID: profileID, carID: carID, segments: segments, coversUntil: now)
-        )
+        if let record {
+            record.update(segments: segments, coversUntil: now, windowStart: range.lowerBound)
+        } else {
+            context.insert(TrackRecord(serverID: profileID, carID: carID, segments: segments,
+                                       coversUntil: now, windowStart: range.lowerBound))
+        }
     }
 
     /// The same paths, for the drives within a period: what the server answers

@@ -156,7 +156,7 @@ enum FootprintText {
     /// Why the path is missing. The places are worked out on the device and stay.
     static func note(_ footprint: Footprint?, locale: Locale) -> String? {
         switch footprint {
-        case .offline: locale.appString("Offline, only the all-time footprint is available")
+        case .offline: locale.appString("Offline, only the past-year footprint is available")
         case .failed(let message): message
         case .ready, nil: nil
         }

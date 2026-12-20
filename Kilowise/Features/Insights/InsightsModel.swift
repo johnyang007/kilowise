@@ -22,6 +22,7 @@ final class InsightsModel {
         let units: UnitsDTO?
         let ratedEfficiency: Double?
         let period: InsightsPeriod
+        let day: Date
 
         /// The same car and the same records, whatever period is being shown.
         func isSameHistory(as other: Key) -> Bool {
@@ -44,11 +45,11 @@ final class InsightsModel {
     @ObservationIgnored private var history: History?
     @ObservationIgnored private var footprintSubject: FootprintSubject?
 
-    static func key(_ environment: AppEnvironment, period: InsightsPeriod) -> Key {
+    static func key(_ environment: AppEnvironment, period: InsightsPeriod, day: Date = Calendar.current.startOfDay(for: .now)) -> Key {
         Key(
             car: environment.selectedCar, revision: environment.historyRevision,
             placesRevision: environment.placeAddresses.revision,
-            units: environment.statusUnits, ratedEfficiency: environment.fleet.battery?.ratedEfficiency, period: period
+            units: environment.statusUnits, ratedEfficiency: environment.fleet.battery?.ratedEfficiency, period: period, day: day
         )
     }
 

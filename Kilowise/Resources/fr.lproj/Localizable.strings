@@ -72,7 +72,7 @@
 "All" = "Tout";
 "All history" = "Tout l'historique";
 "Both are open source. Issues and pull requests are welcome." = "Les deux sont open source. Les tickets et pull requests sont bienvenus.";
-"All time" = "Depuis le début";
+"Past year" = "12 derniers mois";
 "Allow insecure HTTP" = "Autoriser le HTTP non sécurisé";
 "Allowed" = "Autorisé";
 "Allowing for the rate falling as the pack fills" = "Tient compte de la baisse du rythme à mesure que la batterie se remplit";
@@ -399,7 +399,7 @@
 "Off" = "Éteint";
 "Offline" = "Hors ligne";
 "Offline — showing synchronized data" = "Hors ligne — affichage des données synchronisées";
-"Offline, only the all-time footprint is available" = "Hors ligne, seule l'empreinte complète est disponible";
+"Offline, only the past-year footprint is available" = "Hors ligne, seule l’empreinte des 12 derniers mois est disponible";
 "On" = "Activé";
 "On the server" = "Sur le serveur";
 "One charge" = "Une charge";

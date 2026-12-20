@@ -2094,36 +2094,13 @@ final class AppEnvironment {
         fleet = computed
     }
 
-    /// Fetches the driven path, but only when there is something new to draw.
-    ///
-    /// The server does the aggregation, so this is one request for the whole
-    /// history — but it is still hundreds of kilobytes, and redrawing an
-    /// unchanged path on every sync would be pure waste.
+    /// Reuse the same daily window and freshness checks as the Insights page.
     private func refreshTrack(profile: ServerProfile, vehicle: Vehicle) async {
-        guard let client = try? backendClient(for: profile) else { return }
-        let context = container.mainContext
-        let key = TrackRecord.key(serverID: profile.id, carID: vehicle.id)
-        var descriptor = FetchDescriptor<TrackRecord>(predicate: #Predicate { $0.cacheKey == key })
-        descriptor.fetchLimit = 1
-        let existing = try? context.fetch(descriptor).first
-
-        let newestDrive = DriveRepository(context: context)
-            .cached(serverID: profile.id, carID: vehicle.id)
-            .compactMap(\.startDate)
-            .max()
-        if let existing, let newestDrive, let covered = existing.coversUntil, covered >= newestDrive {
-            return
+        guard isSelected(vehicle, on: profile) else { return }
+        let result = await footprint(for: .pastYear, background: true)
+        if case .failed(let message) = result, !Task.isCancelled {
+            diagnostics.record(.failure, message)
         }
-
-        guard let response = try? await client.trackResponse(carID: vehicle.id),
-              let segments = try? response.track(), !segments.isEmpty else { return }
-        if let existing {
-            existing.update(segments: segments, coversUntil: newestDrive, wireData: response.bytes)
-        } else {
-            context.insert(TrackRecord(serverID: profile.id, carID: vehicle.id, segments: segments, coversUntil: newestDrive, wireData: response.bytes))
-        }
-        try? context.save()
-        historyRevision += 1
     }
 
     /// The owner's own figures for the selected car, if they supplied any.

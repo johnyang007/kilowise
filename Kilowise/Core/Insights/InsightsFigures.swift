@@ -3,17 +3,17 @@ import Foundation
 /// The period the insights page is showing. One choice for the footprint, the
 /// charging ledger and the driving figures; battery health always uses everything.
 enum InsightsPeriod: String, CaseIterable, Sendable {
-    case month, year, all
+    case month, year, pastYear
 
     var title: String {
         switch self {
         case .month: "30 days"
         case .year: "This year"
-        case .all: "All time"
+        case .pastYear: "Past year"
         }
     }
 
-    /// Nil for everything. Ends at the next midnight, so that the range stays the
+    /// Ends at the next midnight, so that the range stays the
     /// same all day and can name a cached answer.
     func range(now: Date = .now, calendar: Calendar = .current) -> Range<Date>? {
         let today = calendar.startOfDay(for: now)
@@ -21,7 +21,7 @@ enum InsightsPeriod: String, CaseIterable, Sendable {
         switch self {
         case .month: return calendar.date(byAdding: .day, value: -29, to: today).map { $0..<end }
         case .year: return calendar.dateInterval(of: .year, for: now).map { $0.start..<end }
-        case .all: return nil
+        case .pastYear: return calendar.date(byAdding: .day, value: -364, to: today).map { $0..<end }
         }
     }
 

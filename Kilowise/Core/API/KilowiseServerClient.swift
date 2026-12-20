@@ -277,20 +277,21 @@ struct KilowiseServerClient: VehicleDataAPI, Sendable {
         every: Int = 10,
         maxPoints: Int = 24_000,
         filter: DateRangeFilter = .init(),
-        minimumSegmentPoints: Int? = nil
+        minimumSegmentPoints: Int? = nil, dedupe: Bool = false
     ) async throws -> [[CoordinateDTO]] {
         try await trackResponse(carID: carID, every: every, maxPoints: maxPoints, filter: filter,
-                                minimumSegmentPoints: minimumSegmentPoints).track()
+                                minimumSegmentPoints: minimumSegmentPoints, dedupe: dedupe).track()
     }
 
     func trackResponse(
         carID: Int, every: Int = 10, maxPoints: Int = 24_000,
-        filter: DateRangeFilter = .init(), minimumSegmentPoints: Int? = nil
+        filter: DateRangeFilter = .init(), minimumSegmentPoints: Int? = nil, dedupe: Bool = false
     ) async throws -> ProtobufResponse {
         var query = [
             URLQueryItem(name: "every", value: String(every)),
             URLQueryItem(name: "max_points", value: String(maxPoints))
         ]
+        if dedupe { query.append(URLQueryItem(name: "dedupe", value: "true")) }
         if let minimumSegmentPoints {
             query.append(URLQueryItem(name: "min_segment_points", value: String(minimumSegmentPoints)))
         }
