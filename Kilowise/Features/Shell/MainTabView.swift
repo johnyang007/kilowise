@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Opens the settings sheet from wherever the gear is drawn.
+/// Opens the settings sheet from wherever the button is drawn.
 struct PresentSettingsAction: Sendable {
     var action: @MainActor @Sendable () -> Void = {}
     @MainActor func callAsFunction() { action() }
@@ -19,26 +19,53 @@ extension EnvironmentValues {
 
 /// The car now, what it did, and what that adds up to.
 struct MainTabView: View {
-    enum Page: String, Hashable { case vehicle, activity, insights }
+    enum Page: String, Hashable, CaseIterable {
+        case vehicle, activity, insights
+
+        var title: String {
+            switch self {
+            case .vehicle: "Now"
+            case .activity: "Timeline"
+            case .insights: "Insights"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .vehicle: "car"
+            case .activity: "calendar.day.timeline.left"
+            case .insights: "chart.xyaxis.line"
+            }
+        }
+    }
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.scenePhase) private var scenePhase
-    @State private var page: Page
+    @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @SceneStorage("insights-period") private var period = InsightsPeriod.month
+    @State private var shell: ShellModel
     @State private var isShowingSettings = false
+    @State private var isWide = false
 
-    init(page: Page = .vehicle) { _page = State(initialValue: page) }
+    init(page: Page = .vehicle) { _shell = State(initialValue: ShellModel(page: page)) }
 
     var body: some View {
-        TabView(selection: $page) {
-            Tab("Vehicle", systemImage: "car.fill", value: .vehicle) { VehicleNowView() }
-            Tab("Activity", systemImage: "list.bullet.rectangle.fill", value: .activity) { ActivityTabView() }
-            Tab("Insights", systemImage: "chart.xyaxis.line", value: .insights) { InsightsHomeView() }
+        @Bindable var shell = shell
+        // The system's own tabs, with their bar put away: it still keeps each
+        // page's place, and still tells a page when it has left the screen.
+        TabView(selection: $shell.page) {
+            Tab(value: Page.vehicle) { VehicleNowView().toolbar(.hidden, for: .tabBar) }
+            Tab(value: Page.activity) { ActivityTabView().toolbar(.hidden, for: .tabBar) }
+            Tab(value: Page.insights) { InsightsHomeView(period: $period).toolbar(.hidden, for: .tabBar) }
         }
-        // Wide windows get a sidebar that can collapse back to a tab bar.
-        .tabViewStyle(.sidebarAdaptable)
+        .overlay(alignment: .bottom) { bar(page: $shell.page) }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= DS.wideLayoutWidth } action: { isWide = $0 }
         .tint(Tone.live.text)
+        .environment(shell)
         .environment(\.presentSettings, PresentSettingsAction { isShowingSettings = true })
         .sheet(isPresented: $isShowingSettings) { SettingsView() }
+        .sheet(isPresented: $shell.isChoosingVehicle) { VehiclePickerSheet() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .active: environment.handleForegroundEntry()
@@ -52,22 +79,83 @@ struct MainTabView: View {
             }
         }
     }
+
+    // MARK: - The bar
+
+    @ViewBuilder private func bar(page: Binding<Page>) -> some View {
+        ZStack(alignment: .bottom) {
+            if shell.showsBar {
+                ShellBar(page: page, isWide: isWide) { action }
+                    .padding(.horizontal, ShellMetrics.margin)
+                    .frame(maxWidth: isWide ? .infinity : 520, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
+                    .padding(.bottom, 4)
+                    .background(alignment: .bottom) {
+                        // Fades the page out under the bar rather than letting it
+                        // run into the edge of the screen behind it.
+                        LinearGradient(colors: [DS.canvas.opacity(0), DS.canvas], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 96)
+                            .ignoresSafeArea(edges: .bottom)
+                            .allowsHitTesting(false)
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(reduceMotion ? nil : DS.stateAnimation, value: shell.showsBar)
+        .ignoresSafeArea(.keyboard)
+    }
+
+    /// Another car, a place or a date, another period: whichever the page on
+    /// screen is most often asked for.
+    @ViewBuilder private var action: some View {
+        switch shell.page {
+        case .vehicle:
+            if environment.vehicles.count > 1 {
+                Button { shell.isChoosingVehicle = true } label: { ShellActionLabel(symbol: "arrow.left.arrow.right") }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Switch vehicle")
+                    .accessibilityValue(environment.selectedVehicle?.name?.nilIfEmpty ?? "Tesla")
+                    .accessibilityIdentifier("vehicle-switcher-button")
+            }
+        case .activity:
+            Button {
+                withAnimation(reduceMotion ? nil : DS.stateAnimation) { shell.isSearching = true }
+            } label: { ShellActionLabel(symbol: "magnifyingglass") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Search and filter")
+                .accessibilityIdentifier("activity-search")
+        case .insights:
+            Menu {
+                Picker("Period", selection: $period) {
+                    ForEach(InsightsPeriod.allCases, id: \.self) { Text(locale.appString($0.title)).tag($0) }
+                }
+            } label: { ShellActionLabel(text: locale.appString(period.title)) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Period")
+                .accessibilityValue(locale.appString(period.title))
+                .accessibilityIdentifier("insights-period")
+        }
+    }
 }
 
-/// The root of a tab: the switcher where the navigation bar would be, and a
-/// navigation bar of its own for everything pushed on top.
+/// The root of a tab: the page itself, clear of the bar that floats over it, and
+/// a navigation bar only for what is pushed on top.
 struct RootPage<Content: View>: View {
     @Environment(AppEnvironment.self) private var environment
-    @Binding var path: NavigationPath
+    @Environment(ShellModel.self) private var shell
+    let page: MainTabView.Page
+    /// False for a page that draws up to the top edge itself.
+    var shadesStatusBar = true
     @ViewBuilder let content: Content
 
-    init(path: Binding<NavigationPath>, @ViewBuilder content: () -> Content) {
-        _path = path
+    init(_ page: MainTabView.Page, shadesStatusBar: Bool = true, @ViewBuilder content: () -> Content) {
+        self.page = page
+        self.shadesStatusBar = shadesStatusBar
         self.content = content()
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: shell.path(page)) {
             Group {
                 if environment.vehicles.isEmpty {
                     EmptyState(
@@ -80,11 +168,17 @@ struct RootPage<Content: View>: View {
                     content
                 }
             }
+            .safeAreaPadding(.bottom, ShellMetrics.barInset)
+            .overlay(alignment: .top) {
+                // What scrolls up must not be read through the clock.
+                if shadesStatusBar {
+                    DS.canvas.opacity(0.94).frame(height: 0).ignoresSafeArea(edges: .top)
+                }
+            }
             .pageCanvas()
-            .safeAreaInset(edge: .top, spacing: 0) { VehicleSwitcherBar() }
             .toolbar(.hidden, for: .navigationBar)
         }
         // What is open belongs to the car it was opened from.
-        .onChange(of: environment.selectedCar) { path = NavigationPath() }
+        .onChange(of: environment.selectedCar) { shell.paths[page] = NavigationPath() }
     }
 }

@@ -38,15 +38,16 @@ struct VehicleNowView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.presentSettings) private var presentSettings
-    @State private var path = NavigationPath()
+    @Environment(ShellModel.self) private var shell
     @State private var cover: Cover?
     @State private var latest: LatestActivity?
 
     var body: some View {
-        RootPage(path: $path) {
+        RootPage(.vehicle) {
             WidthReader { isWide in
                 ScrollView {
                     VStack(spacing: DS.cardSpacing) {
+                        VehicleHeader()
                         banners
                         if isWide {
                             HStack(alignment: .top, spacing: DS.cardSpacing) {
@@ -67,6 +68,7 @@ struct VehicleNowView: View {
                     .readableColumn(isWide ? DS.wideReadableWidth : DS.readableWidth)
                 }
                 .refreshable { await refresh() }
+                .swipeToSwitchVehicle()
             }
             .appRoutes()
             .accessibilityElement(children: .contain)
@@ -159,10 +161,10 @@ struct VehicleNowView: View {
     }
 
     @ViewBuilder private var below: some View {
-        Button { path.append(AppRoute.tyres) } label: { CompactTyreWidget(snapshot: environment.tyreSnapshot) }
+        Button { shell.open(AppRoute.tyres) } label: { CompactTyreWidget(snapshot: environment.tyreSnapshot) }
             .buttonStyle(.plain)
         if let latest {
-            Button { path.append(latest.route) } label: { LatestActivityCard(activity: latest) }
+            Button { shell.open(latest.route) } label: { LatestActivityCard(activity: latest) }
                 .buttonStyle(.plain)
         }
     }

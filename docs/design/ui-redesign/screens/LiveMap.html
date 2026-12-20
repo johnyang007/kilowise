@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>全屏实时地图</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+input::placeholder{color:#586779;opacity:1}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #0284C7;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F4F5F7;color:#0F172A;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Noto Sans SC',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased"><div style="position:absolute;left:0;top:0"><svg role="img" aria-label="全屏实时地图，路线终点是车辆当前位置" width="390" height="844" viewBox="205 60 468 1013" preserveAspectRatio="xMidYMid slice" style="display:block;"><defs><pattern id="g" width="62" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(-17)"><path d="M0 0H62M0 0V46" stroke="#FFFFFF" stroke-width="3.500" fill="none"/></pattern></defs>
+<rect x="-700" y="-400" width="2000" height="1800" fill="#E8ECEE"/><rect x="-700" y="-400" width="2000" height="1800" fill="url(#g)"/>
+<path d="M-20 120C60 60 190 70 205 150S150 290 70 280S-70 190 -20 120z" fill="#D5E5D6" stroke="#D5E5D6" stroke-width="60"/><path d="M-10 130C60 80 170 90 180 155S140 262 70 258S-60 190 -10 130z" fill="#C5DDEC"/>
+<path d="M540 60L690 30L720 170L590 210z" fill="#D5E5D6"/><path d="M250 690L400 650L430 780L290 830z" fill="#D5E5D6"/>
+<path d="M70 250C60 420 190 470 210 600S160 800 260 960" stroke="#C5DDEC" stroke-width="30" fill="none"/>
+<g fill="none" stroke="#D6DCE2" stroke-width="13"><path d="M190 250C240 300 250 360 330 400S430 470 450 540S540 640 600 660S800 690 1000 640"/><path d="M120 760C200 700 260 640 330 560S420 420 520 380S640 300 660 200V-200M120 760C40 815 -200 830 -700 900"/><path d="M-700 440C-500 440 -350 465 -200 480C100 500 300 520 480 480S800 420 1000 460"/><path d="M380 -200C360 100 400 300 340 560S330 800 360 1100"/><path d="M190 250C150 180 260 60 240 -100"/></g>
+<g fill="none" stroke="#FFFFFF" stroke-width="9.500"><path d="M190 250C240 300 250 360 330 400S430 470 450 540S540 640 600 660S800 690 1000 640"/><path d="M120 760C200 700 260 640 330 560S420 420 520 380S640 300 660 200V-200M120 760C40 815 -200 830 -700 900"/><path d="M-700 440C-500 440 -350 465 -200 480C100 500 300 520 480 480S800 420 1000 460"/><path d="M380 -200C360 100 400 300 340 560S330 800 360 1100"/><path d="M190 250C150 180 260 60 240 -100"/></g><path d="M120 760C200 700 260 640 330 560S420 420 520 380" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M120 760C200 700 260 640 330 560S420 420 520 380" fill="none" stroke="#0284C7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="520" cy="380" r="26.4" fill="#0284C7" opacity="0.22"/><circle cx="520" cy="380" r="13.2" fill="#FFFFFF"/><circle cx="520" cy="380" r="8.4" fill="#0284C7"/><text x="585" y="476" font-size="17" font-weight="600" fill="#4B5A6B" stroke="#E8ECEE" stroke-width="4" paint-order="stroke" text-anchor="middle" transform="rotate(-5 585 476)">滨河大道</text><text x="628" y="330" font-size="17" font-weight="600" fill="#4B5A6B" stroke="#E8ECEE" stroke-width="4" paint-order="stroke" text-anchor="middle" transform="rotate(-52 628 330)">星河路</text></svg></div>
+<span style="display:flex;align-items:center;gap:8px;position:absolute;left:20px;top:60px;height:44px;padding:0 16px;border-radius:22px;background:rgba(255,255,255,0.92);box-shadow:0 8px 28px rgba(15,23,42,0.14)"><span style="width:8px;height:8px;border-radius:4px;background:#0284C7;flex:none"></span><span style="font-size:15px;line-height:22px;font-weight:500;font-weight:600">星河路</span><span style="font-size:13px;line-height:18px;font-weight:500;color:#475569">极光 · 实时</span></span>
+<div style="display:flex;flex-direction:column;gap:12px;position:absolute;right:20px;bottom:352px"><button type="button" aria-label="跟随车辆" style="appearance:none;border:0;background:transparent;padding:0;margin:0;cursor:pointer;font:inherit;color:inherit;text-align:left;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,0.92);box-shadow:0 8px 28px rgba(15,23,42,0.14);color:#0F172A;color:#0369A1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M20 4L3.500 11l7 2.500L13 20.500z"/></svg></button><a href="NowDriving.html" aria-label="关闭地图" style="width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,0.92);box-shadow:0 8px 28px rgba(15,23,42,0.14);color:#0F172A"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div>
+<section aria-label="实时读数" style="display:flex;flex-direction:column;gap:16px;position:absolute;left:12px;right:12px;bottom:26px;padding:20px 20px 12px;border-radius:30px;background:rgba(255,255,255,0.92);box-shadow:0 8px 28px rgba(15,23,42,0.14)">
+<div style="display:flex;align-items:center;justify-content:space-between;align-items:flex-end"><div style="display:flex;align-items:baseline;gap:5px"><span style="font-size:56px;line-height:52px;font-weight:700;letter-spacing:-2.200px">68</span><span style="font-size:15px;line-height:22px;font-weight:500;color:#475569">km/h</span></div><div style="display:flex;align-items:center;gap:22px"><div style="display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.2px;color:#0369A1">34 kW</span><span style="font-size:12px;line-height:16px;font-weight:600;color:#475569">加速</span></div><div style="display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.2px">71%</span><span style="font-size:12px;line-height:16px;font-weight:600;color:#475569">338 km</span></div></div></div>
+<dl style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding-top:14px;border-top:1px solid rgba(15,23,42,0.10)"><div style="display:flex;flex-direction:column"><dt style="font-size:12px;line-height:16px;font-weight:600;color:#475569">能耗</dt><dd style="margin:0;font-size:16px;line-height:22px;font-weight:600;margin:0">162 Wh/km</dd></div><div style="display:flex;flex-direction:column"><dt style="font-size:12px;line-height:16px;font-weight:600;color:#475569">本次行程</dt><dd style="margin:0;font-size:16px;line-height:22px;font-weight:600;margin:0">14.6 km</dd></div><div style="display:flex;flex-direction:column"><dt style="font-size:12px;line-height:16px;font-weight:600;color:#475569">已用电量</dt><dd style="margin:0;font-size:16px;line-height:22px;font-weight:600;margin:0">2.4 kWh</dd></div><div style="display:flex;flex-direction:column"><dt style="font-size:12px;line-height:16px;font-weight:600;color:#475569">海拔</dt><dd style="margin:0;font-size:16px;line-height:22px;font-weight:600;margin:0">42 m</dd></div><div style="display:flex;flex-direction:column"><dt style="font-size:12px;line-height:16px;font-weight:600;color:#475569">车外</dt><dd style="margin:0;font-size:16px;line-height:22px;font-weight:600;margin:0">8 °C</dd></div><div style="display:flex;flex-direction:column"><dt style="font-size:12px;line-height:16px;font-weight:600;color:#475569">方向</dt><dd style="margin:0;font-size:16px;line-height:22px;font-weight:600;margin:0">东北 62°</dd></div></dl>
+<div role="group" aria-label="显示方式" style="display:flex;align-items:center;height:48px;border-radius:24px;background:#E9EDF2;padding:2px;box-sizing:border-box"><button type="button" aria-pressed="true" style="appearance:none;border:0;background:transparent;padding:0;margin:0;cursor:pointer;font:inherit;color:inherit;text-align:left;flex:1 1 0;min-width:0;height:44px;border-radius:22px;background:#0F172A;color:#FFFFFF;text-align:center;font-size:15px;line-height:22px;font-weight:500;font-weight:600">地图</button><button type="button" aria-pressed="false" style="appearance:none;border:0;background:transparent;padding:0;margin:0;cursor:pointer;font:inherit;color:inherit;text-align:left;flex:1 1 0;min-width:0;height:44px;text-align:center;font-size:15px;line-height:22px;font-weight:500;color:#475569">仪表</button></div></section>
+<span style="position:absolute;left:176px;bottom:334px;font-size:12px;line-height:16px;font-weight:600;color:#475569">法律信息</span></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+<script>// 离线预览用的小运行时：只支持本设计稿用到的模板语法。
+(()=>{const src=document.querySelector('script[data-dc-script]');const host=document.querySelector('x-dc');
+const tpl=document.createElement('template');tpl.innerHTML=host.innerHTML.replace(/<helmet>[\s\S]*?<\/helmet>/,m=>{const s=document.createElement('style');s.textContent=(m.match(/<style>([\s\S]*?)<\/style>/)||[])[1]||'';document.head.append(s);return ''});
+class DCLogic{constructor(){this.props={};this.state={}}setState(p){Object.assign(this.state,typeof p==='function'?p(this.state):p);draw()}}
+const C=new Function('DCLogic',src.textContent+';return Component')(DCLogic);const c=new C();c.props=c.props||{};
+const get=(p,s)=>p==='true'?true:p==='false'?false:p.split('.').reduce((o,k)=>o==null?o:o[k],s);
+const one=/^\{\{\s*([^}]+?)\s*\}\}$/,all=/\{\{\s*([^}]+?)\s*\}\}/g;
+function kids(n,s,out){n.childNodes.forEach(k=>{
+ if(k.nodeType===3){out.append(k.data.replace(all,(_,p)=>get(p,s)??''));return}
+ if(k.nodeType!==1)return;const t=k.localName;
+ if(t==='sc-for'){(get(k.getAttribute('list').match(one)[1],s)||[]).forEach((v,i)=>kids(k,{...s,[k.getAttribute('as')]:v,$index:i},out));return}
+ if(t==='sc-if'){if(get(k.getAttribute('value').match(one)[1],s))kids(k,s,out);return}
+ const e=k.cloneNode(false);for(const a of [...e.attributes]){const m=a.value.match(one);
+  if(/^on/i.test(a.name)){e.removeAttribute(a.name);const f=get(m[1],s);const ev=a.name.slice(2).toLowerCase();e['on'+(ev==='change'?'input':ev)]=f;continue}
+  if(m){const v=get(m[1],s);if(v===false||v==null)e.removeAttribute(a.name);else e.setAttribute(a.name,v===true&&!a.name.startsWith('aria')?'':v)}else if(a.value.includes('{{'))e.setAttribute(a.name,a.value.replace(all,(_,p)=>get(p,s)??''))}
+ kids(k,s,e);out.append(e)})}
+function morph(a,b){const A=[...a.childNodes],B=[...b.childNodes];for(let i=0;i<Math.max(A.length,B.length);i++){const x=A[i],y=B[i];
+ if(!y){x.remove();continue}if(!x){a.append(y);continue}if(x.nodeName!==y.nodeName){x.replaceWith(y);continue}
+ if(x.nodeType===3){if(x.data!==y.data)x.data=y.data;continue}
+ for(const t of [...x.attributes])if(!y.hasAttribute(t.name))x.removeAttribute(t.name);for(const t of y.attributes)if(x.getAttribute(t.name)!==t.value)x.setAttribute(t.name,t.value);
+ x.onclick=y.onclick;x.oninput=y.oninput;if(x.localName==='input'&&y.hasAttribute('value')&&x.value!==y.getAttribute('value'))x.value=y.getAttribute('value');morph(x,y)}}
+function draw(){const f=document.createElement('div');kids(tpl.content,c.renderVals(),f);morph(host,f)}
+host.innerHTML='';host.style.display='block';draw();c.componentDidMount&&c.componentDidMount()})();
+</script>
+</body>
+</html>

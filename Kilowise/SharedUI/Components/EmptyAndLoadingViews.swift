@@ -3,11 +3,22 @@ import SwiftUI
 /// How long ago, in as few characters as it takes.
 enum RelativeTime {
     static func short(since date: Date, now: Date = .now, locale: Locale = AppText.locale) -> String {
+        text(since: date, now: now, style: .short, locale: locale)
+    }
+
+    /// Spelled out, for inside a sentence: "3 hours ago".
+    static func full(since date: Date, now: Date = .now, locale: Locale = AppText.locale) -> String {
+        text(since: date, now: now, style: .full, locale: locale)
+    }
+
+    private static func text(
+        since date: Date, now: Date, style: RelativeDateTimeFormatter.UnitsStyle, locale: Locale
+    ) -> String {
         // A clock a second ahead of the server's must not read "in 1 second".
         guard now.timeIntervalSince(date) >= 60 else { return locale.appString("just now") }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = locale
-        formatter.unitsStyle = .short
+        formatter.unitsStyle = style
         return formatter.localizedString(for: date, relativeTo: now)
     }
 }

@@ -15,6 +15,7 @@
 "%@ away" = "à %@";
 "%@ battery is low" = "Batterie faible : %@";
 "%@ can update to a new version." = "Une nouvelle version est disponible pour %@.";
+"%@ cars need a look." = "%@ voitures demandent un coup d’œil.";
 "%@ days" = "%@ jours";
 "%@ drives" = "%@ trajets";
 "%@ drives and charges since yesterday." = "%@ trajets et charges depuis hier.";
@@ -22,7 +23,9 @@
 "%@ engaged" = "%@ activé";
 "%@ min" = "%@ min";
 "%@ more taps to turn on debug mode." = "Encore %@ touchers pour activer le mode debug.";
+"%@ needs a look." = "%@ demande un coup d’œil.";
 "%@ of new" = "%@ du neuf";
+"%@ of range left." = "Encore %@ d’autonomie.";
 "%@ older entries have been discarded to stay inside the log's capacity." = "%@ entrées plus anciennes ont été supprimées pour respecter la capacité du journal.";
 "%@ parked spells" = "%@ stationnements";
 "%@ peak" = "max. %@";
@@ -32,6 +35,8 @@
 "%@ sessions" = "%@ sessions";
 "%@ should be ready" = "%@ devrait être prêt";
 "%@ so far" = "%@ à ce jour";
+"%@ tyre is low." = "Pression basse : %@.";
+"%@ tyres are low." = "%@ pneus sont sous-gonflés.";
 "%@ vehicles found" = "%@ véhicules trouvés";
 "%@ visits" = "%@ visites";
 "%@%% now" = "%@%% maintenant";
@@ -51,18 +56,21 @@
 "30 days" = "30 jours";
 "4 charges that each report a range" = "4 charges indiquant chacune une autonomie";
 "A Debug row is now at the bottom of Settings. Turn it off from there when you are finished." = "Une ligne Debug se trouve maintenant en bas des Réglages. Désactivez-la depuis cet écran quand vous aurez terminé.";
+"A door is open." = "Une portière est ouverte.";
 "A VIN does not name the variant, so it has to be confirmed." = "Un VIN n'indique pas la variante : elle doit être confirmée.";
 "A charge appears here once your server has recorded it." = "Une charge apparaît ici dès que votre serveur l'a enregistrée.";
 "A drive appears here once your server has recorded it." = "Un trajet apparaît ici dès que votre serveur l'a enregistré.";
 "A label for your own devices. The server is not contacted." = "Un libellé pour vos propres appareils. Le serveur n'est pas contacté.";
+"A window is open." = "Une vitre est ouverte.";
 "AC charging" = "Charge CA";
+"Add air before you drive." = "Regonflez avant de rouler.";
+"All is well." = "Tout va bien.";
 "AWD" = "Transmission intégrale";
 "About" = "À propos";
 "About %@%% in an hour" = "Environ %@%% dans une heure";
 "About Kilowise" = "À propos de Kilowise";
 "Acceleration" = "Accélération";
 "Active server" = "Serveur actif";
-"Activity" = "Activité";
 "Add server" = "Ajouter un serveur";
 "Added" = "Ajoutés";
 "Address" = "Adresse";
@@ -72,6 +80,10 @@
 "All" = "Tout";
 "All history" = "Tout l'historique";
 "Both are open source. Issues and pull requests are welcome." = "Les deux sont open source. Les tickets et pull requests sont bienvenus.";
+"Charging is complete." = "La recharge est terminée.";
+"Choose a car." = "Choisissez une voiture.";
+"Close" = "Fermer";
+"Now" = "Maintenant";
 "Past year" = "12 derniers mois";
 "Allow insecure HTTP" = "Autoriser le HTTP non sécurisé";
 "Allowed" = "Autorisé";
@@ -271,7 +283,6 @@
 "Highest use" = "Conso. la plus haute";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "Les trajets, itinéraires, sessions de charge, estimations de batterie et mises à jour peuvent être conservés sur cet appareil pour un usage hors ligne, séparés par serveur et par véhicule.";
 "History sync" = "Synchronisation";
-"Horizontal bar" = "Barre horizontale";
 "How far back" = "Profondeur";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "Si l'enregistrement a commencé alors que la batterie avait déjà vieilli, sa capacité à neuf est sous-estimée.";
 "Imperial" = "Impérial";
@@ -325,7 +336,6 @@
 "Maps" = "Plans";
 "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown." = "Les cartes, les noms de lieux et les images d'itinéraires proviennent d'Apple Plans, qui reçoit la zone affichée.";
 "Measured" = "Mesuré";
-"Menu & swipe" = "Menu et balayage";
 "Method" = "Méthode";
 "Metric" = "Métrique";
 "Model" = "Modèle";
@@ -413,7 +423,6 @@
 "Opens the full screen map" = "Ouvre la carte en plein écran";
 "Opens the map full screen" = "Ouvre la carte en plein écran";
 "Opens the share sheet. Choose Tesla to send it to the car." = "Ouvre le menu de partage. Choisissez Tesla pour l'envoyer à la voiture.";
-"Opens the vehicle list. Swipe left or right to switch." = "Ouvre la liste des véhicules. Balayez vers la gauche ou la droite pour changer.";
 "Outside %@" = "Ext. %@";
 "Outside temperature" = "Température extérieure";
 "Over the session" = "Au fil de la session";
@@ -424,9 +433,11 @@
 "Password" = "Mot de passe";
 "Peak power" = "Puissance de pointe";
 "Performance" = "Performance";
+"Period" = "Période";
 "Permission" = "Autorisation";
 "Place" = "Lieu";
 "Plugged in" = "Branchée";
+"Plugged in, not charging." = "Branchée, sans recharge.";
 "Position" = "Position";
 "Power" = "Puissance";
 "Prepare an export" = "Préparer un export";
@@ -476,6 +487,7 @@
 "Save" = "Enregistrer";
 "Save Securely" = "Enregistrer en sécurité";
 "Search" = "Rechercher";
+"Search and filter" = "Rechercher et filtrer";
 "Search places" = "Rechercher un lieu";
 "Self-driving" = "Conduite autonome";
 "Send test notification" = "Envoyer une notification de test";
@@ -521,7 +533,9 @@
 "Stream error" = "Erreur de flux";
 "Streaming" = "Diffusion";
 "Superseded" = "Remplacées";
-"Swipe left or right on the header to switch vehicles." = "Balayez l'en-tête vers la gauche ou la droite pour changer de véhicule.";
+"Swipe up or down to switch vehicles." = "Balayez vers le haut ou le bas pour changer de véhicule.";
+"Swiping sideways on Now switches cars too." = "Balayer latéralement sur Maintenant change aussi de voiture.";
+"Switch vehicle" = "Changer de véhicule";
 "System" = "Système";
 "Taken" = "Relevé";
 "Tap a server to rename it, switch to it, or remove it." = "Touchez un serveur pour le renommer, y basculer ou le retirer.";
@@ -544,13 +558,20 @@
 "Test notification scheduled." = "Notification de test programmée.";
 "Testing securely…" = "Test sécurisé en cours…";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "L'adresse du backend, pas celle de TeslaMate ni de Grafana. HTTPS est fortement recommandé ; HTTP transmet jetons et données du véhicule en clair.";
+"The battery is low." = "La batterie est faible.";
+"The battery is very low." = "La batterie est presque vide.";
+"The car can't be reached right now." = "La voiture est injoignable pour l’instant.";
 "The car did not say" = "La voiture n'a rien indiqué";
 "The car flagged this one" = "La voiture a signalé celui-ci";
 "The car has flagged a soft tyre" = "La voiture signale un pneu sous-gonflé";
 "The car is asleep, so this is the last reading taken while it was awake." = "La voiture dort : voici le dernier relevé pris lorsqu'elle était éveillée.";
+"The car is asleep." = "La voiture est en veille.";
+"The car is parked." = "La voiture est garée.";
+"The car is unlocked." = "La voiture n’est pas verrouillée.";
 "The car, awake" = "La voiture, éveillée";
 "The charge should reach its %@%% limit." = "La charge devrait atteindre sa limite de %@%%.";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "La première passe lit tout ce que votre serveur a enregistré. Les trajets et les charges apparaissent ici au fur et à mesure.";
+"The frunk is open." = "Le coffre avant est ouvert.";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "Le dernier niveau signalé est de %@ %% et le véhicule n'est pas branché.";
 "The last reported level is %@%%. Consider charging before your next drive." = "Dernier niveau connu : %@%%. Pensez à recharger avant le prochain trajet.";
 "The requested vehicle or record is no longer available." = "Le véhicule ou l'enregistrement demandé n'est plus disponible.";
@@ -564,7 +585,9 @@
 "The server rejected a parameter." = "Le serveur a rejeté un paramètre.";
 "The server responded, but its data is not compatible with this version of Kilowise." = "Le serveur a répondu, mais ses données ne sont pas compatibles avec cette version de Kilowise.";
 "The server returned an unexpected response (HTTP %@)." = "Le serveur a renvoyé une réponse inattendue (HTTP %@).";
+"The trunk is open." = "Le coffre est ouvert.";
 "The vehicle has not reported a location for this drive yet." = "Le véhicule n'a pas encore signalé de position pour ce trajet.";
+"These readings are from %@." = "Ces relevés datent de %@.";
 "This charge could not be loaded" = "Impossible de charger cette charge";
 "This drive" = "Ce trajet";
 "This drive could not be loaded" = "Impossible de charger ce trajet";
@@ -575,6 +598,7 @@
 "This year" = "Cette année";
 "Through" = "Au";
 "Time driving" = "Temps de conduite";
+"Timeline" = "Historique";
 "Today" = "Aujourd'hui";
 "Tokens, VINs and coordinates are removed before export." = "Jetons, VIN et coordonnées sont retirés avant l'export.";
 "Top speed %@" = "Vitesse max. %@";
@@ -609,7 +633,6 @@
 "Vehicle %@" = "Véhicule %@";
 "Vehicle file" = "Fiche du véhicule";
 "Vehicle location" = "Position du véhicule";
-"Vehicle switcher" = "Sélecteur de véhicule";
 "Vehicles" = "Véhicules";
 "Verify" = "Vérifier";
 "Version" = "Version";
@@ -632,6 +655,7 @@
 "Window open" = "Vitre ouverte";
 "Yes" = "Oui";
 "Yesterday" = "Hier";
+"Your server can't be reached." = "Votre serveur est injoignable.";
 "Your Tesla" = "Votre Tesla";
 "Your device connects straight to your own server." = "Votre appareil se connecte directement à votre propre serveur.";
 "Your existing server settings and credentials will remain saved." = "Vos réglages de serveur et identifiants existants restent enregistrés.";
@@ -668,8 +692,6 @@
 "three weeks of range readings" = "trois semaines de relevés d'autonomie";
 "typically %@ a day" = "en général %@ par jour";
 "updated at %@" = "mis à jour à %@";
-
-/* About: where Kilowise comes from */
 "Kilowise is a modified version of Tessalytics by Yuyang Wang, released under the same licence." = "Kilowise est une version modifiée de Tessalytics, de Yuyang Wang, publiée sous la même licence.";
 "Original project: Tessalytics" = "Projet d'origine : Tessalytics";
 "This project is an unofficial community tool and is not affiliated with, endorsed by, or supported by the Tessalytics project." = "Ce projet est un outil communautaire non officiel. Il n'est ni affilié au projet Tessalytics, ni approuvé ou soutenu par celui-ci.";

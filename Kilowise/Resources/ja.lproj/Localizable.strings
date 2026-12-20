@@ -15,6 +15,7 @@
 "%@ away" = "%@ 先";
 "%@ battery is low" = "%@ のバッテリー残量が少なくなっています";
 "%@ can update to a new version." = "%@ を新しいバージョンに更新できます。";
+"%@ cars need a look." = "%@台を確認してください。";
 "%@ days" = "%@ 日";
 "%@ drives" = "%@ 件の走行";
 "%@ drives and charges since yesterday." = "昨日から走行と充電 %@ 件。";
@@ -22,7 +23,9 @@
 "%@ engaged" = "%@ 作動中";
 "%@ min" = "%@ 分";
 "%@ more taps to turn on debug mode." = "あと %@ 回タップするとデバッグモードになります。";
+"%@ needs a look." = "%@を確認してください。";
 "%@ of new" = "新品時の %@";
+"%@ of range left." = "あと%@走れます。";
 "%@ older entries have been discarded to stay inside the log's capacity." = "ログの上限に収めるため、古い %@ 件を破棄しました。";
 "%@ parked spells" = "%@ 回の駐車";
 "%@ peak" = "最大 %@";
@@ -32,6 +35,8 @@
 "%@ sessions" = "%@ 回";
 "%@ should be ready" = "%@ は準備できているはずです";
 "%@ so far" = "現在まで %@";
+"%@ tyre is low." = "%@の空気圧が低めです。";
+"%@ tyres are low." = "%@本のタイヤの空気圧が低めです。";
 "%@ vehicles found" = "%@ 台の車両を検出";
 "%@ visits" = "訪問 %@ 回";
 "%@%% now" = "現在 %@%%";
@@ -51,18 +56,21 @@
 "30 days" = "30 日";
 "4 charges that each report a range" = "航続距離が記録された充電 4 回";
 "A Debug row is now at the bottom of Settings. Turn it off from there when you are finished." = "設定の一番下に「デバッグ」の項目が表示されました。使い終わったらそこからオフにできます。";
+"A door is open." = "ドアが開いています。";
 "A VIN does not name the variant, so it has to be confirmed." = "VINにはバリアントが含まれないため、確認が必要です。";
 "A charge appears here once your server has recorded it." = "サーバーに記録されると、ここに充電が表示されます。";
 "A drive appears here once your server has recorded it." = "サーバーに記録されると、ここに走行が表示されます。";
 "A label for your own devices. The server is not contacted." = "ご自身のデバイスだけで使う名前です。サーバーには接続しません。";
+"A window is open." = "窓が開いています。";
 "AC charging" = "AC 充電";
+"Add air before you drive." = "走る前に空気を入れてください。";
+"All is well." = "すべて正常です。";
 "AWD" = "AWD";
 "About" = "情報";
 "About %@%% in an hour" = "1 時間後に約 %@%%";
 "About Kilowise" = "Kilowise について";
 "Acceleration" = "加速";
 "Active server" = "使用中のサーバー";
-"Activity" = "アクティビティ";
 "Add server" = "サーバーを追加";
 "Added" = "充電量";
 "Address" = "住所";
@@ -72,6 +80,10 @@
 "All" = "すべて";
 "All history" = "全履歴";
 "Both are open source. Issues and pull requests are welcome." = "どちらもオープンソースです。Issue や Pull Request を歓迎します。";
+"Charging is complete." = "充電が完了しました。";
+"Choose a car." = "車を選んでください。";
+"Close" = "閉じる";
+"Now" = "いま";
 "Past year" = "過去 1 年";
 "Allow insecure HTTP" = "安全でない HTTP を許可";
 "Allowed" = "許可済み";
@@ -271,7 +283,6 @@
 "Highest use" = "最悪の電費";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "走行・経路・充電セッション・バッテリー推定値・更新履歴は、オフラインで使うためにこの端末へ保存されることがあり、サーバーと車両ごとに分けて保管されます。";
 "History sync" = "履歴の同期";
-"Horizontal bar" = "横並びバー";
 "How far back" = "さかのぼる範囲";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "バッテリーが劣化した後に記録を始めた場合、新品時の容量は低めに推定されます。";
 "Imperial" = "ヤード・ポンド法";
@@ -325,7 +336,6 @@
 "Maps" = "地図";
 "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown." = "地図・地名・経路画像は Apple マップから取得し、表示中の範囲が Apple マップに送信されます。";
 "Measured" = "実測";
-"Menu & swipe" = "メニューとスワイプ";
 "Method" = "方式";
 "Metric" = "メートル法";
 "Model" = "モデル";
@@ -413,7 +423,6 @@
 "Opens the full screen map" = "全画面地図を開きます";
 "Opens the map full screen" = "地図を全画面で開きます";
 "Opens the share sheet. Choose Tesla to send it to the car." = "共有シートを開きます。Tesla を選ぶと車に送信できます。";
-"Opens the vehicle list. Swipe left or right to switch." = "車両一覧を開きます。左右にスワイプして切り替えられます。";
 "Outside %@" = "車外 %@";
 "Outside temperature" = "外気温";
 "Over the session" = "充電中の推移";
@@ -424,9 +433,11 @@
 "Password" = "パスワード";
 "Peak power" = "最大電力";
 "Performance" = "パフォーマンス";
+"Period" = "期間";
 "Permission" = "権限";
 "Place" = "場所";
 "Plugged in" = "接続済み";
+"Plugged in, not charging." = "接続中ですが充電していません。";
 "Position" = "位置";
 "Power" = "電力";
 "Prepare an export" = "書き出しを準備";
@@ -476,6 +487,7 @@
 "Save" = "保存";
 "Save Securely" = "安全に保存";
 "Search" = "検索";
+"Search and filter" = "検索と絞り込み";
 "Search places" = "場所を検索";
 "Self-driving" = "自動運転";
 "Send test notification" = "テスト通知を送信";
@@ -521,7 +533,9 @@
 "Stream error" = "ストリームのエラー";
 "Streaming" = "受信中";
 "Superseded" = "以前のバージョン";
-"Swipe left or right on the header to switch vehicles." = "上部のタイトルを左右にスワイプしても車両を切り替えられます。";
+"Swipe up or down to switch vehicles." = "上下にスワイプすると車両が切り替わります。";
+"Swiping sideways on Now switches cars too." = "「いま」で左右にスワイプしても切り替わります。";
+"Switch vehicle" = "車両を切り替える";
 "System" = "システム";
 "Taken" = "取得時刻";
 "Tap a server to rename it, switch to it, or remove it." = "サーバーをタップすると、名前の変更・切り替え・削除ができます。";
@@ -544,13 +558,20 @@
 "Test notification scheduled." = "テスト通知を予約しました。";
 "Testing securely…" = "安全に接続を確認しています…";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "TeslaMate や Grafana ではなくバックエンドのアドレスです。HTTPS を強く推奨します。HTTP はトークンと車両データを暗号化せずに送ります。";
+"The battery is low." = "バッテリー残量が少なくなっています。";
+"The battery is very low." = "バッテリー残量がごくわずかです。";
+"The car can't be reached right now." = "いまは車と通信できません。";
 "The car did not say" = "車両からの報告なし";
 "The car flagged this one" = "車両がこれを警告しています";
 "The car has flagged a soft tyre" = "車両がタイヤの空気圧不足を検知しました";
 "The car is asleep, so this is the last reading taken while it was awake." = "車両がスリープ中のため、最後に起きていたときの値です。";
+"The car is asleep." = "車はスリープ中です。";
+"The car is parked." = "車は駐車中です。";
+"The car is unlocked." = "車が施錠されていません。";
 "The car, awake" = "車両（起動中）";
 "The charge should reach its %@%% limit." = "充電は上限の %@%% に達する見込みです。";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "初回はサーバーに記録されたすべてを読み込みます。走行と充電は届いたものから順に表示されます。";
+"The frunk is open." = "フランクが開いています。";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "最後に報告されたバッテリー残量は %@%% で、車両は接続されていません。";
 "The last reported level is %@%%. Consider charging before your next drive." = "最後に報告された残量は %@%% です。次の走行前の充電をおすすめします。";
 "The requested vehicle or record is no longer available." = "要求された車両またはレコードは利用できなくなりました。";
@@ -564,7 +585,9 @@
 "The server rejected a parameter." = "サーバーがパラメータを拒否しました。";
 "The server responded, but its data is not compatible with this version of Kilowise." = "サーバーは応答しましたが、そのデータはこのバージョンの Kilowise と互換性がありません。";
 "The server returned an unexpected response (HTTP %@)." = "サーバーから想定外の応答がありました（HTTP %@）。";
+"The trunk is open." = "トランクが開いています。";
 "The vehicle has not reported a location for this drive yet." = "この走行について車両はまだ位置を報告していません。";
+"These readings are from %@." = "%@の読み取り値です。";
 "This charge could not be loaded" = "この充電を読み込めませんでした";
 "This drive" = "この走行";
 "This drive could not be loaded" = "この走行を読み込めませんでした";
@@ -575,6 +598,7 @@
 "This year" = "今年";
 "Through" = "終了";
 "Time driving" = "走行時間";
+"Timeline" = "タイムライン";
 "Today" = "今日";
 "Tokens, VINs and coordinates are removed before export." = "書き出し前にトークン・VIN・座標は取り除かれます。";
 "Top speed %@" = "最高速度 %@";
@@ -609,7 +633,6 @@
 "Vehicle %@" = "車両 %@";
 "Vehicle file" = "車両情報";
 "Vehicle location" = "車両の位置";
-"Vehicle switcher" = "車両の切り替え";
 "Vehicles" = "車両";
 "Verify" = "確認";
 "Version" = "バージョン";
@@ -632,6 +655,7 @@
 "Window open" = "窓が開いています";
 "Yes" = "はい";
 "Yesterday" = "昨日";
+"Your server can't be reached." = "サーバーに接続できません。";
 "Your Tesla" = "あなたの Tesla";
 "Your device connects straight to your own server." = "お使いのデバイスがご自身のサーバーに直接接続します。";
 "Your existing server settings and credentials will remain saved." = "既存のサーバー設定と資格情報は保存されたまま残ります。";
@@ -668,8 +692,6 @@
 "three weeks of range readings" = "3 週間分の航続距離の値";
 "typically %@ a day" = "通常 1 日 %@";
 "updated at %@" = "更新 %@";
-
-/* About: where Kilowise comes from */
 "Kilowise is a modified version of Tessalytics by Yuyang Wang, released under the same licence." = "Kilowise は Yuyang Wang による Tessalytics の改変版で、同じライセンスで公開されています。";
 "Original project: Tessalytics" = "元のプロジェクト：Tessalytics";
 "This project is an unofficial community tool and is not affiliated with, endorsed by, or supported by the Tessalytics project." = "本プロジェクトは非公式のコミュニティツールであり、Tessalytics プロジェクトとは提携しておらず、その承認や支援も受けていません。";

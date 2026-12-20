@@ -10,6 +10,8 @@ struct BatteryBar: View {
     var tone: Tone = .neutral
     /// Runs a band of light along the filled part while energy is going in.
     var isFlowing = false
+    /// Striped rather than solid: the level is what it was, not what it is.
+    var isStale = false
     @ScaledMetric private var height: CGFloat
 
     @State private var isVisible = false
@@ -19,12 +21,14 @@ struct BatteryBar: View {
         limit: Double? = nil,
         tone: Tone = .neutral,
         isFlowing: Bool = false,
-        height: CGFloat = 14
+        isStale: Bool = false,
+        height: CGFloat = 10
     ) {
         self.level = level
         self.limit = limit
         self.tone = tone
         self.isFlowing = isFlowing
+        self.isStale = isStale
         _height = ScaledMetric(wrappedValue: height, relativeTo: .body)
     }
 
@@ -44,8 +48,9 @@ struct BatteryBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(DS.track)
                 Capsule()
-                    .fill(tone.fill)
+                    .fill(isStale ? DS.track : tone.fill)
                     .frame(width: max(filled, level == nil ? 0 : height))
+                    .overlay { if isStale { Stripes().fill(DS.textTertiary) } }
                     .overlay { if flows { sheen(width: filled) } }
                     .clipShape(.capsule)
                     .opacity(level == nil ? 0 : 1)
@@ -53,14 +58,14 @@ struct BatteryBar: View {
                 if let limit, limit > 0, limit < 1 {
                     Capsule()
                         .fill(DS.textPrimary)
-                        .frame(width: 2, height: height + 6)
+                        .frame(width: 2, height: height + 8)
                         .offset(x: width * limit - 1)
                 }
             }
             .frame(height: height)
             .frame(maxHeight: .infinity)
         }
-        .frame(height: height + 6)
+        .frame(height: height + 8)
         .onAppear { isVisible = true }
         .onDisappear { isVisible = false }
         .accessibilityHidden(true)
@@ -74,5 +79,23 @@ struct BatteryBar: View {
             } animation: { isAcross in
                 isAcross ? .linear(duration: 2.2) : .linear(duration: 0.01)
             }
+    }
+}
+
+/// Slanted bands across whatever they are drawn in.
+struct Stripes: Shape {
+    var band: CGFloat = 5
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let slant = rect.height * 0.6
+        for x in stride(from: -slant, to: rect.width + slant, by: band * 2) {
+            path.move(to: CGPoint(x: rect.minX + x, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + x + slant, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX + x + slant + band, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX + x + band, y: rect.maxY))
+            path.closeSubpath()
+        }
+        return path
     }
 }

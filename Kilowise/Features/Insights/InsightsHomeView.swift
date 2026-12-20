@@ -9,21 +9,17 @@ struct InsightsHomeView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var colorScheme
-    @SceneStorage("insights-period") private var period = InsightsPeriod.month
+    @Environment(ShellModel.self) private var shell
+    @Binding var period: InsightsPeriod
     @State private var day = Calendar.current.startOfDay(for: .now)
     @State private var model = InsightsModel()
-    @State private var path = NavigationPath()
     @State private var isShowingFootprint = false
 
     var body: some View {
-        RootPage(path: $path) {
+        RootPage(.insights) {
             WidthReader { isWide in
                 ScrollView {
                     VStack(spacing: DS.cardSpacing) {
-                        SegmentedCapsule(selection: $period, options: InsightsPeriod.allCases.map {
-                            .init(value: $0, title: $0.title, name: $0.rawValue)
-                        })
-                        .frame(maxWidth: 480)
                         if environment.isOffline { OfflineBanner() }
                         content(isWide: isWide)
                     }
@@ -104,7 +100,7 @@ struct InsightsHomeView: View {
     }
 
     private var battery: some View {
-        Button { path.append(InsightsRoute.battery) } label: {
+        Button { shell.open(InsightsRoute.battery) } label: {
             BatteryHealthCard(
                 health: environment.fleet.battery, trend: model.battery, units: environment.statusUnits
             )
@@ -114,10 +110,10 @@ struct InsightsHomeView: View {
     }
 
     @ViewBuilder private func figures(_ snapshot: InsightsSnapshot) -> some View {
-        Button { path.append(InsightsRoute.charging) } label: { ChargingLedgerCard(totals: snapshot.charges) }
+        Button { shell.open(InsightsRoute.charging) } label: { ChargingLedgerCard(totals: snapshot.charges) }
             .buttonStyle(TapOnlyButtonStyle())
             .accessibilityIdentifier("charging-ledger-card")
-        Button { path.append(InsightsRoute.driving) } label: {
+        Button { shell.open(InsightsRoute.driving) } label: {
             DrivingEfficiencyCard(snapshot: snapshot, units: environment.statusUnits)
         }
         .buttonStyle(TapOnlyButtonStyle())

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>搜索与筛选</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+input::placeholder{color:#586779;opacity:1}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #0284C7;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F4F5F7;color:#0F172A;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Noto Sans SC',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased"><div style="display:flex;flex-direction:column;position:absolute;left:0;right:0;top:0;bottom:322px;overflow-y:auto;padding-top:60px"><header style="padding-left:20px;padding-right:20px;padding-bottom:14px"><h1 style="margin:0;font-size:22px;line-height:29px;font-weight:700;letter-spacing:-0.3px;text-wrap:pretty;font-size:28px;line-height:36px">{{head}}</h1><p style="margin:0;font-size:13px;line-height:18px;font-weight:500;color:#475569;padding-top:2px">{{sub}}</p></header>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><a href="{{r.href}}" style="display:flex;align-items:center;gap:12px;margin:0 20px;min-height:64px;border-top:1px solid rgba(15,23,42,0.10)"><span style="display:flex;flex-direction:column;flex:1 1 0;min-width:0;gap:1px"><span style="margin:0;font-size:16px;line-height:22px;font-weight:600">{{r.n}}</span><span style="font-size:13px;line-height:18px;font-weight:500;color:#475569">{{r.t}} · {{r.s}}</span></span><span style="font-size:16px;font-weight:600;white-space:nowrap;color:{{r.tone}}">{{r.m}}</span></a></sc-for></div>
+<section aria-label="筛选条件" style="display:flex;flex-direction:column;gap:14px;position:absolute;left:0;right:0;bottom:0;padding:16px 20px 26px;background:#FFFFFF;border-radius:30px 30px 0 0;box-shadow:0 8px 28px rgba(15,23,42,0.14)">
+<div role="group" aria-label="类型" style="display:flex;align-items:center;height:48px;padding:2px;box-sizing:border-box;border-radius:24px;background:#E9EDF2"><sc-for list="{{kinds}}" as="k" hint-placeholder-count="3"><button type="button" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="flex:1;height:44px;border:0;border-radius:22px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;background:{{k.bg}};color:{{k.fg}}">{{k.n}}</button></sc-for></div>
+<div role="group" aria-label="地点" style="display:flex;align-items:center;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none"><sc-for list="{{places}}" as="k" hint-placeholder-count="4"><button type="button" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="flex:none;height:44px;padding:0 16px;border:0;border-radius:22px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;background:{{k.bg}};color:{{k.fg}}">{{k.n}}</button></sc-for></div>
+<div style="display:flex;align-items:center;justify-content:space-between;min-height:44px"><button type="button" style="appearance:none;border:0;background:transparent;padding:0;margin:0;cursor:pointer;font:inherit;color:inherit;text-align:left;display:flex;align-items:center;gap:8px;height:44px;font-size:15px;line-height:22px;font-weight:500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="4" y="5.500" width="16" height="14.500" rx="2.500"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/></svg>12月1日 – 今天<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 9l7 7 7-7"/></svg></button><button type="button" onClick="{{clear}}" style="appearance:none;border:0;background:transparent;padding:0;margin:0;cursor:pointer;font:inherit;color:inherit;text-align:left;height:44px;font-size:15px;line-height:22px;font-weight:500;font-weight:600;color:#0369A1">清除条件</button></div>
+<div style="display:flex;align-items:center;gap:10px"><label style="display:flex;align-items:center;gap:10px;flex:1 1 0;min-width:0;height:54px;padding:0 16px;border-radius:27px;background:#E9EDF2;box-sizing:border-box;color:#475569"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg><input type="search" aria-label="搜索地点或日期" placeholder="搜索地点或日期" value="{{q}}" onChange="{{type}}" style="flex:1 1 0;min-width:0;height:50px;border:0;background:transparent;font:inherit;font-size:16px;color:#0F172A;outline-offset:4px"></label><a href="Timeline.dc.html" aria-label="关闭搜索" style="width:54px;height:54px;border-radius:27px;background:#E9EDF2;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div></section></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { kind: 'charge', place: '', q: '' }; }
+renderVals() {
+const s = this.state, rows = [{"t": "12月18日 21:30", "n": "家", "k": "ac", "m": "+6.3 kWh", "s": "51 分钟 · ¥3.15", "v": 3.15, "p": "家"}, {"t": "12月17日 20:10", "n": "城北超充站", "k": "dc", "m": "+31.9 kWh", "s": "19 分钟 · ¥47.85", "v": 47.85, "p": "城北超充站"}, {"t": "12月15日 21:02", "n": "家", "k": "ac", "m": "+14.1 kWh", "s": "1 小时 55 分 · ¥7.05", "v": 7.05, "p": "家"}, {"t": "12月12日 09:05", "n": "公司", "k": "ac", "m": "+11.2 kWh", "s": "1 小时 32 分 · ¥5.60", "v": 5.6, "p": "公司"}, {"t": "12月6日 16:40", "n": "机场超充站", "k": "dc", "m": "+22.0 kWh", "s": "14 分钟 · ¥33.00", "v": 33, "p": "机场超充站"}, {"t": "12月19日 13:58", "n": "南湖公园 → 家", "k": "drive", "m": "18.4 km", "s": "34 分钟 · 151 Wh/km", "v": 18.4, "p": "家"}, {"t": "12月18日 18:05", "n": "公司 → 家", "k": "drive", "m": "24.1 km", "s": "47 分钟 · 163 Wh/km", "v": 24.1, "p": "公司 家"}, {"t": "12月17日 18:52", "n": "机场 → 城北超充站", "k": "drive", "m": "61.2 km", "s": "1 小时 12 分 · 176 Wh/km", "v": 61.2, "p": "城北超充站"}];
+const hit = rows.filter(r => (s.kind === 'all' || (s.kind === 'drive') === (r.k === 'drive')) && (!s.place || r.p.includes(s.place)) && (!s.q || (r.n + r.t).includes(s.q)));
+const km = hit.filter(r => r.k === 'drive').reduce((a, r) => a + r.v, 0), yuan = hit.filter(r => r.k !== 'drive').reduce((a, r) => a + r.v, 0);
+const c = hit.filter(r => r.k !== 'drive').length, d = hit.length - c;
+const parts = []; if (d) parts.push('行程 ' + d + ' 条，' + km.toFixed(1) + ' km'); if (c) parts.push('充电 ' + c + ' 次，¥' + yuan.toFixed(2));
+const look = (on, bg, fg) => on ? { bg: '#0F172A', fg: '#FFFFFF' } : { bg, fg };
+const kinds = [['all', '全部'], ['drive', '行程'], ['charge', '充电']].map(([k, n]) => ({ n, on: s.kind === k, ...look(s.kind === k, 'transparent', '#475569'), pick: () => this.setState({ kind: k }) }));
+const places = ['家', '公司', '城北超充站', '机场超充站'].map(n => ({ n, on: s.place === n, ...look(s.place === n, '#E9EDF2', '#0F172A'), pick: () => this.setState({ place: s.place === n ? '' : n }) }));
+return { head: hit.length ? '找到 ' + hit.length + ' 条记录。' : '没有匹配的记录。', sub: parts.join('；') || '换个地点或类型试试', rows: hit.map(r => ({ ...r, href: r.k === 'drive' ? 'DriveDetail.dc.html' : 'ChargeDetail.dc.html', tone: r.k === 'dc' ? '#92400E' : r.k === 'ac' ? '#166534' : '#0F172A' })), kinds, places, q: s.q, type: e => this.setState({ q: e.target.value }), clear: () => this.setState({ kind: 'all', place: '', q: '' }) };
+}
+}
+</script>
+</body>
+</html>

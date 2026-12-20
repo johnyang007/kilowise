@@ -15,6 +15,7 @@
 "%@ away" = "距離 %@";
 "%@ battery is low" = "%@ 電量偏低";
 "%@ can update to a new version." = "%@ 可以更新至新版本。";
+"%@ cars need a look." = "%@ 輛車需要看一下。";
 "%@ days" = "%@ 天";
 "%@ drives" = "%@ 段行程";
 "%@ drives and charges since yesterday." = "從昨天起有 %@ 筆行程和充電紀錄。";
@@ -22,7 +23,9 @@
 "%@ engaged" = "%@ 已啟用";
 "%@ min" = "%@ 分鐘";
 "%@ more taps to turn on debug mode." = "再點 %@ 次即可開啟除錯模式。";
+"%@ needs a look." = "%@需要看一下。";
 "%@ of new" = "為出廠的 %@";
+"%@ of range left." = "還能開 %@。";
 "%@ older entries have been discarded to stay inside the log's capacity." = "為不超出日誌容量，已丟棄 %@ 條較早的記錄。";
 "%@ parked spells" = "%@ 次停放";
 "%@ peak" = "峰值 %@";
@@ -32,6 +35,8 @@
 "%@ sessions" = "%@ 次";
 "%@ should be ready" = "%@ 應該已就緒";
 "%@ so far" = "至今 %@";
+"%@ tyre is low." = "%@輪胎壓偏低。";
+"%@ tyres are low." = "%@ 個輪胎胎壓偏低。";
 "%@ vehicles found" = "找到 %@ 輛車";
 "%@ visits" = "去過 %@ 次";
 "%@%% now" = "目前 %@%%";
@@ -51,18 +56,21 @@
 "30 days" = "30 天";
 "4 charges that each report a range" = "4 次都帶有續航讀數的充電";
 "A Debug row is now at the bottom of Settings. Turn it off from there when you are finished." = "設定底部現在有一列「除錯」，用完後可以在那裡關閉。";
+"A door is open." = "有車門沒關。";
 "A VIN does not name the variant, so it has to be confirmed." = "VIN 不包含具體版本，需要你確認。";
 "A charge appears here once your server has recorded it." = "伺服器記錄到充電後，會顯示在這裡。";
 "A drive appears here once your server has recorded it." = "伺服器記錄到行程後，會顯示在這裡。";
 "A label for your own devices. The server is not contacted." = "僅供你自己的裝置辨識，不會聯絡伺服器。";
+"A window is open." = "有車窗沒關。";
 "AC charging" = "交流充電";
+"Add air before you drive." = "上路前先補氣。";
+"All is well." = "一切正常。";
 "AWD" = "全輪驅動";
 "About" = "關於";
 "About %@%% in an hour" = "一小時後約 %@%%";
 "About Kilowise" = "關於 Kilowise";
 "Acceleration" = "加速";
 "Active server" = "目前伺服器";
-"Activity" = "活動";
 "Add server" = "新增伺服器";
 "Added" = "已充入";
 "Address" = "地址";
@@ -72,6 +80,10 @@
 "All" = "全部";
 "All history" = "全部歷史";
 "Both are open source. Issues and pull requests are welcome." = "兩個專案均為開源。歡迎提交問題與合併請求。";
+"Charging is complete." = "充電完成。";
+"Choose a car." = "選一輛車。";
+"Close" = "關閉";
+"Now" = "此刻";
 "Past year" = "近一年";
 "Allow insecure HTTP" = "允許不安全的 HTTP";
 "Allowed" = "已允許";
@@ -271,7 +283,6 @@
 "Highest use" = "最高能耗";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "歷史行程、路線、充電記錄、電池估算與更新記錄可能儲存在本裝置上以供離線使用，並按伺服器和車輛分開存放。";
 "History sync" = "歷史同步";
-"Horizontal bar" = "橫排切換";
 "How far back" = "回溯時長";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "如果開始記錄時電池已經衰減，推算的出廠容量會偏低。";
 "Imperial" = "英制";
@@ -325,7 +336,6 @@
 "Maps" = "地圖";
 "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown." = "地圖、地名和路線圖片來自 Apple 地圖，所顯示的區域會傳送給 Apple 地圖。";
 "Measured" = "實測";
-"Menu & swipe" = "下拉與橫滑";
 "Method" = "方式";
 "Metric" = "公制";
 "Model" = "車型";
@@ -413,7 +423,6 @@
 "Opens the full screen map" = "開啟全屏地圖";
 "Opens the map full screen" = "全螢幕開啟地圖";
 "Opens the share sheet. Choose Tesla to send it to the car." = "開啟分享面板，選擇 Tesla 即可傳送到車輛。";
-"Opens the vehicle list. Swipe left or right to switch." = "開啟車輛列表，也可左右滑動切換車輛。";
 "Outside %@" = "車外 %@";
 "Outside temperature" = "車外溫度";
 "Over the session" = "充電過程";
@@ -424,9 +433,11 @@
 "Password" = "密碼";
 "Peak power" = "峰值功率";
 "Performance" = "高效能";
+"Period" = "時間範圍";
 "Permission" = "許可權";
 "Place" = "地點";
 "Plugged in" = "已插槍";
+"Plugged in, not charging." = "已插槍，沒有充電。";
 "Position" = "位置";
 "Power" = "功率";
 "Prepare an export" = "準備匯出";
@@ -476,6 +487,7 @@
 "Save" = "儲存";
 "Save Securely" = "安全儲存";
 "Search" = "搜尋";
+"Search and filter" = "搜尋與篩選";
 "Search places" = "搜尋地點";
 "Self-driving" = "自動輔助駕駛";
 "Send test notification" = "傳送測試通知";
@@ -521,7 +533,9 @@
 "Stream error" = "推流錯誤";
 "Streaming" = "推流中";
 "Superseded" = "歷史版本";
-"Swipe left or right on the header to switch vehicles." = "在頂部標題列左右滑動即可快速切換車輛。";
+"Swipe up or down to switch vehicles." = "上下輕掃切換車輛。";
+"Swiping sideways on Now switches cars too." = "在「此刻」左右滑動也能換車。";
+"Switch vehicle" = "切換車輛";
 "System" = "系統";
 "Taken" = "讀取時間";
 "Tap a server to rename it, switch to it, or remove it." = "點按伺服器可重新命名、切換或移除。";
@@ -544,13 +558,20 @@
 "Test notification scheduled." = "已排定測試通知。";
 "Testing securely…" = "正在安全測試…";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "填寫後端的位址，而不是 TeslaMate 或 Grafana 的。強烈建議使用 HTTPS；HTTP 會以明文傳送權杖與車輛資料。";
+"The battery is low." = "電量偏低。";
+"The battery is very low." = "電量快用完了。";
+"The car can't be reached right now." = "暫時聯絡不上車。";
 "The car did not say" = "車輛未說明";
 "The car flagged this one" = "車輛對此發出了警告";
 "The car has flagged a soft tyre" = "車輛提示有輪胎氣壓不足";
 "The car is asleep, so this is the last reading taken while it was awake." = "車輛處於休眠，這是它上次喚醒時的讀數。";
+"The car is asleep." = "車在休眠。";
+"The car is parked." = "車停著。";
+"The car is unlocked." = "車沒有上鎖。";
 "The car, awake" = "車輛（喚醒狀態）";
 "The charge should reach its %@%% limit." = "充電應已達到 %@%% 的上限。";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "首次會讀取伺服器上的全部紀錄，行程和充電會陸續出現在這裡。";
+"The frunk is open." = "前車廂沒關。";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "最後上報的電量為 %@%%，且車輛未插槍。";
 "The last reported level is %@%%. Consider charging before your next drive." = "最近一次回報的電量為 %@%%，建議下次出行前充電。";
 "The requested vehicle or record is no longer available." = "所請求的車輛或記錄已不存在。";
@@ -564,7 +585,9 @@
 "The server rejected a parameter." = "伺服器拒絕了某個引數。";
 "The server responded, but its data is not compatible with this version of Kilowise." = "伺服器已響應，但其資料與當前版本的 Kilowise 不相容。";
 "The server returned an unexpected response (HTTP %@)." = "伺服器傳回了非預期的回應（HTTP %@）。";
+"The trunk is open." = "後車廂沒關。";
 "The vehicle has not reported a location for this drive yet." = "車輛尚未上報本次行程的位置。";
+"These readings are from %@." = "下面是%@的讀數。";
 "This charge could not be loaded" = "無法載入這次充電";
 "This drive" = "本次行程";
 "This drive could not be loaded" = "無法載入這段行程";
@@ -575,6 +598,7 @@
 "This year" = "今年";
 "Through" = "截至";
 "Time driving" = "行駛時間";
+"Timeline" = "時間軸";
 "Today" = "今天";
 "Tokens, VINs and coordinates are removed before export." = "匯出前會移除權杖、VIN 與座標。";
 "Top speed %@" = "最高車速 %@";
@@ -609,7 +633,6 @@
 "Vehicle %@" = "車輛 %@";
 "Vehicle file" = "車輛檔案";
 "Vehicle location" = "車輛位置";
-"Vehicle switcher" = "多車切換樣式";
 "Vehicles" = "車輛";
 "Verify" = "驗證";
 "Version" = "版本";
@@ -632,6 +655,7 @@
 "Window open" = "車窗未關";
 "Yes" = "是";
 "Yesterday" = "昨天";
+"Your server can't be reached." = "暫時連不上伺服器。";
 "Your Tesla" = "你的 Tesla";
 "Your device connects straight to your own server." = "你的裝置直接連線到你自己的伺服器。";
 "Your existing server settings and credentials will remain saved." = "你已有的伺服器設定與憑據仍會保留。";
@@ -668,8 +692,6 @@
 "three weeks of range readings" = "三週的續航讀數";
 "typically %@ a day" = "通常每天 %@";
 "updated at %@" = "更新於 %@";
-
-/* About: where Kilowise comes from */
 "Kilowise is a modified version of Tessalytics by Yuyang Wang, released under the same licence." = "Kilowise 是 Yuyang Wang 所作 Tessalytics 的修改版，以相同許可證釋出。";
 "Original project: Tessalytics" = "原專案：Tessalytics";
 "This project is an unofficial community tool and is not affiliated with, endorsed by, or supported by the Tessalytics project." = "本專案是非官方社群工具，與 Tessalytics 專案無關聯，亦未獲其認可或支持。";

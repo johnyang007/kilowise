@@ -15,6 +15,7 @@
 "%@ away" = "%@ away";
 "%@ battery is low" = "%@ battery is low";
 "%@ can update to a new version." = "%@ can update to a new version.";
+"%@ cars need a look." = "%@ cars need a look.";
 "%@ days" = "%@ days";
 "%@ drives" = "%@ drives";
 "%@ drives and charges since yesterday." = "%@ drives and charges since yesterday.";
@@ -22,7 +23,9 @@
 "%@ engaged" = "%@ engaged";
 "%@ min" = "%@ min";
 "%@ more taps to turn on debug mode." = "%@ more taps to turn on debug mode.";
+"%@ needs a look." = "%@ needs a look.";
 "%@ of new" = "%@ of new";
+"%@ of range left." = "%@ of range left.";
 "%@ older entries have been discarded to stay inside the log's capacity." = "%@ older entries have been discarded to stay inside the log's capacity.";
 "%@ parked spells" = "%@ parked spells";
 "%@ peak" = "%@ peak";
@@ -32,6 +35,8 @@
 "%@ sessions" = "%@ sessions";
 "%@ should be ready" = "%@ should be ready";
 "%@ so far" = "%@ so far";
+"%@ tyre is low." = "%@ tyre is low.";
+"%@ tyres are low." = "%@ tyres are low.";
 "%@ vehicles found" = "%@ vehicles found";
 "%@ visits" = "%@ visits";
 "%@%% now" = "%@%% now";
@@ -51,18 +56,21 @@
 "30 days" = "30 days";
 "4 charges that each report a range" = "4 charges that each report a range";
 "A Debug row is now at the bottom of Settings. Turn it off from there when you are finished." = "A Debug row is now at the bottom of Settings. Turn it off from there when you are finished.";
+"A door is open." = "A door is open.";
 "A VIN does not name the variant, so it has to be confirmed." = "A VIN does not name the variant, so it has to be confirmed.";
 "A charge appears here once your server has recorded it." = "A charge appears here once your server has recorded it.";
 "A drive appears here once your server has recorded it." = "A drive appears here once your server has recorded it.";
 "A label for your own devices. The server is not contacted." = "A label for your own devices. The server is not contacted.";
+"A window is open." = "A window is open.";
 "AC charging" = "AC charging";
+"Add air before you drive." = "Add air before you drive.";
+"All is well." = "All is well.";
 "AWD" = "AWD";
 "About" = "About";
 "About %@%% in an hour" = "About %@%% in an hour";
 "About Kilowise" = "About Kilowise";
 "Acceleration" = "Acceleration";
 "Active server" = "Active server";
-"Activity" = "Activity";
 "Add server" = "Add server";
 "Added" = "Added";
 "Address" = "Address";
@@ -72,6 +80,10 @@
 "All" = "All";
 "All history" = "All history";
 "Both are open source. Issues and pull requests are welcome." = "Both are open source. Issues and pull requests are welcome.";
+"Charging is complete." = "Charging is complete.";
+"Choose a car." = "Choose a car.";
+"Close" = "Close";
+"Now" = "Now";
 "Past year" = "Past year";
 "Allow insecure HTTP" = "Allow insecure HTTP";
 "Allowed" = "Allowed";
@@ -271,7 +283,6 @@
 "Highest use" = "Highest use";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle.";
 "History sync" = "History sync";
-"Horizontal bar" = "Horizontal bar";
 "How far back" = "How far back";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "If recording began after the pack had aged, its capacity when new is underestimated.";
 "Imperial" = "Imperial";
@@ -325,7 +336,6 @@
 "Maps" = "Maps";
 "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown." = "Maps, place names and route pictures come from Apple Maps, which is sent the area being shown.";
 "Measured" = "Measured";
-"Menu & swipe" = "Menu & swipe";
 "Method" = "Method";
 "Metric" = "Metric";
 "Model" = "Model";
@@ -413,7 +423,6 @@
 "Opens the full screen map" = "Opens the full screen map";
 "Opens the map full screen" = "Opens the map full screen";
 "Opens the share sheet. Choose Tesla to send it to the car." = "Opens the share sheet. Choose Tesla to send it to the car.";
-"Opens the vehicle list. Swipe left or right to switch." = "Opens the vehicle list. Swipe left or right to switch.";
 "Outside %@" = "Outside %@";
 "Outside temperature" = "Outside temperature";
 "Over the session" = "Over the session";
@@ -424,9 +433,11 @@
 "Password" = "Password";
 "Peak power" = "Peak power";
 "Performance" = "Performance";
+"Period" = "Period";
 "Permission" = "Permission";
 "Place" = "Place";
 "Plugged in" = "Plugged in";
+"Plugged in, not charging." = "Plugged in, not charging.";
 "Position" = "Position";
 "Power" = "Power";
 "Prepare an export" = "Prepare an export";
@@ -476,6 +487,7 @@
 "Save" = "Save";
 "Save Securely" = "Save Securely";
 "Search" = "Search";
+"Search and filter" = "Search and filter";
 "Search places" = "Search places";
 "Self-driving" = "Self-driving";
 "Send test notification" = "Send test notification";
@@ -521,7 +533,9 @@
 "Stream error" = "Stream error";
 "Streaming" = "Streaming";
 "Superseded" = "Superseded";
-"Swipe left or right on the header to switch vehicles." = "Swipe left or right on the header to switch vehicles.";
+"Swipe up or down to switch vehicles." = "Swipe up or down to switch vehicles.";
+"Swiping sideways on Now switches cars too." = "Swiping sideways on Now switches cars too.";
+"Switch vehicle" = "Switch vehicle";
 "System" = "System";
 "Taken" = "Taken";
 "Tap a server to rename it, switch to it, or remove it." = "Tap a server to rename it, switch to it, or remove it.";
@@ -544,13 +558,20 @@
 "Test notification scheduled." = "Test notification scheduled.";
 "Testing securely…" = "Testing securely…";
 "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted." = "The backend's address, not TeslaMate's or Grafana's. HTTPS is strongly recommended; HTTP sends tokens and vehicle data unencrypted.";
+"The battery is low." = "The battery is low.";
+"The battery is very low." = "The battery is very low.";
+"The car can't be reached right now." = "The car can't be reached right now.";
 "The car did not say" = "The car did not say";
 "The car flagged this one" = "The car flagged this one";
 "The car has flagged a soft tyre" = "The car has flagged a soft tyre";
 "The car is asleep, so this is the last reading taken while it was awake." = "The car is asleep, so this is the last reading taken while it was awake.";
+"The car is asleep." = "The car is asleep.";
+"The car is parked." = "The car is parked.";
+"The car is unlocked." = "The car is unlocked.";
 "The car, awake" = "The car, awake";
 "The charge should reach its %@%% limit." = "The charge should reach its %@%% limit.";
 "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive." = "The first pass reads everything your server has recorded. Drives and charges appear here as they arrive.";
+"The frunk is open." = "The frunk is open.";
 "The last reported battery level is %@%% and the vehicle is not plugged in." = "The last reported battery level is %@%% and the vehicle is not plugged in.";
 "The last reported level is %@%%. Consider charging before your next drive." = "The last reported level is %@%%. Consider charging before your next drive.";
 "The requested vehicle or record is no longer available." = "The requested vehicle or record is no longer available.";
@@ -564,7 +585,9 @@
 "The server rejected a parameter." = "The server rejected a parameter.";
 "The server responded, but its data is not compatible with this version of Kilowise." = "The server responded, but its data is not compatible with this version of Kilowise.";
 "The server returned an unexpected response (HTTP %@)." = "The server returned an unexpected response (HTTP %@).";
+"The trunk is open." = "The trunk is open.";
 "The vehicle has not reported a location for this drive yet." = "The vehicle has not reported a location for this drive yet.";
+"These readings are from %@." = "These readings are from %@.";
 "This charge could not be loaded" = "This charge could not be loaded";
 "This drive" = "This drive";
 "This drive could not be loaded" = "This drive could not be loaded";
@@ -575,6 +598,7 @@
 "This year" = "This year";
 "Through" = "Through";
 "Time driving" = "Time driving";
+"Timeline" = "Timeline";
 "Today" = "Today";
 "Tokens, VINs and coordinates are removed before export." = "Tokens, VINs and coordinates are removed before export.";
 "Top speed %@" = "Top speed %@";
@@ -609,7 +633,6 @@
 "Vehicle %@" = "Vehicle %@";
 "Vehicle file" = "Vehicle file";
 "Vehicle location" = "Vehicle location";
-"Vehicle switcher" = "Vehicle switcher";
 "Vehicles" = "Vehicles";
 "Verify" = "Verify";
 "Version" = "Version";
@@ -632,6 +655,7 @@
 "Window open" = "Window open";
 "Yes" = "Yes";
 "Yesterday" = "Yesterday";
+"Your server can't be reached." = "Your server can't be reached.";
 "Your Tesla" = "Your Tesla";
 "Your device connects straight to your own server." = "Your device connects straight to your own server.";
 "Your existing server settings and credentials will remain saved." = "Your existing server settings and credentials will remain saved.";
@@ -668,8 +692,6 @@
 "three weeks of range readings" = "three weeks of range readings";
 "typically %@ a day" = "typically %@ a day";
 "updated at %@" = "updated at %@";
-
-/* About: where Kilowise comes from */
 "Kilowise is a modified version of Tessalytics by Yuyang Wang, released under the same licence." = "Kilowise is a modified version of Tessalytics by Yuyang Wang, released under the same licence.";
 "Original project: Tessalytics" = "Original project: Tessalytics";
 "This project is an unofficial community tool and is not affiliated with, endorsed by, or supported by the Tessalytics project." = "This project is an unofficial community tool and is not affiliated with, endorsed by, or supported by the Tessalytics project.";

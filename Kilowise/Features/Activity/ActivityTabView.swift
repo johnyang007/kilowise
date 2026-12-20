@@ -9,12 +9,11 @@ struct ActivityTabView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.locale) private var locale
     @SceneStorage("activity-section") private var section = Section.drives
-    @State private var path = NavigationPath()
+    @Environment(ShellModel.self) private var shell
     @State private var drives: [DriveEntry] = []
     @State private var charges: [ChargeEntry] = []
     @State private var hasLoaded = false
     @State private var filter = ActivityFilter()
-    @State private var isSearching = false
     @State private var isFiltering = false
     /// What the right-hand column shows on a wide window.
     @State private var openDrive: Int?
@@ -27,7 +26,7 @@ struct ActivityTabView: View {
     var body: some View {
         let visibleDrives = filter.drives(drives, units: units)
         let visibleCharges = filter.charges(charges)
-        RootPage(path: $path) {
+        RootPage(.activity) {
             WidthReader { isWide in
                 HStack(spacing: 0) {
                     column(drives: visibleDrives, charges: visibleCharges, isWide: isWide)
@@ -58,7 +57,7 @@ struct ActivityTabView: View {
         )) { load() }
         .onChange(of: environment.selectedCar) {
             filter = ActivityFilter()
-            isSearching = false
+            shell.isSearching = false
             openDrive = nil
             openCharge = nil
         }
@@ -104,7 +103,7 @@ struct ActivityTabView: View {
                         let state = state(total: drives.count, matching: visibleDrives.count)
                         if state == .list {
                             DriveListView(entries: visibleDrives, selected: isWide ? shownDrive(visibleDrives) : nil) { id in
-                                if isWide { openDrive = id } else { path.append(AppRoute.drive(id)) }
+                                if isWide { openDrive = id } else { shell.open(AppRoute.drive(id)) }
                             }
                         } else {
                             placeholder(state)
@@ -113,7 +112,7 @@ struct ActivityTabView: View {
                         let state = state(total: charges.count, matching: visibleCharges.count)
                         if state == .list {
                             ChargeListView(entries: visibleCharges, selected: isWide ? shownCharge(visibleCharges) : nil) { id in
-                                if isWide { openCharge = id } else { path.append(AppRoute.charge(id)) }
+                                if isWide { openCharge = id } else { shell.open(AppRoute.charge(id)) }
                             }
                         } else {
                             placeholder(state)
@@ -163,10 +162,10 @@ struct ActivityTabView: View {
                 SegmentedCapsule(selection: $section, options: Section.allCases.map {
                     .init(value: $0, title: $0 == .drives ? "Drives" : "Charging", name: $0.rawValue)
                 })
-                control("Search", symbol: "magnifyingglass", isOn: isSearching) {
-                    isSearching.toggle()
-                    isSearchFocused = isSearching
-                    if !isSearching { filter.search = "" }
+                control("Search", symbol: "magnifyingglass", isOn: shell.isSearching) {
+                    shell.isSearching.toggle()
+                    isSearchFocused = shell.isSearching
+                    if !shell.isSearching { filter.search = "" }
                 }
                 .accessibilityIdentifier("activity-search")
                 control("Filter", symbol: "line.3.horizontal.decrease", isOn: choices > 0) { isFiltering = true }
@@ -174,7 +173,7 @@ struct ActivityTabView: View {
                     .accessibilityIdentifier("activity-filter")
             }
             .swipeToChangeSegment($section)
-            if isSearching {
+            if shell.isSearching {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(DS.textTertiary).accessibilityHidden(true)
                     TextField("Search places", text: $filter.search)

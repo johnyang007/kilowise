@@ -10,7 +10,6 @@ struct SettingsView: View {
     @Environment(\.locale) private var locale
 
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system
-    @AppStorage(VehicleSwitcherStyle.storageKey) private var vehicleSwitcherStyle = VehicleSwitcherStyle.sheet
     @AppStorage(IntelligenceNotificationKeys.enabled) private var notificationsEnabled = false
 
     @State private var path = NavigationPath()
@@ -151,12 +150,6 @@ struct SettingsView: View {
                 SettingsLabel(title: "Appearance", symbol: "circle.lefthalf.filled")
             }
             .accessibilityIdentifier("appearance-picker")
-            Picker(selection: $vehicleSwitcherStyle) {
-                ForEach(VehicleSwitcherStyle.allCases) { Text(locale.appString($0.title)).tag($0) }
-            } label: {
-                SettingsLabel(title: "Vehicle switcher", symbol: "car.2.fill")
-            }
-            .accessibilityIdentifier("vehicle-switcher-picker")
             Picker(selection: $environment.language) {
                 ForEach(AppLanguage.allCases) { Text(locale.appString($0.title)).tag($0) }
             } label: {

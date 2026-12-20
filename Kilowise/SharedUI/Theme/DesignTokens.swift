@@ -37,7 +37,7 @@ enum Palette {
     static let surfacePrimary = ColorToken(dark: 0x121316, light: 0xFFFFFF)
     static let surfaceElevated = ColorToken(dark: 0x1B1D22, light: 0xEEF1F5)
     static let surfaceTrack = ColorToken(dark: 0x252830, light: 0xE2E8F0)
-    static let hairline = ColorToken(dark: 0xFFFFFF, light: 0x0F172A, darkOpacity: 0.08, lightOpacity: 0.08)
+    static let hairline = ColorToken(dark: 0xFFFFFF, light: 0x0F172A, darkOpacity: 0.12, lightOpacity: 0.10)
     static let textPrimary = ColorToken(dark: 0xF8FAFC, light: 0x0F172A)
     static let textSecondary = ColorToken(dark: 0x94A3B8, light: 0x475569)
     static let textTertiary = ColorToken(dark: 0x8491A5, light: 0x586779)
@@ -106,7 +106,7 @@ enum DS {
 
     static let cardRadius: CGFloat = 22
     static let insetRadius: CGFloat = 14
-    static let pagePadding: CGFloat = 16
+    static let pagePadding: CGFloat = 20
     static let cardSpacing: CGFloat = 12
     static let cardPadding: CGFloat = 16
 
@@ -124,11 +124,20 @@ enum DS {
 /// The type scale. Sizes are the values at the default text size; each follows a
 /// system text style from there, so nothing is fixed.
 enum TextRole: CaseIterable, Sendable {
-    case hero, reading, metric, title, body, caption, micro
+    /// The one number a page is about.
+    case hero
+    /// The sentence a root page opens with, and the one a detail page does.
+    case headline, pageTitle
+    /// The sentence a section opens with.
+    case conclusion
+    case reading, metric, title, body, caption, micro
 
     var size: CGFloat {
         switch self {
-        case .hero: 46
+        case .hero: 64
+        case .headline: 32
+        case .pageTitle: 28
+        case .conclusion: 21
         case .reading: 34
         case .metric: 19
         case .title: 16
@@ -140,7 +149,7 @@ enum TextRole: CaseIterable, Sendable {
 
     var weight: Font.Weight {
         switch self {
-        case .hero, .reading: .bold
+        case .hero, .headline, .pageTitle, .conclusion, .reading: .bold
         case .metric, .title, .micro: .semibold
         case .body, .caption: .medium
         }
@@ -148,7 +157,9 @@ enum TextRole: CaseIterable, Sendable {
 
     var style: Font.TextStyle {
         switch self {
-        case .hero, .reading: .largeTitle
+        case .hero, .reading, .headline: .largeTitle
+        case .pageTitle: .title
+        case .conclusion: .title3
         case .metric: .title3
         case .title: .headline
         case .body: .subheadline
@@ -157,8 +168,16 @@ enum TextRole: CaseIterable, Sendable {
         }
     }
 
-    var design: Font.Design { self == .hero || self == .reading ? .rounded : .default }
-    var tracking: CGFloat { self == .micro ? 0.3 : 0 }
+    var tracking: CGFloat {
+        switch self {
+        case .hero: -2
+        case .headline, .reading: -0.6
+        case .pageTitle: -0.5
+        case .conclusion: -0.3
+        case .metric, .title, .body, .caption: 0
+        case .micro: 0.3
+        }
+    }
 }
 
 private struct TextRoleModifier: ViewModifier {
@@ -172,7 +191,7 @@ private struct TextRoleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.system(size: size, weight: role.weight, design: role.design).monospacedDigit())
+            .font(.system(size: size, weight: role.weight).monospacedDigit())
             .tracking(role.tracking)
     }
 }

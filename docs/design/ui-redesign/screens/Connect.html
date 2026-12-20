@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>首次连接</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+input::placeholder{color:#586779;opacity:1}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #0284C7;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#F4F5F7;color:#0F172A;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Noto Sans SC',system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased"><div style="display:flex;flex-direction:column;padding-left:20px;padding-right:20px;padding-top:84px"><h1 style="margin:0;font-size:32px;line-height:40px;font-weight:700;letter-spacing:-0.6px;text-wrap:balance">连上你的服务器，<br><span style="color:#475569">读懂每一段行程。</span></h1>
+<div style="display:flex;flex-direction:column;gap:18px;padding-top:34px"><div style="display:flex;flex-direction:column;gap:6px"><label for="addr" style="font-size:13px;line-height:18px;font-weight:500;font-weight:600">服务器地址</label><input id="addr" type="url" placeholder="https://你的服务器" value="{{url}}" onChange="{{setUrl}}" autocomplete="off" style="height:54px;box-sizing:border-box;width:100%;padding:0 16px;border-radius:16px;border:1px solid #586779;background:#FFFFFF;font:inherit;font-size:16px;color:#0F172A"></div><div style="display:flex;flex-direction:column;gap:6px"><label for="token" style="font-size:13px;line-height:18px;font-weight:500;font-weight:600">访问令牌</label><input id="token" type="password" placeholder="粘贴令牌" value="{{key}}" onChange="{{setKey}}" autocomplete="off" style="height:54px;box-sizing:border-box;width:100%;padding:0 16px;border-radius:16px;border:1px solid #586779;background:#FFFFFF;font:inherit;font-size:16px;color:#0F172A"></div><p style="margin:0;font-size:13px;line-height:18px;font-weight:500;color:#475569">令牌只保存在本机钥匙串中</p></div>
+<sc-if value="{{ok}}" hint-placeholder-val="{{false}}"><ul style="display:flex;flex-direction:column;margin:0;padding:14px 0 0;list-style:none"><li style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;line-height:22px;font-weight:500"><span style="color:#166534;display:flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>服务器可访问</li><li style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;line-height:22px;font-weight:500"><span style="color:#166534;display:flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>身份验证通过</li><li style="display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;line-height:22px;font-weight:500"><span style="color:#166534;display:flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span>找到 2 辆车</li></ul></sc-if>
+<sc-if value="{{todo}}" hint-placeholder-val="{{true}}"><div style="display:flex;flex-direction:column;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid rgba(15,23,42,0.10)"><div style="display:flex;align-items:center;gap:12px"><span style="color:#475569;display:flex"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="4" y="4.500" width="16" height="6" rx="1.500"/><rect x="4" y="13.500" width="16" height="6" rx="1.500"/><path d="M8 7.500h.01M8 16.500h.01"/></svg></span><span style="font-size:15px;line-height:22px;font-weight:500;flex:1 1 0;min-width:0">还没有服务器？先部署 Kilowise Server</span><span style="color:#586779;display:flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 5l7 7-7 7"/></svg></span></div><div style="display:flex;align-items:center;gap:12px"><span style="color:#475569;display:flex"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg></span><span style="font-size:15px;line-height:22px;font-weight:500;flex:1 1 0;min-width:0">只读取数据，不能解锁、启动或唤醒车辆</span></div></div></sc-if></div>
+<div style="display:flex;flex-direction:column;gap:10px;position:absolute;left:20px;right:20px;bottom:34px"><sc-if value="{{todo}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{test}}" style="appearance:none;border:0;background:transparent;padding:0;margin:0;cursor:pointer;font:inherit;color:inherit;text-align:left;height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;box-sizing:border-box;width:100%;background:#0F172A;color:#FFFFFF">测试连接</button></sc-if><sc-if value="{{ok}}" hint-placeholder-val="{{false}}"><a href="Main.html" style="height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;box-sizing:border-box;width:100%;background:#0F172A;color:#FFFFFF">保存并开始</a></sc-if><a href="Main.html" style="height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;box-sizing:border-box;width:100%;background:transparent;color:#0369A1">先看演示数据</a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { ok: false, url: '', key: '' }; }
+renderVals() { const s = this.state;
+return { ok: s.ok, todo: !s.ok, url: s.url, key: s.key, setUrl: e => this.setState({ url: e.target.value, ok: false }), setKey: e => this.setState({ key: e.target.value, ok: false }), test: () => this.setState({ ok: true }) }; }
+}
+</script>
+<script>// 离线预览用的小运行时：只支持本设计稿用到的模板语法。
+(()=>{const src=document.querySelector('script[data-dc-script]');const host=document.querySelector('x-dc');
+const tpl=document.createElement('template');tpl.innerHTML=host.innerHTML.replace(/<helmet>[\s\S]*?<\/helmet>/,m=>{const s=document.createElement('style');s.textContent=(m.match(/<style>([\s\S]*?)<\/style>/)||[])[1]||'';document.head.append(s);return ''});
+class DCLogic{constructor(){this.props={};this.state={}}setState(p){Object.assign(this.state,typeof p==='function'?p(this.state):p);draw()}}
+const C=new Function('DCLogic',src.textContent+';return Component')(DCLogic);const c=new C();c.props=c.props||{};
+const get=(p,s)=>p==='true'?true:p==='false'?false:p.split('.').reduce((o,k)=>o==null?o:o[k],s);
+const one=/^\{\{\s*([^}]+?)\s*\}\}$/,all=/\{\{\s*([^}]+?)\s*\}\}/g;
+function kids(n,s,out){n.childNodes.forEach(k=>{
+ if(k.nodeType===3){out.append(k.data.replace(all,(_,p)=>get(p,s)??''));return}
+ if(k.nodeType!==1)return;const t=k.localName;
+ if(t==='sc-for'){(get(k.getAttribute('list').match(one)[1],s)||[]).forEach((v,i)=>kids(k,{...s,[k.getAttribute('as')]:v,$index:i},out));return}
+ if(t==='sc-if'){if(get(k.getAttribute('value').match(one)[1],s))kids(k,s,out);return}
+ const e=k.cloneNode(false);for(const a of [...e.attributes]){const m=a.value.match(one);
+  if(/^on/i.test(a.name)){e.removeAttribute(a.name);const f=get(m[1],s);const ev=a.name.slice(2).toLowerCase();e['on'+(ev==='change'?'input':ev)]=f;continue}
+  if(m){const v=get(m[1],s);if(v===false||v==null)e.removeAttribute(a.name);else e.setAttribute(a.name,v===true&&!a.name.startsWith('aria')?'':v)}else if(a.value.includes('{{'))e.setAttribute(a.name,a.value.replace(all,(_,p)=>get(p,s)??''))}
+ kids(k,s,e);out.append(e)})}
+function morph(a,b){const A=[...a.childNodes],B=[...b.childNodes];for(let i=0;i<Math.max(A.length,B.length);i++){const x=A[i],y=B[i];
+ if(!y){x.remove();continue}if(!x){a.append(y);continue}if(x.nodeName!==y.nodeName){x.replaceWith(y);continue}
+ if(x.nodeType===3){if(x.data!==y.data)x.data=y.data;continue}
+ for(const t of [...x.attributes])if(!y.hasAttribute(t.name))x.removeAttribute(t.name);for(const t of y.attributes)if(x.getAttribute(t.name)!==t.value)x.setAttribute(t.name,t.value);
+ x.onclick=y.onclick;x.oninput=y.oninput;if(x.localName==='input'&&y.hasAttribute('value')&&x.value!==y.getAttribute('value'))x.value=y.getAttribute('value');morph(x,y)}}
+function draw(){const f=document.createElement('div');kids(tpl.content,c.renderVals(),f);morph(host,f)}
+host.innerHTML='';host.style.display='block';draw();c.componentDidMount&&c.componentDidMount()})();
+</script>
+</body>
+</html>

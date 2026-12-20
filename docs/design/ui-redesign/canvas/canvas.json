@@ -1,0 +1,311 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T04:36:00Z"
+ },
+ "title": "Kilowise 全界面重新设计",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "此刻 · 停车正常",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "NowAlert.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "此刻 · 左前胎压偏低",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "NowCharging.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "此刻 · 快充中",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "NowDriving.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "此刻 · 行驶中",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "NowOffline.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "此刻 · 车辆离线",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "LiveMap.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "全屏实时地图",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "CarSwitch.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "多车切换",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Timeline.dc.html": {
+   "x": 0,
+   "y": 1204,
+   "w": 390,
+   "h": 844,
+   "title": "时间线",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Search.dc.html": {
+   "x": 470,
+   "y": 1204,
+   "w": 390,
+   "h": 844,
+   "title": "搜索与筛选",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "DriveDetail.dc.html": {
+   "x": 940,
+   "y": 1204,
+   "w": 390,
+   "h": 844,
+   "title": "行程详情",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "ChargeDetail.dc.html": {
+   "x": 1410,
+   "y": 1204,
+   "w": 390,
+   "h": 900,
+   "title": "充电详情",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Insights.dc.html": {
+   "x": 0,
+   "y": 2464,
+   "w": 390,
+   "h": 930,
+   "title": "洞察首页",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Footprint.dc.html": {
+   "x": 470,
+   "y": 2464,
+   "w": 390,
+   "h": 844,
+   "title": "足迹地图",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Battery.dc.html": {
+   "x": 940,
+   "y": 2464,
+   "w": 390,
+   "h": 1000,
+   "title": "电池健康",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Ledger.dc.html": {
+   "x": 1410,
+   "y": 2464,
+   "w": 390,
+   "h": 960,
+   "title": "充电账本",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Efficiency.dc.html": {
+   "x": 1880,
+   "y": 2464,
+   "w": 390,
+   "h": 970,
+   "title": "驾驶能耗",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Connect.dc.html": {
+   "x": 0,
+   "y": 3824,
+   "w": 390,
+   "h": 844,
+   "title": "首次连接",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Settings.dc.html": {
+   "x": 470,
+   "y": 3824,
+   "w": 390,
+   "h": 844,
+   "title": "设置",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "Empty.dc.html": {
+   "x": 940,
+   "y": 3824,
+   "w": 390,
+   "h": 844,
+   "title": "空数据",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "LoadError.dc.html": {
+   "x": 1410,
+   "y": 3824,
+   "w": 390,
+   "h": 844,
+   "title": "加载失败",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "NowDark.dc.html": {
+   "x": 0,
+   "y": 5028,
+   "w": 390,
+   "h": 844,
+   "title": "此刻 · 深色",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "TimelineDark.dc.html": {
+   "x": 470,
+   "y": 5028,
+   "w": 390,
+   "h": 844,
+   "title": "时间线 · 深色",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "InsightsDark.dc.html": {
+   "x": 940,
+   "y": 5028,
+   "w": 390,
+   "h": 930,
+   "title": "洞察首页 · 深色",
+   "radius": 44,
+   "is_interactive": true
+  },
+  "NowPad.dc.html": {
+   "x": 0,
+   "y": 6318,
+   "w": 1194,
+   "h": 834,
+   "title": "此刻 · iPad 宽屏",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "TimelinePad.dc.html": {
+   "x": 1274,
+   "y": 6318,
+   "w": 1194,
+   "h": 834,
+   "title": "时间线 · iPad 宽屏",
+   "radius": 28,
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "NowAlert.dc.html",
+  "NowCharging.dc.html",
+  "NowDriving.dc.html",
+  "NowOffline.dc.html",
+  "LiveMap.dc.html",
+  "CarSwitch.dc.html",
+  "Timeline.dc.html",
+  "Search.dc.html",
+  "DriveDetail.dc.html",
+  "ChargeDetail.dc.html",
+  "Insights.dc.html",
+  "Footprint.dc.html",
+  "Battery.dc.html",
+  "Ledger.dc.html",
+  "Efficiency.dc.html",
+  "Connect.dc.html",
+  "Settings.dc.html",
+  "Empty.dc.html",
+  "LoadError.dc.html",
+  "NowDark.dc.html",
+  "TimelineDark.dc.html",
+  "InsightsDark.dc.html",
+  "NowPad.dc.html",
+  "TimelinePad.dc.html"
+ ],
+ "notes": {
+  "row0": {
+   "x": 0,
+   "y": -230,
+   "text": "此刻",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "row1": {
+   "x": 0,
+   "y": 974,
+   "text": "时间线",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row2": {
+   "x": 0,
+   "y": 2234,
+   "text": "洞察",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "row3": {
+   "x": 0,
+   "y": 3594,
+   "text": "连接、设置与异常",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "row4": {
+   "x": 0,
+   "y": 4798,
+   "text": "深色",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "row5": {
+   "x": 0,
+   "y": 6088,
+   "text": "iPad 宽屏",
+   "kind": "title1",
+   "maxW": 2468
+  }
+ },
+ "designSystems": []
+}

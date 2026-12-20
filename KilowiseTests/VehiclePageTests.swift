@@ -46,7 +46,6 @@ final class VehiclePageTests: XCTestCase {
         XCTAssertEqual(driving.batteryText, "71%")
         XCTAssertEqual(driving.liveTone, .live)
         XCTAssertEqual(driving.stateTone, .live)
-        XCTAssertTrue(driving.hasActiveDot)
 
         let fastCharging = VehicleSwitcherItem(
             id: 2, name: "Comet", activity: .charging, state: "Charging",
@@ -54,7 +53,6 @@ final class VehiclePageTests: XCTestCase {
         )
         XCTAssertEqual(fastCharging.liveTone, .fast)
         XCTAssertEqual(fastCharging.batteryTone, .fast)
-        XCTAssertTrue(fastCharging.hasActiveDot)
 
         let lowParked = VehicleSwitcherItem(
             id: 3, name: "Voyager", activity: .parked, state: "Parked",
@@ -62,15 +60,22 @@ final class VehiclePageTests: XCTestCase {
         )
         XCTAssertEqual(lowParked.batteryTone, .alert)
         XCTAssertEqual(lowParked.stateTone, .neutral)
-        XCTAssertFalse(lowParked.hasActiveDot)
     }
 
     @MainActor
     func testSwitcherSwipeRubberBandIsSymmetricAndBounded() {
-        XCTAssertEqual(VehicleSwitcherBar.rubberBand(0), 0)
-        XCTAssertEqual(VehicleSwitcherBar.rubberBand(-60), -VehicleSwitcherBar.rubberBand(60), accuracy: 0.0001)
-        XCTAssertLessThan(VehicleSwitcherBar.rubberBand(500, limit: 34), 34)
-        XCTAssertGreaterThan(VehicleSwitcherBar.rubberBand(60, limit: 34), 10)
+        XCTAssertEqual(rubberBand(0), 0)
+        XCTAssertEqual(rubberBand(-60), -rubberBand(60), accuracy: 0.0001)
+        XCTAssertLessThan(rubberBand(500, limit: 34), 34)
+        XCTAssertGreaterThan(rubberBand(60, limit: 34), 10)
+    }
+
+    func testOnlyASidewaysSwipeSwitchesCars() {
+        XCTAssertEqual(vehicleStep(translation: CGSize(width: -80, height: 10)), 1)
+        XCTAssertEqual(vehicleStep(translation: CGSize(width: 80, height: 10)), -1)
+        XCTAssertEqual(vehicleStep(translation: CGSize(width: -80, height: 10), layoutDirection: .rightToLeft), -1)
+        XCTAssertNil(vehicleStep(translation: CGSize(width: -80, height: 70)), "That was a scroll")
+        XCTAssertNil(vehicleStep(translation: CGSize(width: -30, height: 0)), "That was a twitch")
     }
 
     // MARK: - Charge chart
