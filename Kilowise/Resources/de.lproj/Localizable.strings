@@ -324,6 +324,7 @@
 "Language" = "Sprache";
 "Last %@ min" = "Letzte %@ min";
 "Last event" = "Letztes Ereignis";
+"Last %@" = "Zuletzt %@";
 "Last reading while awake" = "Letzter Wert im wachen Zustand";
 "Later" = "Später";
 "Lathrop, California" = "Lathrop, Kalifornien";

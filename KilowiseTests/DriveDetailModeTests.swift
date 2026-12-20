@@ -118,6 +118,36 @@ final class DriveDetailKeepingTests: XCTestCase {
         XCTAssertEqual(opened.drive.driveDetails.count, 1)
     }
 
+    func testLegacySampleRefreshIsLazyRetriesOfflineAndRunsOnce() async throws {
+        let context = container.mainContext
+        let repository = DriveRepository(context: context)
+        let payload = try LocalProtobuf.encode(ModeAPI.detail(7, samples: 2), sampled: true)
+        context.insert(DetailCacheRecord(
+            key: DriveRecord.key(serverID: server, carID: 1, id: 7), serverID: server, carID: 1,
+            kind: "drive", backendID: 7, payload: payload, completed: true, isSampled: true
+        ))
+        try context.save()
+        let offline = ModeAPI(isDown: true)
+        let cached = try await repository.detail(client: offline, serverID: server, carID: 1, driveID: 7)
+        XCTAssertTrue(offline.asked.isEmpty)
+        XCTAssertEqual(cached.drive.driveDetails.count, 2)
+        do {
+            _ = try await repository.refreshLegacySample(client: offline, serverID: server, carID: 1, driveID: 7)
+            XCTFail("Expected a transport error")
+        } catch ClientError.transport {}
+        XCTAssertEqual(repository.cachedDetailPayload(serverID: server, carID: 1, driveID: 7), payload)
+
+        let online = ModeAPI()
+        let fresh = try await repository.refreshLegacySample(client: online, serverID: server, carID: 1, driveID: 7)
+        XCTAssertEqual(fresh?.drive.driveDetails.count, 1)
+        let second = try await repository.refreshLegacySample(client: online, serverID: server, carID: 1, driveID: 7)
+        XCTAssertNil(second)
+        XCTAssertEqual(online.asked.map(\.mode), [.sampled])
+        let reopened = try await repository.detail(client: offline, serverID: server, carID: 1, driveID: 7)
+        XCTAssertTrue(reopened.isSampled)
+        XCTAssertEqual(reopened.drive.driveDetails.count, 1)
+    }
+
     func testTheFullDriveReplacesTheSampledOne() async throws {
         let context = container.mainContext
         let repository = DriveRepository(context: context)

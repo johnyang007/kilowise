@@ -244,6 +244,17 @@ struct DriveDetailView: View {
                 client: environment.client(for: profile), serverID: profile.id, carID: vehicle.id, driveID: driveID
             )
             await show(loaded)
+            guard loaded.isSampled, !Task.isCancelled else { return }
+            do {
+                if let refreshed = try await repository.refreshLegacySample(
+                    client: environment.client(for: profile), serverID: profile.id, carID: vehicle.id, driveID: driveID
+                ) {
+                    await show(refreshed)
+                }
+            } catch {
+                guard !(error is CancellationError), !Task.isCancelled else { return }
+                environment.diagnostics.record(.failure, "Could not refresh cached drive temperatures", detail: error.userFacingMessage)
+            }
         } catch {
             if error is CancellationError || Task.isCancelled { return }
             errorMessage = error.userFacingMessage
@@ -282,6 +293,8 @@ struct DriveDetailView: View {
             (RouteSimplifier.simplify(drive.driveDetails.compactMap(\.routeCoordinate)), DriveTimeline(drive, units: units))
         }.value
         guard !Task.isCancelled else { return }
+        // A full-screen map request can finish while refreshed samples are being prepared.
+        if loaded.isSampled, detail?.driveId == drive.driveId, !isSampled { return }
         route = prepared.0
         timeline = prepared.1
         selection = selection.flatMap { prepared.1.nearest(to: $0.date) }
@@ -353,11 +366,14 @@ struct DriveTimeline: Sendable {
         let date: Date
         let coordinate: CoordinateDTO?
 
-        func reading(in series: TelemetrySeries) -> Double? {
-            // The series keeps the original index even where readings are missing.
+        // Climate polls arrive roughly every 15 s among much faster stream frames.
+        // Return the original sample so the cursor can distinguish a prior reading.
+        func reading(in series: TelemetrySeries) -> ChartSample? {
             let i = series.samples.driveLowerBound { $0.id < index }
-            guard i < series.samples.count, series.samples[i].id == index else { return nil }
-            return series.samples[i].value
+            if i < series.samples.count, series.samples[i].id == index { return series.samples[i] }
+            guard i > 0, series.id == "inside" || series.id == "outside" else { return nil }
+            let previous = series.samples[i - 1]
+            return date.timeIntervalSince(previous.date) <= 30 ? previous : nil
         }
     }
 
@@ -509,9 +525,12 @@ private struct DriveTimelineChart: View {
     private var stacked: Bool { typeSize >= .xxLarge }
 
     private func row(_ series: TelemetrySeries, _ summary: TelemetrySeries.Summary) -> some View {
-        let value = selection?.reading(in: series)
+        let sample = selection?.reading(in: series)
         let average = locale.appFormat("Average %@", series.text(summary.average))
-        let reading = value.map(series.text) ?? "—"
+        let reading = sample.map {
+            let text = series.text($0.value)
+            return $0.id == selection?.index ? text : locale.appFormat("Last %@", text)
+        } ?? "—"
         let description = locale.appFormat(
             "Low %1$@ · Average %2$@ · High %3$@",
             series.text(summary.minimum), series.text(summary.average), series.text(summary.maximum)
@@ -526,7 +545,7 @@ private struct DriveTimelineChart: View {
             }
             .frame(width: stacked ? nil : labelWidth, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            plot(series, summary, value: value)
+            plot(series, summary, sample: sample)
             if !stacked {
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(ValueFormatting.number(summary.maximum, unit: "", digits: series.digits))
@@ -556,7 +575,7 @@ private struct DriveTimelineChart: View {
         }
     }
 
-    private func plot(_ series: TelemetrySeries, _ summary: TelemetrySeries.Summary, value: Double?) -> some View {
+    private func plot(_ series: TelemetrySeries, _ summary: TelemetrySeries.Summary, sample: ChartSample?) -> some View {
         GeometryReader { geometry in
             let size = geometry.size
             let height = size.height - 12
@@ -583,10 +602,10 @@ private struct DriveTimelineChart: View {
                 if let selection {
                     let x = size.width * timeline.fraction(of: selection.date)
                     Rectangle().fill(DS.textPrimary).frame(width: 1).offset(x: x)
-                    if let value {
+                    if let sample {
                         Circle().fill(series.tone.fill).frame(width: 9, height: 9)
                             .overlay { Circle().stroke(DS.surface, lineWidth: 2) }
-                            .position(x: x, y: y(value))
+                            .position(x: size.width * timeline.fraction(of: sample.date), y: y(sample.value))
                     }
                 }
             }

@@ -130,10 +130,32 @@ final class ActivityDetailsTests: XCTestCase {
         let moment = try XCTUnwrap(timeline.moment(at: 0.2))
         XCTAssertEqual(moment.coordinate?.latitude, 2)
         XCTAssertEqual(timeline.fraction(of: moment.date), 1.0 / 6, accuracy: 0.0001)
-        XCTAssertNil(moment.reading(in: cabin))
-        XCTAssertEqual(moment.reading(in: outside), 23)
+        XCTAssertEqual(moment.reading(in: cabin)?.value, 59)
+        XCTAssertEqual(moment.reading(in: cabin)?.id, 0)
+        XCTAssertEqual(moment.reading(in: outside)?.value, 23)
         XCTAssertEqual(timeline.moment(at: 0)?.coordinate?.latitude, 1)
         XCTAssertEqual(timeline.moment(at: 1)?.coordinate?.latitude, 3)
+    }
+
+    func testTemperaturesUseOnlyRecentPastSamplesWithoutChangingTheAverage() throws {
+        let detail = try drive("""
+        {"drive_id":1,"drive_details":[
+        {"detail_id":1,"date":"2026-01-01T10:00:00Z","latitude":1,"longitude":1,"speed":45,"climate_info":{"outside_temp":0}},
+        {"detail_id":2,"date":"2026-01-01T10:00:30Z","latitude":2,"longitude":2},
+        {"detail_id":3,"date":"2026-01-01T10:00:31Z","latitude":3,"longitude":3,"climate_info":{"inside_temp":20}},
+        {"detail_id":4,"date":"2026-01-01T10:00:32Z","latitude":4,"longitude":4,"climate_info":{"outside_temp":-4}}]}
+        """)
+        let timeline = DriveTimeline(detail, units: .metricDefaults)
+        let outside = try XCTUnwrap(timeline.series.first { $0.id == "outside" })
+        let inside = try XCTUnwrap(timeline.series.first { $0.id == "inside" })
+        let speed = try XCTUnwrap(timeline.series.first { $0.id == "speed" })
+        XCTAssertEqual(timeline.moments[1].reading(in: outside)?.value, 0)
+        XCTAssertNil(timeline.moments[1].reading(in: speed))
+        XCTAssertNil(timeline.moments[1].reading(in: inside))
+        XCTAssertNil(timeline.moments[2].reading(in: outside))
+        XCTAssertEqual(timeline.moments[3].reading(in: inside)?.value, 20)
+        XCTAssertEqual(timeline.moments[3].reading(in: outside)?.value, -4)
+        XCTAssertEqual(timeline.summaries["outside"]?.average, -2)
     }
 
     func testDriveTimelineDoesNotInventAPositionOrDivideByZero() throws {
@@ -146,7 +168,7 @@ final class ActivityDetailsTests: XCTestCase {
         let moment = try XCTUnwrap(timeline.moment(at: 0.5))
         XCTAssertNil(moment.coordinate)
         XCTAssertEqual(timeline.fraction(of: moment.date), 0.5)
-        XCTAssertEqual(moment.reading(in: try XCTUnwrap(timeline.series.first)), 50)
+        XCTAssertEqual(moment.reading(in: try XCTUnwrap(timeline.series.first))?.value, 50)
         XCTAssertNil(DriveTimeline(try drive(#"{"drive_id":1,"drive_details":[]}"#), units: .metricDefaults).moment(at: 0))
     }
 
@@ -175,7 +197,7 @@ final class ActivityDetailsTests: XCTestCase {
         let restored = try XCTUnwrap(full.nearest(to: selected.date))
         XCTAssertEqual(restored.index, 301)
         XCTAssertEqual(restored.coordinate, selected.coordinate)
-        XCTAssertEqual(restored.reading(in: speed), 40)
+        XCTAssertEqual(restored.reading(in: speed)?.value, 40)
     }
 
     func testDriveScrubLocksDirectionAndClampsToRouteEndpoints() {

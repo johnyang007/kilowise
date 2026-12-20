@@ -324,6 +324,7 @@
 "Language" = "言語";
 "Last %@ min" = "直近 %@ 分";
 "Last event" = "最後のイベント";
+"Last %@" = "前回 %@";
 "Last reading while awake" = "最後の起動時の値";
 "Later" = "あとで";
 "Lathrop, California" = "米国カリフォルニア州ラスロップ";

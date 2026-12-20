@@ -15,6 +15,9 @@ final class DriveRepository: DriveRepositoryProtocol {
     private let context: ModelContext
     init(context: ModelContext) { self.context = context }
 
+    // Version only the sampled payload, keeping the existing cache key and offline copy.
+    private static let sampledKind = "drive.sampled.v2"
+
     func cached(serverID: UUID, carID: Int) -> [DriveRecord] { cached(serverID: serverID, carID: carID, limit: 500) }
 
     /// Newest first. No limit means the whole history, which is what a list or a
@@ -93,6 +96,20 @@ final class DriveRepository: DriveRepositoryProtocol {
         return try await fetchAndKeep(client: client(), serverID: serverID, carID: carID, driveID: driveID)
     }
 
+    /// Before climate polls were preserved, sampled drives used the same kind as
+    /// full drives. Refresh those only after the cached detail is on screen.
+    func refreshLegacySample(
+        client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int
+    ) async throws -> DriveDetailResult? {
+        guard let kept = cachedDetail(serverID: serverID, carID: carID, driveID: driveID),
+              kept.isSampled, kept.kind == "drive" else { return nil }
+        let result = try await client().drive(carID: carID, driveID: driveID, detail: .sampled)
+        try Task.checkCancellation()
+        guard result.drive.endDate?.value != nil, kept.isSampled else { return nil }
+        try keep(result, serverID: serverID, carID: carID)
+        return result
+    }
+
     /// Every sample, for the full-screen map: from here if the full drive is kept,
     /// otherwise from the server, replacing a sampled copy.
     func fullDetail(client: @autoclosure () throws -> any VehicleDataAPI, serverID: UUID, carID: Int, driveID: Int) async throws -> DriveDetailResult {
@@ -125,16 +142,18 @@ final class DriveRepository: DriveRepositoryProtocol {
         let detail = result.drive
         guard detail.endDate?.value != nil else { return }
         let kept = cachedDetail(serverID: serverID, carID: carID, driveID: detail.driveId)
-        if let kept, !kept.isSampled || result.isSampled { return }
+        if let kept, !kept.isSampled || (result.isSampled && kept.kind != "drive") { return }
         let payload = try result.wireData ?? LocalProtobuf.encode(detail, sampled: result.isSampled)
+        let kind = result.isSampled ? Self.sampledKind : "drive"
         if let kept {
             kept.payload = payload
-            kept.isSampled = false
+            kept.kind = kind
+            kept.isSampled = result.isSampled
             kept.cachedAt = .now
         } else {
             let key = DriveRecord.key(serverID: serverID, carID: carID, id: detail.driveId)
             context.insert(DetailCacheRecord(
-                key: key, serverID: serverID, carID: carID, kind: "drive", backendID: detail.driveId,
+                key: key, serverID: serverID, carID: carID, kind: kind, backendID: detail.driveId,
                 payload: payload, completed: true, isSampled: result.isSampled
             ))
         }
@@ -183,12 +202,14 @@ final class DriveRepository: DriveRepositoryProtocol {
             if let kept = cachedDetail(serverID: serverID, carID: carID, driveID: driveID) {
                 guard kept.isSampled, !result.isSampled else { continue }
                 kept.payload = payload
+                kept.kind = "drive"
                 kept.isSampled = false
                 kept.cachedAt = .now
                 written += 1
             } else {
                 context.insert(DetailCacheRecord(
-                    key: key, serverID: serverID, carID: carID, kind: "drive", backendID: driveID,
+                    key: key, serverID: serverID, carID: carID,
+                    kind: result.isSampled ? Self.sampledKind : "drive", backendID: driveID,
                     payload: payload, completed: true, isSampled: result.isSampled
                 ))
                 written += 1

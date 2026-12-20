@@ -324,6 +324,7 @@
 "Language" = "語言";
 "Last %@ min" = "最近 %@ 分鐘";
 "Last event" = "最近事件";
+"Last %@" = "上次 %@";
 "Last reading while awake" = "上次喚醒時的讀數";
 "Later" = "稍後";
 "Lathrop, California" = "美國加州拉斯羅普";
