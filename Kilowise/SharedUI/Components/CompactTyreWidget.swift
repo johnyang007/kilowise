@@ -118,9 +118,9 @@ struct CompactTyreWidget: View {
         value.formatted(.number.precision(.fractionLength(unit == "psi" ? 0...1 : 1...2)))
     }
 
-    static func caption(_ snapshot: TyreSnapshot, locale: Locale) -> String {
+    static func caption(_ snapshot: TyreSnapshot, locale: Locale, now: Date = .now) -> String {
         guard let readAt = snapshot.readAt else { return snapshot.unit }
-        let age = RelativeTime.short(since: readAt, locale: locale)
+        let age = RelativeTime.short(since: readAt, now: now, locale: locale)
         return snapshot.isCurrent
             ? "\(snapshot.unit) · \(age)"
             : "\(snapshot.unit) · \(locale.appFormat("last awake %@", age))"
@@ -169,8 +169,10 @@ struct TyreVerdictPill: View {
 
 /// The car from above in line art, with a reading beside each wheel.
 struct TyreDiagram: View {
+    @Environment(\.locale) private var locale
     let snapshot: TyreSnapshot
     var height: CGFloat = 74
+    var showsLabels = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -179,6 +181,7 @@ struct TyreDiagram: View {
                 Spacer(minLength: 4)
                 reading(.rearLeft)
             }
+            .padding(.vertical, showsLabels ? 16 : 0)
             .frame(maxWidth: .infinity, alignment: .trailing)
             silhouette
             VStack(alignment: .leading) {
@@ -186,6 +189,7 @@ struct TyreDiagram: View {
                 Spacer(minLength: 4)
                 reading(.rearRight)
             }
+            .padding(.vertical, showsLabels ? 16 : 0)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: height)
@@ -194,15 +198,32 @@ struct TyreDiagram: View {
 
     @ViewBuilder private func reading(_ corner: TyreCorner) -> some View {
         if let reading = snapshot.corner(corner) {
-            HStack(spacing: 4) {
-                if reading.warns {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.caption2)
+            VStack(alignment: corner.isLeft ? .trailing : .leading, spacing: 2) {
+                if showsLabels {
+                    Text(locale.appString(corner.title))
+                        .textRole(.caption)
+                        .foregroundStyle(DS.textSecondary)
+                        .multilineTextAlignment(corner.isLeft ? .trailing : .leading)
                 }
-                Text(reading.pressure.map { CompactTyreWidget.formatted($0, unit: snapshot.unit) } ?? "—")
-                    .textRole(height > 120 ? .reading : .metric)
-                    .rollingNumber(reading.pressure)
+                HStack(spacing: 4) {
+                    if reading.warns {
+                        Image(systemName: "exclamationmark.triangle.fill").font(.caption2)
+                    }
+                    Text(reading.pressure.map { CompactTyreWidget.formatted($0, unit: snapshot.unit) } ?? "—")
+                        .textRole(height > 120 ? .reading : .metric)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .rollingNumber(reading.pressure)
+                }
+                .foregroundStyle(reading.warns ? Tone.fast.text : reading.pressure == nil ? DS.textTertiary : DS.textPrimary)
             }
-            .foregroundStyle(reading.warns ? Tone.fast.text : reading.pressure == nil ? DS.textTertiary : DS.textPrimary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(locale.appString(corner.title))
+            .accessibilityValue([
+                locale.appString(CompactTyreWidget.text(reading.pressure, unit: snapshot.unit)),
+                reading.warns ? locale.appString("Flagged by the car") : nil
+            ].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityIdentifier("tyre-corner-\(reading.id)")
         }
     }
 

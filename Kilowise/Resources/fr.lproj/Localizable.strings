@@ -131,7 +131,6 @@
 "Any place" = "Tous les lieux";
 "App" = "App";
 "Appearance" = "Apparence";
-"As the car last reported them" = "Dernières valeurs transmises par la voiture";
 "Asleep" = "En veille";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "À %1$@, la voiture consomme %2$@ de plus que dans ses conditions les plus sobres.";
 "At least" = "Au moins";
@@ -255,7 +254,6 @@
 "Driving and consumption" = "Conduite et consommation";
 "Driving manually" = "Conduite manuelle";
 "Duration" = "Durée";
-"Each corner" = "Chaque roue";
 "Elevation" = "Altitude";
 "End" = "Arrivée";
 "Energy" = "Énergie";
@@ -482,7 +480,6 @@
 "Re-sync history" = "Resynchroniser l'historique";
 "Re-sync history?" = "Resynchroniser l'historique ?";
 "Reached the battery" = "Arrivée à la batterie";
-"Read from the car. Pressures fall as the tyres cool." = "Lu depuis le véhicule. La pression baisse quand les pneus refroidissent.";
 "Read when it was last awake, %@" = "Relevé au dernier réveil, %@";
 "Reading" = "Relevé";
 "Reading %@." = "Lecture de %@.";
@@ -712,8 +709,10 @@
 "mi · °F · psi" = "mi · °F · psi";
 "outside" = "extérieur";
 "plugged in at %@" = "branchée à %@";
+"power" = "puissance";
 "range" = "autonomie";
 "rated range" = "autonomie annoncée";
+"regenerating" = "récupération";
 "speed" = "vitesse";
 "this drive" = "ce trajet";
 "three parked spells of six hours or more" = "trois stationnements d'au moins six heures";

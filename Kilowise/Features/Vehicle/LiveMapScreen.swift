@@ -14,6 +14,7 @@ struct LiveMapScreen: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("live-screen-mode") private var mode = Mode.map
 
     /// Off as soon as the map is dragged: a camera that snaps back to the car
@@ -93,19 +94,41 @@ struct LiveMapScreen: View {
     /// On a material rather than a solid card: the road under it is still worth a
     /// glance.
     private var readout: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        let metrics = LiveMetrics.expanded(status: status, totals: environment.liveDriveTotals, units: units)
+        let largeText = typeSize.isAccessibilitySize
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
                 LiveIndicator(isStreaming: environment.isStreamingLive)
+                    .layoutPriority(1)
                 if let place = environment.livePlace.name {
-                    Text(place).textRole(.caption).foregroundStyle(DS.textSecondary).lineLimit(1)
+                    Text(place)
+                        .textRole(.caption)
+                        .foregroundStyle(DS.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 0)
+                if !largeText, let heading = metrics.first(where: { $0.id == "heading" }) {
+                    Text(heading.value)
+                        .textRole(.caption)
+                        .foregroundStyle(DS.textPrimary)
+                        .fixedSize()
+                        .accessibilityLabel(locale.appString(heading.label))
+                        .accessibilityValue(heading.value)
+                        .accessibilityIdentifier("live-metric-heading")
+                }
             }
-            LiveMetricGrid(metrics: LiveMetrics.expanded(
-                status: status, totals: environment.liveDriveTotals, units: units
-            ))
+            if largeText {
+                ScrollView {
+                    LiveMetricGrid(metrics: metrics)
+                }
+                .frame(maxHeight: 210)
+            } else {
+                LiveMetricGrid(metrics: metrics.filter { $0.id != "heading" }, compact: true)
+            }
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .background(.regularMaterial, in: .rect(cornerRadius: DS.cardRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous).strokeBorder(DS.hairline, lineWidth: 1)
@@ -224,10 +247,11 @@ private struct LiveMetricTile: View {
 struct LiveMetricGrid: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let metrics: [LiveMetric]
+    var compact = false
 
     var body: some View {
         let minimum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 150 : 92
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 8)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: 8)], spacing: compact ? 5 : 10) {
             ForEach(metrics) { LiveMetricTile(metric: $0) }
         }
     }

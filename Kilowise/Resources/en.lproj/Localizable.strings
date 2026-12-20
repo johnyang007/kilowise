@@ -131,7 +131,6 @@
 "Any place" = "Any place";
 "App" = "App";
 "Appearance" = "Appearance";
-"As the car last reported them" = "As the car last reported them";
 "Asleep" = "Asleep";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "At %1$@ the car uses %2$@ more than at its thriftiest.";
 "At least" = "At least";
@@ -255,7 +254,6 @@
 "Driving and consumption" = "Driving and consumption";
 "Driving manually" = "Driving manually";
 "Duration" = "Duration";
-"Each corner" = "Each corner";
 "Elevation" = "Elevation";
 "End" = "End";
 "Energy" = "Energy";
@@ -482,7 +480,6 @@
 "Re-sync history" = "Re-sync history";
 "Re-sync history?" = "Re-sync history?";
 "Reached the battery" = "Reached the battery";
-"Read from the car. Pressures fall as the tyres cool." = "Read from the car. Pressures fall as the tyres cool.";
 "Read when it was last awake, %@" = "Read when it was last awake, %@";
 "Reading" = "Reading";
 "Reading %@." = "Reading %@.";
@@ -712,8 +709,10 @@
 "mi · °F · psi" = "mi · °F · psi";
 "outside" = "outside";
 "plugged in at %@" = "plugged in at %@";
+"power" = "power";
 "range" = "range";
 "rated range" = "rated range";
+"regenerating" = "regenerating";
 "speed" = "speed";
 "this drive" = "this drive";
 "three parked spells of six hours or more" = "three parked spells of six hours or more";

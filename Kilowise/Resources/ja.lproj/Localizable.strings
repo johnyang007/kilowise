@@ -131,7 +131,6 @@
 "Any place" = "すべての場所";
 "App" = "アプリ";
 "Appearance" = "外観";
-"As the car last reported them" = "車両が最後に報告した値";
 "Asleep" = "スリープ中";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "%1$@ では、最も電費の良い条件より %2$@ 多く消費します。";
 "At least" = "下限";
@@ -255,7 +254,6 @@
 "Driving and consumption" = "走行と電費";
 "Driving manually" = "手動運転";
 "Duration" = "所要時間";
-"Each corner" = "各輪";
 "Elevation" = "標高";
 "End" = "到着";
 "Energy" = "電力量";
@@ -482,7 +480,6 @@
 "Re-sync history" = "履歴を再同期";
 "Re-sync history?" = "履歴を再同期しますか？";
 "Reached the battery" = "バッテリーに到達";
-"Read from the car. Pressures fall as the tyres cool." = "車両から読み取った値です。タイヤが冷えると圧力は下がります。";
 "Read when it was last awake, %@" = "最後の起動時の値、%@";
 "Reading" = "測定値";
 "Reading %@." = "%@ を読み込んでいます。";
@@ -712,8 +709,10 @@
 "mi · °F · psi" = "mi · °F · psi";
 "outside" = "車外";
 "plugged in at %@" = "%@ に接続";
+"power" = "電力";
 "range" = "航続距離";
 "rated range" = "カタログ航続距離";
+"regenerating" = "回生";
 "speed" = "速度";
 "this drive" = "今回の走行";
 "three parked spells of six hours or more" = "6 時間以上の駐車が 3 回";

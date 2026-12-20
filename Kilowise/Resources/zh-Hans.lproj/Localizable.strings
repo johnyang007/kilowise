@@ -131,7 +131,6 @@
 "Any place" = "任意地点";
 "App" = "应用";
 "Appearance" = "外观";
-"As the car last reported them" = "车辆最近一次上报的数值";
 "Asleep" = "休眠中";
 "At %1$@ the car uses %2$@ more than at its thriftiest." = "在 %1$@ 时，能耗比最省电的情况高 %2$@。";
 "At least" = "至少";
@@ -255,7 +254,6 @@
 "Driving and consumption" = "行驶与能耗";
 "Driving manually" = "手动驾驶";
 "Duration" = "时长";
-"Each corner" = "各车轮";
 "Elevation" = "海拔";
 "End" = "终点";
 "Energy" = "电量";
@@ -482,7 +480,6 @@
 "Re-sync history" = "重新同步历史";
 "Re-sync history?" = "重新同步历史？";
 "Reached the battery" = "充入电池";
-"Read from the car. Pressures fall as the tyres cool." = "读取自车辆。轮胎变冷时胎压会下降。";
 "Read when it was last awake, %@" = "取自上次唤醒时，%@";
 "Reading" = "读数";
 "Reading %@." = "正在读取 %@。";
@@ -712,8 +709,10 @@
 "mi · °F · psi" = "mi · °F · psi";
 "outside" = "车外";
 "plugged in at %@" = "%@ 插枪";
+"power" = "功率";
 "range" = "续航";
 "rated range" = "标称续航";
+"regenerating" = "动能回收";
 "speed" = "车速";
 "this drive" = "本次行程";
 "three parked spells of six hours or more" = "三次六小时以上的停放";
