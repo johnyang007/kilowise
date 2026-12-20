@@ -124,6 +124,8 @@ enum DS {
 /// The type scale. Sizes are the values at the default text size; each follows a
 /// system text style from there, so nothing is fixed.
 enum TextRole: CaseIterable, Sendable {
+    /// The speedometer, read from an arm's length.
+    case speed
     /// The one number a page is about.
     case hero
     /// The sentence a root page opens with, and the one a detail page does.
@@ -134,6 +136,7 @@ enum TextRole: CaseIterable, Sendable {
 
     var size: CGFloat {
         switch self {
+        case .speed: 84
         case .hero: 64
         case .headline: 32
         case .pageTitle: 28
@@ -149,7 +152,7 @@ enum TextRole: CaseIterable, Sendable {
 
     var weight: Font.Weight {
         switch self {
-        case .hero, .headline, .pageTitle, .conclusion, .reading: .bold
+        case .speed, .hero, .headline, .pageTitle, .conclusion, .reading: .bold
         case .metric, .title, .micro: .semibold
         case .body, .caption: .medium
         }
@@ -157,7 +160,7 @@ enum TextRole: CaseIterable, Sendable {
 
     var style: Font.TextStyle {
         switch self {
-        case .hero, .reading, .headline: .largeTitle
+        case .speed, .hero, .reading, .headline: .largeTitle
         case .pageTitle: .title
         case .conclusion: .title3
         case .metric: .title3
@@ -170,6 +173,7 @@ enum TextRole: CaseIterable, Sendable {
 
     var tracking: CGFloat {
         switch self {
+        case .speed: -3
         case .hero: -2
         case .headline, .reading: -0.6
         case .pageTitle: -0.5

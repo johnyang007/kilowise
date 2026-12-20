@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// The car moving: how fast, how hard, how far, and where.
-struct DrivingHeroCard: View {
+/// The car moving: where, how fast, how hard, how far.
+struct DrivingNow: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let status: VehicleStatus
-    let onOpenMap: () -> Void
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
     private var summary: VehicleHeroSummary {
@@ -14,33 +12,43 @@ struct DrivingHeroCard: View {
     }
 
     var body: some View {
-        GlassCard(spacing: 14) {
-            AdaptiveRow {
-                LiveIndicator(isStreaming: environment.isStreamingLive)
-                Spacer(minLength: 0)
-                if let mode = summary.selfDriving { SelfDrivingBadge(mode: mode) }
-                if let gear = summary.shiftState { ShiftStateBadge(gear: gear) }
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                Headline(
+                    lead: DrivingSentence.text(
+                        isStopped: summary.isStoppedInDrive, heading: status.drivingDetails?.heading,
+                        place: summary.placeText, locale: locale
+                    ),
+                    role: .conclusion
+                )
+                .accessibilityIdentifier("now-headline")
+                let mode = summary.selfDriving, gear = summary.shiftState
+                if mode != nil || gear != nil {
+                    HStack(spacing: 8) {
+                        if let gear { ShiftStateBadge(gear: gear) }
+                        if let mode { SelfDrivingBadge(mode: mode) }
+                    }
+                }
             }
             speed
             PowerBar(power: status.livePower)
+            Hairline()
             totals
-            map
         }
+        .padding(.horizontal, DS.pagePadding)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("driving-hero-card")
     }
 
     private var speed: some View {
-        AdaptiveRow(spacing: 8) {
-            SpeedFigure(speed: status.liveSpeed, units: units)
+        HStack(alignment: .lastTextBaseline, spacing: 8) {
+            SpeedFigure(speed: status.liveSpeed, units: units, role: .speed)
             Spacer(minLength: 0)
-            RowEnd {
+            VStack(alignment: .trailing, spacing: 2) {
                 Text(level ?? "—").textRole(.metric).foregroundStyle(DS.textPrimary)
-                Text(range)
-                    .textRole(.micro)
-                    .foregroundStyle(DS.textSecondary)
+                Text(locale.appFormat("%@ of range", range)).textRole(.caption).foregroundStyle(DS.textSecondary)
             }
-            .padding(.top, 8)
+            .multilineTextAlignment(.trailing)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Battery")
             .accessibilityValue("\(level ?? locale.appString("Unavailable")), \(range)")
@@ -55,49 +63,61 @@ struct DrivingHeroCard: View {
     private var totals: some View {
         let totals = environment.liveDriveTotals
         return AdaptiveRow {
-            MetricTile(title: "Distance", value: ValueFormatting.distance(totals.distance, units: units, digits: 1))
-            MetricTile(
+            Figure(title: "This drive", value: ValueFormatting.distance(totals.distance, units: units, digits: 1))
+            Figure(
                 title: "Duration",
                 value: totals.elapsed.map { ValueFormatting.duration(minutes: max(Int($0 / 60), 1)) } ?? "—"
             )
-            MetricTile(title: "Consumption", value: LiveMetrics.consumption(totals, units).value)
+            Figure(title: "Consumption", value: LiveMetrics.consumption(totals, units).value)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("live-drive-totals")
     }
+}
 
-    /// The map keeps its place whether or not this reading carried a position.
-    /// Two layouts, one with a map and one without, is what used to make it flash.
-    private var map: some View {
-        let height: CGFloat = dynamicTypeSize.isAccessibilitySize ? 170 : 140
-        return Button(action: onOpenMap) {
-            ZStack(alignment: .bottomLeading) {
+/// "Heading northeast on Crystal Drive.", with whichever parts are known.
+enum DrivingSentence {
+    static func text(isStopped: Bool, heading: Double?, place: String?, locale: Locale) -> String {
+        // The road without its town: the town has not changed since the last one.
+        let road = place?.components(separatedBy: ", ").first?.nilIfEmpty
+        if isStopped {
+            return road.map { locale.appFormat("Stopped on %@.", $0) } ?? locale.appString("Stopped for the moment.")
+        }
+        let direction = CompassPoint.direction(for: heading).map(locale.appString)
+        return switch (road, direction) {
+        case let (road?, direction?): locale.appFormat("Heading %1$@ on %2$@.", direction, road)
+        case let (road?, nil): locale.appFormat("Driving on %@.", road)
+        case let (nil, direction?): locale.appFormat("Heading %@.", direction)
+        case (nil, nil): locale.appString("On the move.")
+        }
+    }
+}
+
+/// The map a drive is watched on. It keeps its place whether or not a reading
+/// carried a position: two layouts, one with a map and one without, is what used
+/// to make it flash.
+struct DrivingMap: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.locale) private var locale
+    let status: VehicleStatus
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                DS.elevated
                 if let coordinate = environment.liveMapCoordinate {
                     LiveLocationMap(
                         coordinate: coordinate.mapCoordinate,
                         heading: status.drivingDetails?.heading,
                         route: environment.liveMapRoute,
-                        height: height
+                        cornerRadius: 0
                     )
-                } else {
-                    RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
-                        .fill(DS.elevated)
-                        .frame(height: height)
                 }
-                HStack(spacing: 5) {
-                    Text(place).lineLimit(1)
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.caption2.weight(.bold))
-                }
-                .textRole(.micro)
-                .foregroundStyle(DS.textPrimary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.regularMaterial, in: .capsule)
-                .padding(8)
             }
-            .contentShape(.rect(cornerRadius: DS.insetRadius, style: .continuous))
+            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("The route driven so far")
@@ -108,11 +128,11 @@ struct DrivingHeroCard: View {
 
     /// "Stopped · Crystal Drive" at a red light, the road otherwise.
     private var place: String {
-        let place = summary.placeText
+        let summary = VehicleHeroSummary(status: status, placeName: environment.livePlace.name)
         guard summary.isStoppedInDrive || summary.stateNoun != "Driving" else {
-            return place ?? locale.appString("Driving")
+            return summary.placeText ?? locale.appString("Driving")
         }
-        return [locale.appString(summary.stateNoun), place].compactMap { $0 }.joined(separator: " · ")
+        return [locale.appString(summary.stateNoun), summary.placeText].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
@@ -147,7 +167,7 @@ struct SpeedFigure: View {
 }
 
 /// Power either side of nothing: out of the pack to the right, back into it to
-/// the left.
+/// the left. Nothing is left of centre, since there is less to come back.
 struct PowerBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
@@ -163,24 +183,26 @@ struct PowerBar: View {
         return min((abs(power) / ceiling).squareRoot(), 1)
     }
 
+    private static let zero = 0.35
+
     private var isRegenerating: Bool { (power ?? 0) < 0 }
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             GeometryReader { proxy in
-                let half = proxy.size.width / 2
-                let length = half * Self.fraction(power ?? 0)
+                let zero = proxy.size.width * Self.zero
+                let length = (isRegenerating ? zero : proxy.size.width - zero) * Self.fraction(power ?? 0)
                 ZStack(alignment: .leading) {
                     Capsule().fill(DS.track)
                     Capsule()
                         .fill(isRegenerating ? Tone.charge.fill : Tone.live.fill)
                         .frame(width: length)
-                        .offset(x: isRegenerating ? half - length : half)
+                        .offset(x: isRegenerating ? zero - length : zero)
                         .animation(reduceMotion ? nil : DS.numberAnimation, value: power)
                     Capsule()
                         .fill(DS.textPrimary)
-                        .frame(width: 2, height: proxy.size.height + 6)
-                        .offset(x: half - 1)
+                        .frame(width: 2, height: proxy.size.height + 8)
+                        .offset(x: zero - 1)
                 }
             }
             .frame(height: 10)
@@ -188,13 +210,12 @@ struct PowerBar: View {
                 Text("Regeneration").foregroundStyle(isRegenerating ? DS.textSecondary : DS.textTertiary)
                 Spacer(minLength: 4)
                 Text(ValueFormatting.number(power, unit: "kW", digits: 0))
-                    .foregroundStyle(DS.textPrimary)
+                    .foregroundStyle(isRegenerating ? Tone.charge.text : Tone.live.text)
                     .rollingNumber(power)
                 Spacer(minLength: 4)
                 Text("Acceleration").foregroundStyle(isRegenerating ? DS.textTertiary : DS.textSecondary)
             }
-            .textRole(.micro)
-            .foregroundStyle(DS.textSecondary)
+            .textRole(.caption)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isRegenerating ? "Regeneration" : "Power")

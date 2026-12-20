@@ -145,3 +145,23 @@ struct ErrorCard: View {
         }
     }
 }
+
+/// The same on a page without cards: what went wrong, what to do about it.
+struct Trouble: View {
+    @Environment(\.locale) private var locale
+    let title: String
+    let message: String
+    var retry: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Headline(lead: locale.appString(title))
+            Text(locale.appString(message))
+                .textRole(.body)
+                .foregroundStyle(DS.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let retry { Button("Try again", action: retry).buttonStyle(.prominent) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

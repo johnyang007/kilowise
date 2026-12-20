@@ -15,6 +15,7 @@ struct LiveLocationMap: View {
     /// line with a point added" without walking either of them.
     var route = LiveRouteTrail()
     var height: CGFloat?
+    var cornerRadius = DS.insetRadius
     var isInteractive = false
     var followsCar = true
 
@@ -60,7 +61,7 @@ struct LiveLocationMap: View {
         }
         .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
         .frame(height: height)
-        .clipShape(.rect(cornerRadius: isInteractive ? 0 : DS.insetRadius, style: .continuous))
+        .clipShape(.rect(cornerRadius: isInteractive ? 0 : cornerRadius, style: .continuous))
         .allowsHitTesting(isInteractive)
         // Keyed on the revision, not on the coordinates: a reading that repeats
         // the car's position leaves both the overlay and the camera alone.

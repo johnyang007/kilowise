@@ -103,9 +103,9 @@ extension VehicleStatus {
 
 /// The sentence a charging car leads with, and the one beside it.
 struct ChargeHeadline: Equatable {
-    /// "80% at 14:15", or "Full at 14:15" only when full is where it will stop.
+    /// "80% at 14:15.", or "Full at 14:15." only when full is where it will stop.
     let title: String
-    /// "about 8 min"
+    /// "About 8 min to go."
     let detail: String
     /// "About 62% in an hour", and only for a charge that lasts longer than that.
     let hourAhead: String?
@@ -114,9 +114,9 @@ struct ChargeHeadline: Equatable {
         guard let projection, !projection.isComplete, let completes = projection.completesAt else { return nil }
         let time = completes.appFormatted(date: .omitted, time: .shortened)
         let limit = Int(projection.limit.rounded())
-        title = limit >= 100 ? locale.appFormat("Full at %@", time) : locale.appFormat("%1$@%% at %2$@", "\(limit)", time)
+        title = limit >= 100 ? locale.appFormat("Full at %@.", time) : locale.appFormat("%1$@%% at %2$@.", "\(limit)", time)
         let remaining = completes.timeIntervalSince(now)
-        detail = locale.appFormat("about %@", ValueFormatting.duration(minutes: max(Int((remaining / 60).rounded()), 1)))
+        detail = locale.appFormat("About %@ to go.", ValueFormatting.duration(minutes: max(Int((remaining / 60).rounded()), 1)))
         hourAhead = remaining > 3_600
             ? locale.appFormat("About %@%% in an hour", "\(Int(projection.level(after: 3_600).rounded()))")
             : nil

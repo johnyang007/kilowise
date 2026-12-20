@@ -32,6 +32,5 @@
 
 ## 每阶段验收
 
-1. `check.sh` 无错误和警告，`test.sh` 全量通过，`ut6.sh`、`uicheck.sh` 和 `scripts/check-localizations.py` 通过。
-2. 本机渲染图与 `docs/design/ui-redesign/png/` 对照，覆盖浅色、深色、iPad、大字号和德语。
-3. 本机没有 Xcode，UI 测试只做类型检查，真机手感和 Actions 结果单独标为待验证。
+1. 2026-12-20 用户指定本机不安装工具，开发期间只用已有工具做静态检查和工程同步。
+2. 全部开发完成后在 GitHub Actions 运行 Tests 和 Build iOS IPA，记录结果。真机手感需另验。

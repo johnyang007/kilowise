@@ -148,6 +148,8 @@ struct VehicleHeader: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.presentSettings) private var presentSettings
     @Environment(\.locale) private var locale
+    /// Said instead of the state and its age.
+    var caption: String?
     /// Over a map, where each half needs a surface of its own to be read on.
     var isFloating = false
 
@@ -170,7 +172,7 @@ struct VehicleHeader: View {
     }
 
     @ViewBuilder private func name(_ item: VehicleSwitcherItem, count: Int, now: Date) -> some View {
-        let caption = item.caption(now: now, locale: locale)
+        let caption = caption ?? item.caption(now: now, locale: locale)
         let label = Group {
             if isFloating {
                 HStack(spacing: 8) {

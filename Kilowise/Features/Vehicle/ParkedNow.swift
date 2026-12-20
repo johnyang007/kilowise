@@ -1,0 +1,384 @@
+import MapKit
+import SwiftUI
+
+/// The car at rest: whether anything needs doing, how far it would go, and where
+/// it is. What is in order is one line. What is not gets the page.
+struct ParkedNow: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.locale) private var locale
+    let status: VehicleStatus
+    let history: NowHistory
+    /// A wide window has the map beside the page, and room for the whole day.
+    let isWide: Bool
+    let openTyres: () -> Void
+    let openLocation: () -> Void
+    let openActivity: (LatestActivity) -> Void
+
+    private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
+    private var summary: VehicleHeroSummary { VehicleHeroSummary(status: status) }
+
+    var body: some View {
+        let conclusion = environment.nowConclusion
+        let readings = VehicleReadings(
+            status: status, lastAwake: environment.lastLiveStatus, lastAwakeAt: environment.lastLiveStatusAt,
+            units: units, locale: locale
+        )
+        let range = status.batteryDetails?.displayRange.map { ValueFormatting.distance($0.value, units: units, digits: 0) }
+        VStack(alignment: .leading, spacing: 0) {
+            TimelineView(.periodic(from: .now, by: 30)) { timeline in
+                Headline(
+                    lead: conclusion.lead(locale: locale),
+                    detail: conclusion.detail(range: range, readAt: environment.readingsDate, now: timeline.date, locale: locale),
+                    tone: conclusion.tone
+                )
+            }
+            .accessibilityIdentifier("now-headline")
+            .padding(.bottom, 26)
+
+            if case .tyres = conclusion.subject, let snapshot = environment.tyreSnapshot {
+                warning(snapshot: snapshot)
+                stateRow(readings, omitsTyres: true)
+                Hairline()
+                compactBattery(range: range).padding(.vertical, 18)
+            } else {
+                battery(conclusion, range: range).padding(.bottom, 20)
+                Hairline()
+                stateRow(readings, omitsTyres: false)
+            }
+        }
+        .padding(.horizontal, DS.pagePadding)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("parked-hero-card")
+
+        if !isWide, let coordinate = readings.coordinate {
+            PlaceMap(
+                coordinate: coordinate,
+                text: environment.placeText(history: history, coordinate: coordinate, locale: locale),
+                isStale: conclusion.isStale, height: conclusion.isStale ? 150 : 184, action: openLocation
+            )
+        }
+        Group {
+            if conclusion.isStale { OfflineNote(subject: conclusion.subject) }
+            events
+        }
+        .padding(.horizontal, DS.pagePadding)
+    }
+
+    // MARK: - Charge
+
+    private func battery(_ conclusion: NowConclusion, range: String?) -> some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .lastTextBaseline, spacing: 12) {
+                BatteryFigure(summary: summary, isStale: conclusion.isStale)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 3) {
+                    ForEach(notes(conclusion, range: range), id: \.self) { Text($0) }
+                }
+                .textRole(.caption)
+                .foregroundStyle(DS.textSecondary)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("vehicle-range")
+            }
+            BatteryBar(
+                level: summary.batteryFraction, limit: conclusion.isStale ? nil : summary.chargeLimitFraction,
+                tone: BatteryBar.tone(level: summary.batteryFraction, isCharging: false), isStale: conclusion.isStale
+            )
+        }
+    }
+
+    private func notes(_ conclusion: NowConclusion, range: String?) -> [String] {
+        if conclusion.isStale {
+            return [
+                range.map { locale.appFormat("%@ of range then", $0) },
+                locale.appString("May be a little less by now")
+            ].compactMap { $0 }
+        }
+        return [
+            status.chargingDetails?.reportedChargeLimit.map { locale.appFormat("Charges to %@%%", "\($0)") },
+            history.standbyPercentPerDay.flatMap {
+                $0 >= 0.05 ? locale.appFormat("Loses about %@%% a day parked", $0.formatted(.number.precision(.fractionLength(1)))) : nil
+            }
+        ].compactMap { $0 }
+    }
+
+    private func compactBattery(range: String?) -> some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(summary.batteryFraction == nil ? "—" : "\(summary.batteryText)%")
+                    .textRole(.metric)
+                    .foregroundStyle(DS.textPrimary)
+                    .accessibilityLabel("Battery")
+                    .accessibilityValue(summary.batteryFraction == nil ? locale.appString("Unavailable") : "\(summary.batteryText)%")
+                    .accessibilityIdentifier("vehicle-battery")
+                Spacer(minLength: 8)
+                if let range {
+                    Text(locale.appFormat("%@ of range", range)).textRole(.caption).foregroundStyle(DS.textSecondary)
+                        .accessibilityIdentifier("vehicle-range")
+                }
+            }
+            BatteryBar(
+                level: summary.batteryFraction, limit: summary.chargeLimitFraction,
+                tone: BatteryBar.tone(level: summary.batteryFraction, isCharging: false), height: 6
+            )
+        }
+    }
+
+    // MARK: - State
+
+    @ViewBuilder private func warning(snapshot: TyreSnapshot) -> some View {
+        Button(action: openTyres) { TyreDiagram(snapshot: snapshot, height: 200) }
+            .buttonStyle(TapOnlyButtonStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Tyres")
+            .accessibilityValue(CompactTyreWidget.summary(snapshot, locale: locale))
+            .accessibilityIdentifier("tyre-diagram")
+            .padding(.bottom, 24)
+        Hairline()
+        VStack(alignment: .leading, spacing: 3) {
+            Text("The car has flagged a soft tyre").textRole(.title).foregroundStyle(DS.textPrimary)
+            Text([
+                snapshot.readAt.map { locale.appFormat("Read %@.", RelativeTime.full(since: $0, locale: locale)) },
+                locale.appString("Pressures fall as the tyres cool.")
+            ].compactMap { $0 }.joined(separator: " "))
+                .textRole(.caption)
+                .foregroundStyle(DS.textSecondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 14)
+        Hairline()
+    }
+
+    private func stateRow(_ readings: VehicleReadings, omitsTyres: Bool) -> some View {
+        let state = VehicleStateLine(
+            readings: readings, tyres: omitsTyres ? nil : environment.tyreSnapshot?.verdict, locale: locale
+        )
+        return Button(action: openTyres) {
+            VStack(alignment: .leading, spacing: 4) {
+                AdaptiveRow(spacing: 12) {
+                    HStack(spacing: 14) {
+                        Image(systemName: state.symbol)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(state.tone.text)
+                            .frame(width: 24)
+                            .accessibilityHidden(true)
+                        Text(state.text)
+                            .textRole(.body)
+                            .foregroundStyle(state.tone == .alert ? state.tone.text : DS.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let climate = state.climate {
+                        Text(climate).textRole(.caption).foregroundStyle(DS.textSecondary).padding(.top, 2)
+                    }
+                }
+                if let readAt = readings.readWhileAwakeAt {
+                    Text(locale.appFormat("Read when it was last awake, %@", RelativeTime.short(since: readAt, locale: locale)))
+                        .textRole(.caption)
+                        .foregroundStyle(DS.textTertiary)
+                        .padding(.leading, 38)
+                        .accessibilityIdentifier("vehicle-readings-age")
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.vertical, 12)
+            .frame(minHeight: 56)
+        }
+        .buttonStyle(TapOnlyButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens the tyre pressures")
+        .accessibilityIdentifier("tyre-card")
+    }
+
+    // MARK: - What it did
+
+    @ViewBuilder private var events: some View {
+        if isWide, !history.today.isEmpty {
+            Hairline()
+            Text("Today")
+                .textRole(.caption)
+                .foregroundStyle(DS.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 18)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(history.today) { event($0, showsTime: true) }
+        } else if let latest = history.latest {
+            if isWide { Hairline() }
+            event(latest, showsTime: false)
+        }
+    }
+
+    private func event(_ activity: LatestActivity, showsTime: Bool) -> some View {
+        Button { openActivity(activity) } label: { ActivityLine(activity: activity, showsTime: showsTime) }
+            .buttonStyle(TapOnlyButtonStyle())
+            .accessibilityIdentifier(activity == history.latest ? "latest-activity-card" : "activity-\(activity.id)")
+    }
+}
+
+/// Locked, watched, tyres: in order, in one line. Whatever is not comes first
+/// and changes the symbol.
+struct VehicleStateLine: Equatable {
+    let text: String
+    let climate: String?
+    let symbol: String
+    let tone: Tone
+
+    init(readings: VehicleReadings, tyres: TyreSnapshot.Verdict?, locale: Locale = AppText.locale) {
+        let lock = readings.chips.first { $0.id == "lock" }
+        let tyreText: String? = switch tyres {
+        case .fine: locale.appString("Tyres normal")
+        case .warning: tyres.flatMap { TyreVerdictPill.text($0, locale: locale) }
+        case .unstated, nil: nil
+        }
+        text = [lock?.text, readings.chips.first { $0.id == "sentry" }?.text, tyreText].compactMap { $0 }.joined(separator: " · ")
+        climate = readings.chips.first { $0.id == "climate" }?.text
+        if case .warning? = tyres {
+            (symbol, tone) = ("exclamationmark.triangle", .fast)
+        } else if lock?.tone == .charge {
+            // A tick is a claim about now. What was locked last night is a lock.
+            (symbol, tone) = readings.readWhileAwakeAt == nil ? ("checkmark", .charge) : ("lock", .neutral)
+        } else {
+            (symbol, tone) = (lock?.symbol ?? "lock.slash", lock?.tone ?? .neutral)
+        }
+    }
+}
+
+/// Why there is nothing newer, and the way to ask again.
+private struct OfflineNote: View {
+    @Environment(AppEnvironment.self) private var environment
+    let subject: NowConclusion.Subject
+
+    var body: some View {
+        AdaptiveRow(spacing: 16) {
+            Text(subject == .serverUnreachable
+                ? "What was synchronized is still here. It updates by itself once the server answers."
+                : "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this.")
+                .textRole(.caption)
+                .foregroundStyle(DS.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button { environment.requestStatusRefresh() } label: {
+                Label("Try again", systemImage: "arrow.clockwise")
+                    .textRole(.body)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Tone.live.text)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 44)
+                    .background(Tone.live.wash, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+        }
+        .padding(.vertical, 16)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("offline-banner")
+    }
+}
+
+extension AppEnvironment {
+    var nowConclusion: NowConclusion {
+        NowConclusion(status: status, lastAwake: lastLiveStatus, tyres: tyreSnapshot, isServerUnreachable: isOffline)
+    }
+
+    /// When what is on screen was true. A car that is offline still has a server
+    /// answering for it every few seconds, and that is not when it was read.
+    var readingsDate: Date? {
+        if isOffline { return statusFetchedAt }
+        if status?.state?.lowercased() == "offline" { return status?.stateSince?.value ?? lastLiveStatusAt }
+        return statusFetchedAt
+    }
+
+    /// "Home · stopped 14:32", "Last position · Home", or just the address.
+    func placeText(history: NowHistory, coordinate: CoordinateDTO, locale: Locale) -> String {
+        let stop = history.stop?.matching(coordinate)
+        let place = stop?.name ?? livePlace.name ?? locale.appString("Vehicle location")
+        if nowConclusion.isStale { return locale.appFormat("Last position · %@", place) }
+        guard let stop else { return place }
+        let time = stop.at.appFormatted(date: .omitted, time: .shortened)
+        guard !Calendar.current.isDateInToday(stop.at) else { return locale.appFormat("%1$@ · stopped %2$@", place, time) }
+        return locale.appFormat("%1$@ · stopped %2$@", place, "\(ActivityDay<DriveEntry>.title(stop.at, locale: locale)) \(time)")
+    }
+}
+
+/// The big percentage a page leads with.
+struct BatteryFigure: View {
+    @Environment(\.locale) private var locale
+    let summary: VehicleHeroSummary
+    /// What the car last said rather than what it says now.
+    var isStale = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(summary.batteryText).textRole(.hero).rollingNumber(summary.batteryText)
+            if summary.batteryFraction != nil { Text(verbatim: "%").textRole(.metric).foregroundStyle(DS.textSecondary) }
+        }
+        .foregroundStyle(isStale ? DS.textSecondary : DS.textPrimary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Battery")
+        .accessibilityValue(summary.batteryFraction == nil ? locale.appString("Unavailable") : "\(summary.batteryText)%")
+        .accessibilityIdentifier("vehicle-battery")
+    }
+}
+
+/// The car on a map from one edge of the page to the other, naming the place.
+struct PlaceMap: View {
+    let coordinate: CoordinateDTO
+    let text: String
+    var isStale = false
+    var height: CGFloat = 184
+    let action: () -> Void
+
+    private var region: MKCoordinateRegion {
+        PlaceMapScale.preview.region(center: coordinate.mapCoordinate)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Map(position: .constant(.region(region)), interactionModes: []) {
+                Annotation("", coordinate: coordinate.mapCoordinate) { VehicleMarker(tone: isStale ? .neutral : .live) }
+                    .annotationTitles(.hidden)
+            }
+            .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
+            .allowsHitTesting(false)
+            // Centres the car below the name, which was drawn across it.
+            .safeAreaPadding(.top, 40)
+            .saturation(isStale ? 0 : 1)
+            .frame(height: height)
+            // The top corner: the bottom one is where the map credits its source.
+            .overlay(alignment: .topLeading) {
+                MapPill(text: text).padding(.leading, DS.pagePadding).padding(.trailing, 60).padding(.top, 14)
+            }
+            .clipped()
+        }
+        .buttonStyle(TapOnlyButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("Vehicle location")
+        .accessibilityValue(text)
+        .accessibilityIdentifier("vehicle-location-strip")
+    }
+}
+
+/// The car on a map.
+struct VehicleMarker: View {
+    var heading: Double?
+    var tone = Tone.live
+
+    var body: some View {
+        ZStack {
+            Circle().fill(tone.fill.opacity(0.25)).frame(width: 34, height: 34)
+            Circle().fill(.white).frame(width: 18, height: 18)
+            if let heading {
+                Image(systemName: "location.north.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(tone.fill)
+                    .rotationEffect(.degrees(heading))
+            } else {
+                Circle().fill(tone.fill).frame(width: 12, height: 12)
+            }
+        }
+    }
+}

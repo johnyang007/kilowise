@@ -147,13 +147,21 @@ extension DrivingDetailsDTO {
 /// A compass bearing, as a word.
 enum CompassPoint {
     private static let names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    private static let directions = [
+        "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"
+    ]
 
     /// The eight-point name for a bearing in degrees, or nil when there is none.
-    static func name(for degrees: Double?) -> String? {
+    static func name(for degrees: Double?) -> String? { index(for: degrees).map { names[$0] } }
+
+    /// The same, spelled out for a sentence. An English key.
+    static func direction(for degrees: Double?) -> String? { index(for: degrees).map { directions[$0] } }
+
+    private static func index(for degrees: Double?) -> Int? {
         guard let degrees, degrees.isFinite else { return nil }
         let normalised = degrees.truncatingRemainder(dividingBy: 360)
         let positive = normalised < 0 ? normalised + 360 : normalised
-        return names[Int((positive / 45).rounded()) % names.count]
+        return Int((positive / 45).rounded()) % names.count
     }
 }
 

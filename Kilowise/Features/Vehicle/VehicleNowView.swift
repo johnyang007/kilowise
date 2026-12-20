@@ -1,3 +1,4 @@
+import MapKit
 import SwiftData
 import SwiftUI
 
@@ -20,8 +21,8 @@ extension View {
     }
 }
 
-/// The car, now. One card that changes with what it is doing, its tyres, and the
-/// last thing it did.
+/// The car, now. One page that changes with what the car is doing: a sentence
+/// first, then what is behind it.
 struct VehicleNowView: View {
     private enum Cover: Identifiable {
         case liveMap
@@ -35,44 +36,34 @@ struct VehicleNowView: View {
     }
 
     @Environment(AppEnvironment.self) private var environment
+    @Environment(ShellModel.self) private var shell
     @Environment(\.modelContext) private var context
+    @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.presentSettings) private var presentSettings
-    @Environment(ShellModel.self) private var shell
     @State private var cover: Cover?
-    @State private var latest: LatestActivity?
+    @State private var history = NowHistory()
+
+    /// How far the sheet under the map of a drive comes up over it.
+    private static let sheetOverlap: CGFloat = 28
 
     var body: some View {
-        RootPage(.vehicle) {
-            WidthReader { isWide in
-                ScrollView {
-                    VStack(spacing: DS.cardSpacing) {
-                        VehicleHeader()
-                        banners
-                        if isWide {
-                            HStack(alignment: .top, spacing: DS.cardSpacing) {
-                                hero(includesMilestones: false).frame(maxWidth: .infinity)
-                                VStack(spacing: DS.cardSpacing) {
-                                    milestones
-                                    below
-                                }
-                                .frame(maxWidth: .infinity)
-                            }
-                        } else {
-                            hero(includesMilestones: true)
-                            below
-                        }
+        RootPage(.vehicle, shadesStatusBar: !environment.isLiveDriving) {
+            GeometryReader { proxy in
+                Group {
+                    if proxy.size.width >= DS.wideLayoutWidth {
+                        wide(proxy.size)
+                    } else {
+                        narrow(proxy.size)
                     }
-                    .padding(.horizontal, DS.pagePadding)
-                    .padding(.bottom, 16)
-                    .readableColumn(isWide ? DS.wideReadableWidth : DS.readableWidth)
                 }
-                .refreshable { await refresh() }
-                .swipeToSwitchVehicle()
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .appRoutes()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("vehicle-now-screen")
+            .animation(reduceMotion ? nil : DS.stateAnimation, value: environment.isLiveDriving)
+            .animation(reduceMotion ? nil : DS.stateAnimation, value: environment.isLiveCharging)
         }
         .fullScreenCover(item: $cover) { cover in
             switch cover {
@@ -80,15 +71,22 @@ struct VehicleNowView: View {
             case .location(let coordinate): CarLocationView(coordinate: coordinate)
             }
         }
-        .task(id: LatestKey(
+        .task(id: HistoryKey(
             car: environment.selectedCar,
             revision: environment.historyRevision,
             placesRevision: environment.placeAddresses.revision
         )) {
-            latest = LatestActivity.load(environment: environment, context: context)
+            var loaded = NowHistory.load(environment: environment, context: context)
+            loaded.standbyPercentPerDay = history.standbyPercentPerDay
+            history = loaded
+            // Reads every drive there is, so it waits until the page is up.
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            history.standbyPercentPerDay = NowHistory.standby(environment: environment, context: context)
         }
-        // The stream follows one car. The others are asked, now and then, while
-        // somebody is looking at the row of them.
+        .onChange(of: environment.selectedCar) { history = NowHistory() }
+        // The stream follows one car. The others are asked, now and then, so that
+        // the list of them is never an old one.
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: AppEnvironment.Cadence.otherVehicles)
@@ -98,82 +96,191 @@ struct VehicleNowView: View {
         }
     }
 
-    private struct LatestKey: Equatable {
+    private struct HistoryKey: Equatable {
         let car: CarIdentity?
         let revision: Int
         let placesRevision: Int
     }
 
-    // MARK: - Cards
+    // MARK: - Layouts
 
-    @ViewBuilder private var banners: some View {
+    @ViewBuilder private func narrow(_ size: CGSize) -> some View {
+        if let status = environment.status, environment.isLiveDriving {
+            VStack(spacing: -Self.sheetOverlap) {
+                DrivingMap(status: status) { cover = .liveMap }
+                    .frame(height: size.height * 0.48)
+                    .ignoresSafeArea(edges: .top)
+                ScrollView {
+                    VStack(spacing: 20) {
+                        DrivingNow(status: status)
+                        demoNote
+                    }
+                    .padding(.top, 26)
+                    .padding(.bottom, 12)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .refreshable { await refresh() }
+                .background {
+                    UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
+                        .fill(DS.canvas)
+                        .ignoresSafeArea(edges: .bottom)
+                }
+            }
+            .overlay(alignment: .top) {
+                VehicleHeader(isFloating: true).padding(.horizontal, DS.pagePadding)
+            }
+            .swipeToSwitchVehicle()
+            .transition(.opacity)
+        } else {
+            column(size, isWide: false)
+        }
+    }
+
+    /// The page on the left, and on the right whatever of it is worth the room.
+    private func wide(_ size: CGSize) -> some View {
+        HStack(spacing: 0) {
+            column(size, isWide: true).frame(width: min(470, size.width * 0.48))
+            side.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func column(_ size: CGSize, isWide: Bool) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        VehicleHeader(caption: caption)
+                        demoNote
+                    }
+                    .padding(.horizontal, DS.pagePadding)
+                    .padding(.bottom, 22)
+                    page(isWide: isWide)
+                }
+                .frame(minHeight: environment.isLiveCharging ? size.height : nil, alignment: .top)
+                .swipeToSwitchVehicle()
+                if let status = environment.status, environment.isLiveCharging {
+                    chargeFooter(status, isWide: isWide)
+                }
+            }
+        }
+        .refreshable { await refresh() }
+    }
+
+    @ViewBuilder private func page(isWide: Bool) -> some View {
+        if let status = environment.status {
+            if environment.isLiveDriving {
+                DrivingNow(status: status)
+            } else if environment.isLiveCharging {
+                ChargingNow(status: status, isWide: isWide)
+            } else {
+                ParkedNow(
+                    status: status, history: history, isWide: isWide,
+                    openTyres: { shell.open(AppRoute.tyres) }, openLocation: openLocation,
+                    openActivity: { shell.open($0.route) }
+                )
+            }
+        } else if let message = environment.lastError, !environment.isStatusRefreshing {
+            Trouble(title: "Nothing from the car yet.", message: message) { environment.requestStatusRefresh() }
+                .padding(.horizontal, DS.pagePadding)
+        } else {
+            ProgressView("Asking the car…")
+                .textRole(.body)
+                .foregroundStyle(DS.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: 240)
+        }
+    }
+
+    /// The fill carries on under the bar and, scrolled up, down to the curve.
+    private func chargeFooter(_ status: VehicleStatus, isWide: Bool) -> some View {
+        let tone: Tone = status.isFastCharging ? .fast : .charge
+        return Group {
+            if isWide {
+                Color.clear.frame(height: 1)
+            } else {
+                ChargeOutlook(status: status).padding(.horizontal, DS.pagePadding).padding(.vertical, 24)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(alignment: .top) { tone.wash.frame(height: 2_000) }
+    }
+
+    // MARK: - Beside the page
+
+    @ViewBuilder private var side: some View {
+        if let status = environment.status, environment.isLiveDriving {
+            DrivingMap(status: status) { cover = .liveMap }.ignoresSafeArea()
+        } else if let status = environment.status, environment.isLiveCharging {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    if let projection = environment.chargeProjection, !projection.isComplete {
+                        ChargeMilestones(projection: projection)
+                    }
+                    ChargeOutlook(status: status, height: 320)
+                }
+                .padding(32)
+            }
+            .background { DS.surface.ignoresSafeArea() }
+        } else if let coordinate = parkedAt {
+            BesideMap(
+                coordinate: coordinate,
+                text: environment.placeText(history: history, coordinate: coordinate, locale: locale),
+                isStale: environment.nowConclusion.isStale, open: openLocation
+            )
+        } else {
+            DS.elevated.ignoresSafeArea()
+        }
+    }
+
+    // MARK: - Small print
+
+    @ViewBuilder private var demoNote: some View {
         if environment.isDemoMode {
             Button { presentSettings() } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     Image(systemName: "sparkles").accessibilityHidden(true)
                     Text("Demo data")
-                    Spacer(minLength: 8)
-                    DisclosureChevron()
+                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).accessibilityHidden(true)
+                    Spacer(minLength: 0)
                 }
                 .textRole(.caption)
                 .foregroundStyle(Tone.live.text)
-                .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(Tone.live.wash, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .padding(.vertical, -8)
+            .padding(.horizontal, environment.isLiveDriving ? DS.pagePadding : 0)
             .accessibilityHint("Opens Settings")
             .accessibilityIdentifier("demo-banner")
         }
-        if environment.isOffline { OfflineBanner() }
     }
 
-    @ViewBuilder private func hero(includesMilestones: Bool) -> some View {
-        ZStack(alignment: .top) {
-            if let status = environment.status {
-                if environment.isLiveDriving {
-                    DrivingHeroCard(status: status) { cover = .liveMap }.transition(.opacity)
-                } else if environment.isLiveCharging {
-                    ChargingHeroCard(status: status, includesMilestones: includesMilestones).transition(.opacity)
-                } else {
-                    ParkedHeroCard(status: status) { openLocation() }.transition(.opacity)
-                }
-            } else if let message = environment.lastError, !environment.isStatusRefreshing {
-                ErrorCard(title: "Status not available yet", message: message) { environment.requestStatusRefresh() }
-            } else {
-                LoadingPanel(title: "Updating status")
-            }
+    /// What stands under the name when the state and its age are not the point.
+    private var caption: String? {
+        guard let status = environment.status else { return nil }
+        if environment.isLiveCharging {
+            let kind = locale.appString(status.isFastCharging ? "DC fast charging" : "AC charging")
+            let place = history.stop?.matching(status.carGeodata?.location)?.name
+                ?? environment.livePlace.name?.components(separatedBy: ", ").first
+            return [place, kind].compactMap { $0 }.joined(separator: " · ")
         }
-        .animation(reduceMotion ? nil : DS.stateAnimation, value: environment.isLiveDriving)
-        .animation(reduceMotion ? nil : DS.stateAnimation, value: environment.isLiveCharging)
+        if environment.nowConclusion.subject == .carOffline, let seen = environment.readingsDate {
+            let time = Calendar.current.isDateInToday(seen)
+                ? seen.appFormatted(date: .omitted, time: .shortened)
+                : ValueFormatting.date(seen)
+            return locale.appFormat("Offline · last online %@", time)
+        }
+        return nil
     }
 
-    @ViewBuilder private var milestones: some View {
-        if environment.isLiveCharging, let projection = environment.chargeProjection, !projection.isComplete {
-            SectionCard("When it reaches") {
-                ChargeMilestones(
-                    projection: projection,
-                    carHoursToFull: environment.status?.chargingDetails?.reportedTimeToFull,
-                    isFoldable: false
-                )
-            }
-        }
-    }
-
-    @ViewBuilder private var below: some View {
-        Button { shell.open(AppRoute.tyres) } label: { CompactTyreWidget(snapshot: environment.tyreSnapshot) }
-            .buttonStyle(.plain)
-        if let latest {
-            Button { shell.open(latest.route) } label: { LatestActivityCard(activity: latest) }
-                .buttonStyle(.plain)
-        }
+    private var parkedAt: CoordinateDTO? {
+        [environment.status, environment.lastLiveStatus].lazy
+            .compactMap { $0?.carGeodata?.location }
+            .first(where: \.isReported)
     }
 
     private func openLocation() {
-        let coordinate = [environment.status, environment.lastLiveStatus].lazy
-            .compactMap { $0?.carGeodata?.location }
-            .first(where: \.isReported)
-        if let coordinate { cover = .location(coordinate) }
+        if let parkedAt { cover = .location(parkedAt) }
     }
 
     private func refresh() async {
@@ -183,117 +290,40 @@ struct VehicleNowView: View {
     }
 }
 
-/// The last thing the car finished doing.
-///
-/// Values, not store records: this is held on screen across a sync, and reading
-/// a record after a server or the demo has been deleted ends the app.
-enum LatestActivity: Equatable {
-    case drive(DriveEntry)
-    case charge(ChargeEntry)
+/// The map that fills the rest of a wide window.
+private struct BesideMap: View {
+    let coordinate: CoordinateDTO
+    let text: String
+    let isStale: Bool
+    let open: () -> Void
+    @State private var camera: MapCameraPosition = .automatic
 
-    var route: AppRoute {
-        switch self {
-        case .drive(let entry): .drive(entry.id)
-        case .charge(let entry): .charge(entry.id)
-        }
+    private var home: MapCameraPosition {
+        .region(PlaceMapScale.fullScreen.region(center: coordinate.mapCoordinate))
     }
-
-    static func latest(
-        drive: DriveRecord?,
-        charge: ChargeRecord?,
-        fallback: (CoordinateDTO) -> String? = { _ in nil }
-    ) -> LatestActivity? {
-        switch (drive, charge) {
-        case let (drive?, charge?):
-            (drive.endDate ?? .distantPast) >= (charge.endDate ?? .distantPast)
-                ? .drive(DriveEntry(drive, fallback: fallback))
-                : .charge(ChargeEntry(charge, fallback: fallback))
-        case let (drive?, nil): .drive(DriveEntry(drive, fallback: fallback))
-        case let (nil, charge?): .charge(ChargeEntry(charge, fallback: fallback))
-        case (nil, nil): nil
-        }
-    }
-
-    @MainActor
-    static func load(environment: AppEnvironment, context: ModelContext) -> LatestActivity? {
-        guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else { return nil }
-        let drive = DriveRepository(context: context).latest(serverID: profile.id, carID: vehicle.id)
-        let charge = ChargeRepository(context: context).latest(serverID: profile.id, carID: vehicle.id)
-        environment.enqueueMissingPlaceNames(
-            for: drive.map { [$0] } ?? [],
-            charges: charge.map { [$0] } ?? []
-        )
-        return latest(drive: drive, charge: charge) { environment.placeAddresses.cachedName(for: $0) }
-    }
-}
-
-private struct LatestActivityCard: View {
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.locale) private var locale
-    let activity: LatestActivity
 
     var body: some View {
-        GlassCard(padding: 12) {
-            HStack(spacing: 12) {
-                picture
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(kicker).textRole(.micro).foregroundStyle(DS.textTertiary)
-                    Text(title).textRole(.title).foregroundStyle(DS.textPrimary).lineLimit(2)
-                    Text(detail).textRole(.caption).foregroundStyle(DS.textSecondary).lineLimit(2)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                DisclosureChevron()
+        Map(position: $camera) {
+            Annotation("", coordinate: coordinate.mapCoordinate) { VehicleMarker(tone: isStale ? .neutral : .live) }
+                .annotationTitles(.hidden)
+        }
+        .mapStyle(.standard(emphasis: .muted))
+        .saturation(isStale ? 0 : 1)
+        .ignoresSafeArea()
+        .overlay(alignment: .topLeading) {
+            Button(action: open) { MapPill(text: text) }
+                .buttonStyle(.plain)
+                .padding(20)
+                .accessibilityLabel("Vehicle location")
+                .accessibilityValue(text)
+                .accessibilityIdentifier("vehicle-location-strip")
+        }
+        .overlay(alignment: .bottomTrailing) {
+            FloatingControl(title: "Show the vehicle", symbol: "location") {
+                withAnimation { camera = home }
             }
+            .padding(20)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("latest-activity-card")
-    }
-
-    @ViewBuilder private var picture: some View {
-        switch activity {
-        case .drive(let entry):
-            RouteThumbnailView(cacheKey: entry.cacheKey, driveID: entry.id, width: 74, isCompleted: entry.end != nil)
-        case .charge(let entry):
-            Image(systemName: entry.kind.symbol)
-                .font(.title2)
-                .foregroundStyle(entry.kind.tone.text)
-                .frame(width: 58, height: 58)
-                .background(entry.kind.tone.wash, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
-                .accessibilityHidden(true)
-        }
-    }
-
-    private var kicker: String {
-        switch activity {
-        case .drive(let entry):
-            "\(locale.appString("Latest drive")) · \(ValueFormatting.date(entry.end))"
-        case .charge(let entry):
-            "\(locale.appString("Latest charge")) · \(ValueFormatting.date(entry.end))"
-        }
-    }
-
-    private var title: String {
-        switch activity {
-        case .drive(let entry): entry.route(locale: locale)
-        case .charge(let entry): entry.address ?? locale.appString("Location not reported")
-        }
-    }
-
-    private var detail: String {
-        switch activity {
-        case .drive(let entry):
-            [
-                ValueFormatting.distance(entry.distance, units: environment.statusUnits),
-                ValueFormatting.duration(minutes: entry.minutes),
-                entry.efficiency.map { ValueFormatting.efficiency($0, units: environment.statusUnits, digits: 0) }
-            ].compactMap { $0 }.joined(separator: " · ")
-        case .charge(let entry):
-            [
-                entry.energyAdded.map { "+\(ValueFormatting.number($0, unit: "kWh"))" },
-                ValueFormatting.duration(minutes: entry.minutes),
-                entry.cost.map { ValueFormatting.currency($0) }
-            ].compactMap { $0 }.joined(separator: " · ")
-        }
+        .onChange(of: coordinate, initial: true) { camera = home }
     }
 }

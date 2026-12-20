@@ -95,6 +95,7 @@ struct MainTabView: View {
                         // run into the edge of the screen behind it.
                         LinearGradient(colors: [DS.canvas.opacity(0), DS.canvas], startPoint: .top, endPoint: .bottom)
                             .frame(height: 96)
+                            .opacity(hidesFade ? 0 : 1)
                             .ignoresSafeArea(edges: .bottom)
                             .allowsHitTesting(false)
                     }
@@ -104,6 +105,10 @@ struct MainTabView: View {
         .animation(reduceMotion ? nil : DS.stateAnimation, value: shell.showsBar)
         .ignoresSafeArea(.keyboard)
     }
+
+    /// A charging page is filled to its bottom edge in a colour of its own, and a
+    /// wide one has a map there.
+    private var hidesFade: Bool { shell.page == .vehicle && (isWide || environment.isLiveCharging) }
 
     /// Another car, a place or a date, another period: whichever the page on
     /// screen is most often asked for.

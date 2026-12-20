@@ -128,6 +128,10 @@ struct CompactTyreWidget: View {
 
     private var accessibilityText: String {
         guard let snapshot else { return locale.appString("No tyre readings yet") }
+        return Self.summary(snapshot, locale: locale)
+    }
+
+    static func summary(_ snapshot: TyreSnapshot, locale: Locale) -> String {
         let readings = snapshot.corners.map {
             "\(locale.appString($0.corner.title)) \(locale.appString(Self.text($0.pressure, unit: snapshot.unit)))"
         }
