@@ -26,13 +26,13 @@ struct ActivityFilterSheet: View {
                     }
                     .accessibilityIdentifier("filter-place")
                 }
-                switch section {
-                case .drives:
+                if section != .charges {
                     Section("Distance") {
                         distance("At least", value: $filter.minimumDistance, name: "minimum")
                         distance("At most", value: $filter.maximumDistance, name: "maximum")
                     }
-                case .charges:
+                }
+                if section != .drives {
                     Section("Charging type") {
                         Picker("Charging type", selection: $filter.chargeKind) {
                             Text("Any").tag(ChargeKind?.none)

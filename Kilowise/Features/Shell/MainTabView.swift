@@ -173,7 +173,7 @@ struct RootPage<Content: View>: View {
                     content
                 }
             }
-            .safeAreaPadding(.bottom, ShellMetrics.barInset)
+            .safeAreaPadding(.bottom, page == .activity && shell.isSearching ? 0 : ShellMetrics.barInset)
             .overlay(alignment: .top) {
                 // What scrolls up must not be read through the clock.
                 if shadesStatusBar {

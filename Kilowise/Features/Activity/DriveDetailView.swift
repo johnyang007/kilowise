@@ -40,20 +40,16 @@ struct DriveDetailView: View {
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
 
     var body: some View {
-        DetailPage {
-            if let detail {
-                content(detail)
-            } else if let errorMessage {
-                ErrorCard(title: "This drive could not be loaded", message: errorMessage) {
-                    self.errorMessage = nil
-                    Task { await load() }
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                if !route.isEmpty {
+                    RouteMap(route: route, selection: $selection) { isShowingRoute = true }
+                        .frame(height: min(340, proxy.size.height * 0.35))
                 }
-            } else if let preview {
-                content(preview.detail, preview: preview)
-            } else {
-                LoadingPanel(title: "Loading route")
+                readings
             }
         }
+        .pageCanvas()
         .navigationTitle("Drive")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -73,6 +69,24 @@ struct DriveDetailView: View {
         .accessibilityIdentifier("drive-detail-screen")
     }
 
+    private var readings: some View {
+        DetailPage {
+            if let detail {
+                content(detail)
+            } else if let errorMessage {
+                Trouble(title: "This drive could not be loaded", message: errorMessage) {
+                    self.errorMessage = nil
+                    Task { await load() }
+                }
+                if let preview { content(preview.detail, preview: preview) }
+            } else if let preview {
+                content(preview.detail, preview: preview)
+            } else {
+                LoadingPanel(title: "Loading route")
+            }
+        }
+    }
+
     private struct LoadKey: Equatable {
         let driveID: Int
         let units: UnitsDTO
@@ -82,7 +96,7 @@ struct DriveDetailView: View {
         let figures = DriveFigures(detail)
         let startLevel = preview?.startLevel ?? figures.startLevel
         let endLevel = preview?.endLevel ?? figures.endLevel
-        GlassCard {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title(detail))
@@ -96,18 +110,10 @@ struct DriveDetailView: View {
                 if detail.endDate?.value == nil { StatusPill(text: "In progress", tone: .live) }
                 if isEmbedded { shareButton.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle) }
             }
-            if preview != nil {
-                RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
-                    .fill(DS.track)
-                    .frame(height: 200)
-                    .overlay { ProgressView() }
-                    .accessibilityLabel("Loading route")
-            } else if !route.isEmpty {
-                RouteMap(route: route, selection: $selection) { isShowingRoute = true }
-            }
-            if preview != nil {
-                SkeletonCard(height: 320)
+            if preview != nil, errorMessage == nil {
+                SkeletonCard(height: 240)
             } else if let timeline {
+                Hairline()
                 DriveTimelineChart(timeline: timeline, selection: $selection)
             }
         }
@@ -118,7 +124,7 @@ struct DriveDetailView: View {
                 detail: figures.averageSpeed.map {
                     locale.appFormat("Average %@", ValueFormatting.speed($0, units: units, digits: 0))
                 },
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Duration",
@@ -126,13 +132,13 @@ struct DriveDetailView: View {
                 detail: detail.speedMax.map {
                     locale.appFormat("Top speed %@", ValueFormatting.speed($0, units: units, digits: 0))
                 },
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Energy used",
                 value: ValueFormatting.number(detail.energyConsumedNet, unit: "kWh"),
                 detail: detail.consumptionNet.map { ValueFormatting.efficiency($0, units: units, digits: 0) },
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Battery",
@@ -140,11 +146,11 @@ struct DriveDetailView: View {
                 detail: zip(startLevel, endLevel).map {
                     locale.appFormat("%@ points used", "\(max($0 - $1, 0))")
                 },
-                isInset: true
+                isInset: false
             )
         }
         if preview == nil, figures.climbed != nil || figures.outsideTemperature != nil {
-            SectionCard("Conditions") {
+            PlainSection("Conditions") {
                 if let climbed = figures.climbed, let descended = figures.descended {
                     DetailRow(title: "Climbed", value: ValueFormatting.number(climbed, unit: "m", digits: 0))
                     DetailRow(title: "Descended", value: ValueFormatting.number(descended, unit: "m", digits: 0))
@@ -640,7 +646,7 @@ private struct RouteMap: View {
                     }
             }
             .onAppear { camera = RouteMapContent.overview(of: route) }
-            .frame(height: 200)
+            .frame(maxHeight: .infinity)
             .overlay(alignment: .topTrailing) {
                 FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(10)
             }

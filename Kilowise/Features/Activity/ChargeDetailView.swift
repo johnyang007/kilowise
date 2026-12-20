@@ -22,7 +22,7 @@ struct ChargeDetailView: View {
             if let detail {
                 content(detail)
             } else if let errorMessage {
-                ErrorCard(title: "This charge could not be loaded", message: errorMessage) {
+                Trouble(title: "This charge could not be loaded", message: errorMessage) {
                     self.errorMessage = nil
                     Task { await load() }
                 }
@@ -54,7 +54,11 @@ struct ChargeDetailView: View {
 
     @ViewBuilder private func content(_ detail: ChargeDetailDTO) -> some View {
         let figures = ChargeFigures(detail)
-        GlassCard {
+        VStack(alignment: .leading, spacing: 12) {
+            if let start = figures.startLevel, let end = figures.endLevel, end > start, let minutes = detail.durationMin {
+                Headline(lead: locale.appFormat("Added %1$@%% in %2$@.", String(end - start), ValueFormatting.duration(minutes: minutes)))
+                BatteryBar(level: Double(end) / 100, tone: figures.kind.tone)
+            }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(resolvedAddress(detail) ?? locale.appString("Location not reported"))
@@ -72,34 +76,41 @@ struct ChargeDetailView: View {
                 if detail.endDate?.value == nil { StatusPill(text: "In progress", tone: .live) }
             }
         }
+        PlainSection("Over the session") {
+            if charts.contains(where: \.isDrawable) {
+                ForEach(charts.filter(\.isDrawable)) { series in
+                    Text(locale.appString(series.title)).textRole(.title)
+                    TelemetryLineChart(series: series)
+                }
+            } else { ChartNeedsMoreHistory(needs: "a few more readings") }
+        }
         TileGrid {
             MetricTile(
                 title: "Energy added",
                 value: ValueFormatting.number(detail.chargeEnergyAdded, unit: "kWh"),
                 detail: levels(figures.startLevel, figures.endLevel),
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Energy drawn",
                 value: detail.chargeEnergyUsed.map { ValueFormatting.number($0, unit: "kWh") } ?? "Not recorded",
                 detail: "From the charger",
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Charging efficiency",
                 value: figures.efficiency.map { ValueFormatting.percentage($0, digits: 0) } ?? "Not recorded",
                 detail: "Reached the battery",
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Cost",
                 value: ValueFormatting.chargeCost(figures.cost),
                 detail: figures.pricePerKWh.map { locale.appFormat("%@/kWh", ValueFormatting.currency($0)) },
-                isInset: true
+                isInset: false
             )
         }
-        TelemetryChartCard(title: "Over the session", series: charts)
-        SectionCard("Charger") {
+        PlainSection("Charger") {
             DetailRow(title: "Duration", value: ValueFormatting.duration(minutes: detail.durationMin))
             if let peak = figures.peakPower {
                 DetailRow(title: "Peak power", value: ValueFormatting.number(peak, unit: "kW", digits: 0))

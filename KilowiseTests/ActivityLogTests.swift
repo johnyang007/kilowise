@@ -46,7 +46,8 @@ final class ActivityLogTests: XCTestCase {
         XCTAssertEqual(swipe(.drives, -100, 10), .charges)
         XCTAssertEqual(swipe(.charges, 100), .drives)
         XCTAssertEqual(swipe(.drives, 100, rtl: true), .charges)
-        XCTAssertNil(swipe(.drives, 100))
+        XCTAssertEqual(swipe(.drives, 100), .all)
+        XCTAssertNil(swipe(.all, 100))
         XCTAssertNil(swipe(.charges, -100))
         XCTAssertNil(swipe(.drives, -28))
         XCTAssertNil(swipe(.drives, -80, 75))
@@ -73,6 +74,25 @@ final class ActivityLogTests: XCTestCase {
 
         XCTAssertTrue(tracker.begin(at: CGPoint(x: 50, y: 50)))
         XCTAssertTrue(tracker.end(at: CGPoint(x: 52, y: 51)))
+    }
+
+    func testTimelineKeepsKindsDistinctAndSitesGapsOnlyBetweenAdjacentEvents() {
+        let timeline = BatteryTimeline(drives: [drive(7, day(1)), drive(8, nil)], charges: [charge(7, day(1, hour: 15))])
+        XCTAssertEqual(timeline.entries.map(\.id), ["charge-7", "drive-7", "drive-8"])
+        XCTAssertEqual(timeline.days.count, 2)
+        XCTAssertEqual(timeline.days.first?.entries.first?.parkedMinutes, 180)
+        XCTAssertNil(timeline.days.last?.entries.first?.parkedMinutes)
+        XCTAssertNil(timeline.scale.position(nil))
+    }
+
+    func testBatteryAxisAddsMarginAndClipsAtPhysicalLimits() {
+        let axis = BatteryTimeline.Scale([48, nil, 85])
+        XCTAssertEqual(axis.lower, 40)
+        XCTAssertEqual(axis.upper, 90)
+        XCTAssertEqual(axis.position(65), 0.5)
+        XCTAssertNil(axis.position(101))
+        XCTAssertEqual(BatteryTimeline.Scale([100]).upper, 100)
+        XCTAssertEqual(BatteryTimeline.Scale([0]).lower, 0)
     }
 
     // MARK: - Filter

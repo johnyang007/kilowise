@@ -1,14 +1,14 @@
 import SwiftData
 import SwiftUI
 
-/// What the car did: its drives on one side, its charges on the other.
+/// What the car did: one day at a time.
 struct ActivityTabView: View {
-    enum Section: String, CaseIterable { case drives, charges }
+    enum Section: String, CaseIterable { case all, drives, charges }
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var context
     @Environment(\.locale) private var locale
-    @SceneStorage("activity-section") private var section = Section.drives
+    @SceneStorage("activity-section") private var section = Section.all
     @Environment(ShellModel.self) private var shell
     @State private var drives: [DriveEntry] = []
     @State private var charges: [ChargeEntry] = []
@@ -16,36 +16,47 @@ struct ActivityTabView: View {
     @State private var filter = ActivityFilter()
     @State private var isFiltering = false
     /// What the right-hand column shows on a wide window.
-    @State private var openDrive: Int?
-    @State private var openCharge: Int?
+    @State private var selection: String?
+    @State private var timeline = BatteryTimeline(drives: [], charges: [])
+    @Environment(\.presentSettings) private var settings
     @FocusState private var isSearchFocused: Bool
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
-    private var choices: Int { section == .drives ? filter.driveChoices : filter.chargeChoices }
+    private var filtered: Bool { filter != ActivityFilter() || section != .all }
+
+    private func rebuild() {
+        timeline = BatteryTimeline(
+            drives: section == .charges ? [] : filter.drives(drives, units: units),
+            charges: section == .drives ? [] : filter.charges(charges),
+            showParking: !filtered
+        )
+    }
 
     var body: some View {
-        let visibleDrives = filter.drives(drives, units: units)
-        let visibleCharges = filter.charges(charges)
         RootPage(.activity) {
             WidthReader { isWide in
+                let selected = isWide ? timeline.entries.first { $0.id == selection } ?? timeline.entries.first : nil
                 HStack(spacing: 0) {
-                    column(drives: visibleDrives, charges: visibleCharges, isWide: isWide)
-                        .frame(maxWidth: isWide ? 380 : .infinity)
+                    column(selected: selected, isWide: isWide)
+                        .frame(maxWidth: isWide ? 390 : .infinity)
                     if isWide {
                         Rectangle().fill(DS.hairline).frame(width: 1).ignoresSafeArea()
-                        detail(drives: visibleDrives, charges: visibleCharges)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        detail(selected).frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }
             .appRoutes()
         }
+        .onChange(of: filter) { rebuild() }
+        .onChange(of: section) { rebuild() }
+        .onChange(of: units) { rebuild() }
+        .onChange(of: shell.isSearching) { isSearchFocused = shell.isSearching }
         .sheet(isPresented: $isFiltering) {
             ActivityFilterSheet(
                 filter: $filter,
                 section: section,
                 places: ActivityPlaces.frequent(
-                    section == .drives ? drives.flatMap { [$0.origin, $0.destination] } : charges.map(\.address)
+                    drives.flatMap { [$0.origin, $0.destination] } + charges.map(\.address)
                 ),
                 units: units
             )
@@ -58,8 +69,8 @@ struct ActivityTabView: View {
         .onChange(of: environment.selectedCar) {
             filter = ActivityFilter()
             shell.isSearching = false
-            openDrive = nil
-            openCharge = nil
+            selection = nil
+            section = .all
         }
     }
 
@@ -73,6 +84,7 @@ struct ActivityTabView: View {
         guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else {
             drives = []
             charges = []
+            rebuild()
             hasLoaded = false
             return
         }
@@ -84,40 +96,37 @@ struct ActivityTabView: View {
         }
         drives = driveRecords.map { DriveEntry($0, fallback: fallback) }
         charges = chargeRecords.map { ChargeEntry($0, fallback: fallback) }
+        rebuild()
         hasLoaded = true
     }
 
     // MARK: - Columns
 
-    private func column(drives visibleDrives: [DriveEntry], charges visibleCharges: [ChargeEntry], isWide: Bool) -> some View {
-        VStack(spacing: 0) {
-            controls
-            if environment.isOffline, !(drives.isEmpty && charges.isEmpty) {
-                OfflineBanner().padding(.horizontal, DS.pagePadding).padding(.bottom, 8)
-                    .swipeToChangeSegment($section)
+    private func column(selected: LatestActivity?, isWide: Bool) -> some View {
+        let state = state(total: drives.count + charges.count, matching: timeline.entries.count)
+        return VStack(spacing: 0) {
+            if environment.isOffline, !timeline.entries.isEmpty {
+                OfflineBanner().padding(.horizontal, DS.pagePadding)
             }
             ScrollView {
-                Group {
-                    switch section {
-                    case .drives:
-                        let state = state(total: drives.count, matching: visibleDrives.count)
-                        if state == .list {
-                            DriveListView(entries: visibleDrives, selected: isWide ? shownDrive(visibleDrives) : nil) { id in
-                                if isWide { openDrive = id } else { shell.open(AppRoute.drive(id)) }
-                            }
-                        } else {
-                            placeholder(state)
-                        }
-                    case .charges:
-                        let state = state(total: charges.count, matching: visibleCharges.count)
-                        if state == .list {
-                            ChargeListView(entries: visibleCharges, selected: isWide ? shownCharge(visibleCharges) : nil) { id in
-                                if isWide { openCharge = id } else { shell.open(AppRoute.charge(id)) }
-                            }
-                        } else {
-                            placeholder(state)
-                        }
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if filtered && !shell.isSearching {
+                        Button("Clear filters") { clear() }
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("activity-clear-active")
                     }
+                    if state == .list {
+                        totals
+                        ForEach(timeline.days) { day in
+                            dayTitle(day)
+                            ForEach(day.entries) { row in
+                                TimelineRow(row: row, scale: timeline.scale, selected: selected?.id == row.id) {
+                                    isSearchFocused = false
+                                    if isWide { selection = row.id } else { shell.open(row.event.route) }
+                                }
+                            }
+                        }
+                    } else { placeholder(state) }
                 }
                 .padding(.horizontal, DS.pagePadding)
                 .padding(.bottom, 16)
@@ -127,76 +136,104 @@ struct ActivityTabView: View {
             .refreshable { await environment.refreshHistory() }
             .scrollDismissesKeyboard(.immediately)
             .swipeToChangeSegment($section)
-            .accessibilityIdentifier(section == .drives ? "drive-history-screen" : "charge-history-screen")
+            .accessibilityIdentifier(section == .charges ? "charge-history-screen" : "drive-history-screen")
+            if shell.isSearching { controls }
         }
     }
 
-    private func shownDrive(_ visible: [DriveEntry]) -> Int? {
-        visible.contains { $0.id == openDrive } ? openDrive : visible.first?.id
+    private func clear() {
+        filter = ActivityFilter()
+        section = .all
+        isSearchFocused = false
     }
 
-    private func shownCharge(_ visible: [ChargeEntry]) -> Int? {
-        visible.contains { $0.id == openCharge } ? openCharge : visible.first?.id
+    private var totals: some View {
+        let today = timeline.days.first.flatMap { group -> Double? in
+            guard let day = group.day, Calendar.current.isDateInToday(day) else { return nil }
+            let distances = group.entries.compactMap { row -> Double? in
+                if case .drive(let d) = row.event { return d.distance }
+                return nil
+            }
+            return distances.isEmpty ? nil : distances.reduce(0, +)
+        }
+        let title = today.map { locale.appFormat("Drove %@ today.", ValueFormatting.distance($0, units: units, digits: 0)) }
+        return VStack(alignment: .leading, spacing: 8) {
+            Headline(lead: filtered ? locale.appFormat("%@ results", timeline.entries.count.formatted()) : title ?? locale.appString("Timeline"))
+            Text(line([environment.selectedVehicle?.name, locale.appString("Higher charge is farther right.")]))
+                .textRole(.caption).foregroundStyle(DS.textSecondary)
+            if filtered {
+                Text(line([
+                    timeline.drives.count > 0 ? ValueFormatting.distance(timeline.drives.distance, units: units) : nil,
+                    timeline.drives.efficiency.map { ValueFormatting.efficiency($0, units: units, digits: 0) },
+                    timeline.charges.count > 0 ? "+" + ValueFormatting.energy(timeline.charges.energyAdded) : nil,
+                    timeline.charges.cost.map { ValueFormatting.currency($0) }
+                ])).textRole(.caption)
+            }
+        }
+        .padding(.top, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("activity-totals")
     }
 
-    @ViewBuilder private func detail(drives: [DriveEntry], charges: [ChargeEntry]) -> some View {
-        if section == .drives, let id = shownDrive(drives), let entry = drives.first(where: { $0.id == id }) {
-            DriveDetailView(driveID: id, isEmbedded: true).id("drive-\(entry.cacheKey)")
-        } else if section == .charges, let id = shownCharge(charges), let entry = charges.first(where: { $0.id == id }) {
-            ChargeDetailView(chargeID: id, isEmbedded: true).id("charge-\(entry.cacheKey)")
-        } else {
-            EmptyState(
-                title: "Nothing selected",
-                message: "Choose a drive or a charge to see it here.",
-                symbol: "sidebar.right"
-            )
-            .frame(maxHeight: .infinity)
+    private func dayTitle(_ day: ActivityDay<BatteryTimeline.Row>) -> some View {
+        let drives = day.entries.compactMap { row -> DriveEntry? in
+            if case .drive(let d) = row.event { return d }
+            return nil
+        }
+        let added = day.entries.compactMap { row -> Double? in
+            if case .charge(let c) = row.event { return c.energyAdded }
+            return nil
+        }
+        return VStack(spacing: 10) {
+            AdaptiveRow {
+                Text(ActivityDay<LatestActivity>.title(day.day, locale: locale)).textRole(.title)
+                Spacer(minLength: 0)
+                Text(line([
+                    drives.isEmpty ? nil : ValueFormatting.distance(DriveTotals(drives).distance, units: units),
+                    added.isEmpty ? nil : "+" + ValueFormatting.energy(added.reduce(0, +))
+                ])).textRole(.caption).foregroundStyle(DS.textSecondary)
+            }
+            Hairline()
+        }
+        .padding(.top, 24)
+        .padding(.bottom, 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private func detail(_ selected: LatestActivity?) -> some View {
+        switch selected {
+        case .drive(let d): DriveDetailView(driveID: d.id, isEmbedded: true).id("drive-\(d.cacheKey)")
+        case .charge(let c): ChargeDetailView(chargeID: c.id, isEmbedded: true).id("charge-\(c.cacheKey)")
+        case nil: EmptyState(title: "Nothing selected", message: "Choose a drive or a charge to see it here.", symbol: "sidebar.right")
         }
     }
-
-    // MARK: - Controls
 
     private var controls: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                SegmentedCapsule(selection: $section, options: Section.allCases.map {
-                    .init(value: $0, title: $0 == .drives ? "Drives" : "Charging", name: $0.rawValue)
-                })
-                control("Search", symbol: "magnifyingglass", isOn: shell.isSearching) {
-                    shell.isSearching.toggle()
-                    isSearchFocused = shell.isSearching
-                    if !shell.isSearching { filter.search = "" }
+        VStack(spacing: 6) {
+            SegmentedCapsule(selection: $section, options: Section.allCases.map {
+                .init(value: $0, title: $0 == .all ? "All" : ($0 == .drives ? "Drives" : "Charging"), name: $0.rawValue)
+            })
+            HStack(spacing: 6) {
+                control("Filter", symbol: "line.3.horizontal.decrease", isOn: filter.driveChoices + filter.chargeChoices > 0) {
+                    isSearchFocused = false
+                    isFiltering = true
+                }.accessibilityIdentifier("activity-filter")
+                TextField("Search places", text: $filter.search)
+                    .focused($isSearchFocused)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("activity-search-field")
+                if !filter.search.isEmpty {
+                    control("Clear search", symbol: "xmark.circle.fill", isOn: false) { filter.search = "" }
                 }
-                .accessibilityIdentifier("activity-search")
-                control("Filter", symbol: "line.3.horizontal.decrease", isOn: choices > 0) { isFiltering = true }
-                    .accessibilityValue(choices > 0 ? "\(choices)" : "")
-                    .accessibilityIdentifier("activity-filter")
-            }
-            .swipeToChangeSegment($section)
-            if shell.isSearching {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(DS.textTertiary).accessibilityHidden(true)
-                    TextField("Search places", text: $filter.search)
-                        .focused($isSearchFocused)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("activity-search-field")
-                    if !filter.search.isEmpty {
-                        Button { filter.search = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(DS.textTertiary)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Clear search")
-                    }
-                }
-                .textRole(.body)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(DS.elevated, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
+                control("Done", symbol: "checkmark", isOn: true) { shell.isSearching = false }
+                    .accessibilityIdentifier("activity-search-done")
             }
         }
         .padding(.horizontal, DS.pagePadding)
-        .padding(.bottom, 10)
+        .padding(.vertical, 6)
+        .background(.regularMaterial)
         .readableColumn()
     }
 
@@ -252,61 +289,20 @@ struct ActivityTabView: View {
                     symbol: "line.3.horizontal.decrease.circle"
                 )
                 .accessibilityIdentifier("activity-no-matches")
-                Button("Clear filters") { filter = ActivityFilter() }
+                Button("Clear filters") { clear() }
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("activity-clear-filters")
             }
         case .empty:
-            EmptyState(
-                title: section == .drives ? "No drives yet" : "No charges yet",
-                message: section == .drives
-                    ? "A drive appears here once your server has recorded it."
-                    : "A charge appears here once your server has recorded it.",
-                symbol: section == .drives ? "road.lanes" : "bolt.car"
-            )
-            .accessibilityIdentifier("activity-empty")
-        }
-    }
-}
-
-/// The strip above a list: what the rows below it add up to.
-struct TotalsStrip: View {
-    struct Figure: Identifiable {
-        let title: String
-        let value: String
-        var id: String { title }
-    }
-
-    let figures: [Figure]
-
-    var body: some View {
-        GlassCard(padding: 14) {
-            AdaptiveRow {
-                ForEach(figures) { MetricTile(title: $0.title, value: $0.value) }
+            VStack(alignment: .leading, spacing: 16) {
+                Headline(lead: locale.appString("No records yet."), detail: locale.appString("Take your first drive."))
+                Text("Drives and charges appear here after your server records them. The first sync includes past activity.")
+                    .textRole(.body).foregroundStyle(DS.textSecondary)
+                Button("Settings") { settings() }.buttonStyle(.bordered)
             }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("activity-totals")
-    }
-}
-
-/// A day's heading, and the rows under it.
-struct DayGroups<Entry: Identifiable, Row: View>: View {
-    @Environment(\.locale) private var locale
-    let entries: [Entry]
-    let date: (Entry) -> Date?
-    @ViewBuilder let row: (Entry) -> Row
-
-    var body: some View {
-        ForEach(ActivityDay.group(entries, by: date)) { day in
-            Text(ActivityDay<Entry>.title(day.day, locale: locale))
-                .textRole(.caption)
-                .foregroundStyle(DS.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 10)
-                .padding(.horizontal, 4)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(day.entries) { row($0) }
+            .padding(.top, 32)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("activity-empty")
         }
     }
 }
