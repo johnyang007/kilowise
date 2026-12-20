@@ -166,6 +166,7 @@ struct VehicleHeader: View {
             }
             .frame(minHeight: 52)
         }
+        .modifier(VehicleSwipe())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vehicle-header")
     }
@@ -197,8 +198,7 @@ struct VehicleHeader: View {
             }
         }
         .lineLimit(1)
-        .id(item.id)
-        .transition(.opacity)
+        .contentTransition(.opacity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.name)
         .accessibilityValue([item.batteryText, caption].compactMap { $0 }.joined(separator: ", "))
@@ -256,37 +256,62 @@ extension AppEnvironment {
     }
 }
 
-extension View {
-    /// A swipe across a page that is about one car brings the next. For a page
-    /// with nothing on it that moves sideways by itself.
-    func swipeToSwitchVehicle() -> some View { modifier(VehicleSwipe()) }
-}
-
+/// Only the header owns this gesture. A drag over the map, a history row or
+/// controls further down the page must never switch cars.
 private struct VehicleSwipe: ViewModifier {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @GestureState(resetTransaction: Transaction(animation: DS.stateAnimation)) private var offset: CGFloat = 0
+    @State private var offset: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
-            // The space between the name and Settings is also a swipe target.
-            .contentShape(.rect)
             .offset(x: reduceMotion ? 0 : offset)
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 20, coordinateSpace: .global)
-                    .updating($offset) { drag, offset, _ in
-                        // Only once it is plainly sideways: a page that shifts under
-                        // a scroll feels loose.
-                        offset = vehicleStep(translation: drag.translation, minimum: 20, layoutDirection: layoutDirection) == nil
-                            ? 0 : rubberBand(drag.translation.width)
-                    }
-                    .onEnded { drag in
-                        guard let step = vehicleStep(translation: drag.translation, layoutDirection: layoutDirection) else { return }
-                        environment.stepVehicle(by: step)
-                    },
-                isEnabled: environment.vehicles.count > 1
-            )
+            .contentShape(.rect)
+            .gesture(HeaderPan(enabled: environment.vehicles.count > 1) { translation, state in
+                switch state {
+                case .began, .changed:
+                    offset = rubberBand(translation.width)
+                default:
+                    withAnimation(reduceMotion ? nil : DS.stateAnimation) { offset = 0 }
+                    guard state == .ended,
+                          let step = vehicleStep(translation: translation, layoutDirection: layoutDirection) else { return }
+                    environment.stepVehicle(by: step)
+                }
+            })
+    }
+}
+
+private struct HeaderPan: UIGestureRecognizerRepresentable {
+    let enabled: Bool
+    let action: (CGSize, UIGestureRecognizer.State) -> Void
+
+    @MainActor final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: nil)
+            return vehicleStep(translation: CGSize(width: velocity.x, height: velocity.y), minimum: 0) != nil
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        pan.isEnabled = enabled
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ pan: UIPanGestureRecognizer, context: Context) {
+        if pan.isEnabled != enabled { pan.isEnabled = enabled }
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        // Measure in the window so the header's feedback does not change the translation.
+        let delta = pan.translation(in: nil)
+        action(CGSize(width: delta.x, height: delta.y), pan.state)
     }
 }
 

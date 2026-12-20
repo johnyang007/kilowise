@@ -88,17 +88,21 @@ final class VehicleUITests: XCTestCase {
 
         // Swiping left and right on the header cycles between vehicles directly.
         openTab("Vehicle", in: app)
-        let header = expect("vehicle-header", in: app)
-        // Stay inside the header so a system edge gesture cannot take the swipe.
-        let left = header.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.5))
-        let right = header.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.5))
-        right.press(forDuration: 0.1, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.1)
-        XCTAssertTrue(waitUntil { self.element("vehicle-name", in: app).label == "Aurora" })
-        XCTAssertTrue(waitUntil { self.element("vehicle-battery", in: app).value as? String == "78%" })
-
-        left.press(forDuration: 0.1, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.1)
-        XCTAssertTrue(waitUntil { self.element("vehicle-name", in: app).label == "Comet" })
-        XCTAssertTrue(waitUntil { self.element("vehicle-battery", in: app).value as? String == "54%" })
+        func swipe(from start: CGFloat, to end: CGFloat, car: String, battery: String) {
+            // Resolve the current header after each switch. Stay clear of system edges.
+            let header = expect("vehicle-header", in: app)
+            let origin = header.coordinate(withNormalizedOffset: CGVector(dx: start, dy: 0.5))
+            let destination = header.coordinate(withNormalizedOffset: CGVector(dx: end, dy: 0.5))
+            origin.press(forDuration: 0.1, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.1)
+            let charge = self.element("vehicle-battery", in: app)
+            let switched = waitUntil { name.label == car && charge.value as? String == battery }
+            if !switched {
+                add(XCTAttachment(screenshot: app.screenshot()))
+                XCTFail("Expected \(car) at \(battery), got \(name.label) at \(charge.value as? String ?? "?") in \(header.frame)")
+            }
+        }
+        swipe(from: 0.78, to: 0.28, car: "Aurora", battery: "78%")
+        swipe(from: 0.28, to: 0.78, car: "Comet", battery: "54%")
     }
 
     func testActionChangesWithTheSelectedPage() {

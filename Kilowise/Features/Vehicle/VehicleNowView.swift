@@ -135,7 +135,6 @@ struct VehicleNowView: View {
             .overlay(alignment: .top) {
                 VehicleHeader(isFloating: true)
                     .padding(.horizontal, DS.pagePadding)
-                    .swipeToSwitchVehicle()
             }
             .transition(.opacity)
         } else {
@@ -164,7 +163,6 @@ struct VehicleNowView: View {
                     page(isWide: isWide)
                 }
                 .frame(minHeight: environment.isLiveCharging ? size.height : nil, alignment: .top)
-                .swipeToSwitchVehicle()
                 if let status = environment.status, environment.isLiveCharging {
                     chargeFooter(status, isWide: isWide)
                 }
