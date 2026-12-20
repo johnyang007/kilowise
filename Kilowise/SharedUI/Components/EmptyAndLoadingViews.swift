@@ -30,21 +30,19 @@ struct EmptyState: View {
     let symbol: String
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             Image(systemName: symbol)
                 .font(.largeTitle.weight(.light))
                 .foregroundStyle(DS.textTertiary)
                 .accessibilityHidden(true)
-            Text(locale.appString(title))
-                .textRole(.title)
-                .foregroundStyle(DS.textPrimary)
+            Headline(lead: locale.appString(title), role: .metric)
             Text(locale.appString(message))
                 .textRole(.body)
                 .foregroundStyle(DS.textSecondary)
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: 180)
-        .padding(24)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: 180, alignment: .leading)
+        .padding(.vertical, 24)
         .accessibilityElement(children: .combine)
     }
 }
@@ -81,7 +79,7 @@ struct LoadingPanel: View {
     let title: String
 
     var body: some View {
-        GlassCard {
+        VStack(alignment: .leading) {
             HStack(spacing: 12) {
                 ProgressView()
                 Text(locale.appString(title)).textRole(.body).foregroundStyle(DS.textSecondary)
@@ -97,7 +95,7 @@ struct SkeletonCard: View {
     var height: CGFloat = 92
 
     var body: some View {
-        GlassCard {
+        VStack(alignment: .leading) {
             HStack(spacing: 12) {
                 RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous).fill(DS.track).frame(width: 74)
                 VStack(alignment: .leading, spacing: 8) {

@@ -75,7 +75,10 @@ struct InsightsHomeView: View {
     @ViewBuilder private func content(isWide: Bool) -> some View {
         if let snapshot = model.snapshot {
             VStack(alignment: .leading, spacing: 6) {
-                Headline(lead: overview(snapshot))
+                HStack(alignment: .top) {
+                    Headline(lead: overview(snapshot))
+                    SettingsButton()
+                }
                 Text(line([environment.selectedVehicle?.name, locale.appString(snapshot.period.title),
                            snapshot.comparison == nil ? nil : locale.appString("vs. previous period")]))
                     .textRole(.caption).foregroundStyle(DS.textSecondary)

@@ -76,7 +76,8 @@ struct ShellBar<Action: View>: View {
             }
             .foregroundStyle(isSelected ? Tone.live.text : DS.textSecondary)
             .padding(.horizontal, isInline ? 16 : 6)
-            .frame(minWidth: 74, minHeight: isInline ? 44 : 52)
+            .minimumScaleFactor(0.75)
+            .frame(minWidth: isInline ? 74 : 60, minHeight: isInline ? 44 : 52)
             .background {
                 if isSelected {
                     Capsule().fill(Tone.live.wash).matchedGeometryEffect(id: "page", in: namespace)
@@ -101,7 +102,8 @@ struct ShellActionLabel: View {
     var body: some View {
         Group {
             if let text {
-                Text(text).textRole(.body).fontWeight(.bold).lineLimit(1).padding(.horizontal, 20)
+                Text(text).textRole(.caption).fontWeight(.bold).lineLimit(2).minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center).padding(.horizontal, 10).frame(maxWidth: 96)
             } else if let symbol {
                 Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
             }

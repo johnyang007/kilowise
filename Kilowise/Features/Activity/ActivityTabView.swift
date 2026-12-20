@@ -116,7 +116,10 @@ struct ActivityTabView: View {
                             .accessibilityIdentifier("activity-clear-active")
                     }
                     if state == .list {
-                        totals
+                        HStack(alignment: .top) {
+                            totals
+                            SettingsButton()
+                        }
                         ForEach(timeline.days) { day in
                             dayTitle(day)
                             ForEach(day.entries) { row in

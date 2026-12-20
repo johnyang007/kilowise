@@ -29,17 +29,15 @@ struct SettingsView: View {
             SettingsPage {
                 if environment.isDemoMode { demoSection }
                 vehicleSection
-                if !environment.isDemoMode { serverSection }
                 appearanceSection
-                alertsSection
                 aboutSection
-                if !environment.isDemoMode { dataSection }
                 versionSection
+                if !environment.isDemoMode { dataSection }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { DismissButton() }
+                ToolbarItem(placement: .confirmationAction) { DismissButton() }
             }
             .navigationDestination(for: Destination.self) { destination in
                 switch destination {
@@ -107,7 +105,7 @@ struct SettingsView: View {
     }
 
     private var vehicleSection: some View {
-        Section("Vehicle file") {
+        Section("Vehicle & data") {
             NavigationLink(value: Destination.vehicle) {
                 SettingsLabel(
                     title: environment.selectedVehicle?.name?.nilIfEmpty ?? "Vehicle", symbol: "car.fill",
@@ -119,25 +117,26 @@ struct SettingsView: View {
             }
             .disabled(environment.selectedVehicle == nil)
             .accessibilityIdentifier("vehicle-archive")
-        }
-    }
-
-    private var serverSection: some View {
-        Section("Server & sync") {
-            NavigationLink(value: Destination.servers) {
-                SettingsLabel(
-                    title: "Servers", symbol: "server.rack",
-                    detail: environment.selectedProfile?.name ?? "No server connected"
-                )
+            if !environment.isDemoMode {
+                NavigationLink(value: Destination.servers) {
+                    SettingsLabel(
+                        title: "Servers", symbol: "server.rack",
+                        detail: environment.selectedProfile?.name ?? "No server connected"
+                    )
+                }
+                .accessibilityIdentifier("server-settings")
+                NavigationLink(value: Destination.historySync) {
+                    SettingsLabel(
+                        title: "History sync", symbol: "arrow.triangle.2.circlepath",
+                        detail: HistorySyncView.summary(environment, locale: locale)
+                    )
+                }
+                .accessibilityIdentifier("history-sync-settings")
             }
-            .accessibilityIdentifier("server-settings")
-            NavigationLink(value: Destination.historySync) {
-                SettingsLabel(
-                    title: "History sync", symbol: "arrow.triangle.2.circlepath",
-                    detail: HistorySyncView.summary(environment, locale: locale)
-                )
+            NavigationLink(value: Destination.notifications) {
+                SettingsLabel(title: "Notifications", symbol: "bell.badge.fill", detail: notificationsEnabled ? "On" : "Off")
             }
-            .accessibilityIdentifier("history-sync-settings")
+            .accessibilityIdentifier("notification-settings")
         }
     }
 
@@ -162,6 +161,10 @@ struct SettingsView: View {
                 SettingsLabel(title: "Units", symbol: "ruler")
             }
             .accessibilityIdentifier("unit-picker")
+            NavigationLink(value: Destination.liveCharts) {
+                SettingsLabel(title: "Live charts", symbol: "chart.xyaxis.line")
+            }
+            .accessibilityIdentifier("live-charts-settings")
         } header: {
             Text("Look & units")
         } footer: {
@@ -170,19 +173,6 @@ struct SettingsView: View {
                     ? "Units follow the vehicle's own setting."
                     : "Converted for display; the car's own setting is unchanged."
             )
-        }
-    }
-
-    private var alertsSection: some View {
-        Section("Driving & alerts") {
-            NavigationLink(value: Destination.liveCharts) {
-                SettingsLabel(title: "Live charts", symbol: "chart.xyaxis.line")
-            }
-            .accessibilityIdentifier("live-charts-settings")
-            NavigationLink(value: Destination.notifications) {
-                SettingsLabel(title: "Notifications", symbol: "bell.badge.fill", detail: notificationsEnabled ? "On" : "Off")
-            }
-            .accessibilityIdentifier("notification-settings")
         }
     }
 

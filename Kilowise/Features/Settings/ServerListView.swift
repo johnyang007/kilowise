@@ -198,6 +198,7 @@ struct ServerConnectionSections: View {
                 SettingsMessage(text: "Check the backend is running and reachable, and that the token is correct.")
             }
             .accessibilityIdentifier("connection-error")
+            .id("connection-error")
         }
     }
 }

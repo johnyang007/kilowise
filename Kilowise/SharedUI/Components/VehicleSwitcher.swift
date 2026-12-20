@@ -146,7 +146,6 @@ struct VehicleSwitcherItem: Identifiable, Equatable {
 /// the way into the settings. A swipe across it is the next car.
 struct VehicleHeader: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.presentSettings) private var presentSettings
     @Environment(\.locale) private var locale
     /// Said instead of the state and its age.
     var caption: String?
@@ -163,7 +162,7 @@ struct VehicleHeader: View {
                     name(selected, count: items.count, now: timeline.date)
                 }
                 Spacer(minLength: 0)
-                settings
+                SettingsButton(isFloating: isFloating)
             }
             .frame(minHeight: 52)
         }
@@ -220,7 +219,12 @@ struct VehicleHeader: View {
         }
     }
 
-    private var settings: some View {
+}
+struct SettingsButton: View {
+    @Environment(\.presentSettings) private var presentSettings
+    var isFloating = false
+
+    var body: some View {
         Button { presentSettings() } label: {
             Image(systemName: "slider.horizontal.3")
                 .font(.system(size: 19, weight: .medium))
