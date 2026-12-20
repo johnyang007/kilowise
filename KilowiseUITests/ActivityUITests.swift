@@ -87,14 +87,62 @@ final class ActivityUITests: XCTestCase {
         XCTAssertFalse(element("filter-distance-minimum", in: app).exists)
     }
 
-    func testADriveHasItsRouteAndItsCurves() {
+    func testDriveTimelineSelectsTheSameTimeOnEveryRowAndTheMap() throws {
         let app = launchActivity()
         openFirstDrive(app)
-        expect("drive-route-map", in: app)
-        let power = scroll(to: "telemetry-option-power", in: app)
-        power.tap()
-        expect("telemetry-chart-power", in: app)
-        XCTAssertTrue(power.isSelected)
+        let map = expect("drive-route-map", in: app)
+        let rows = ["speed", "power", "elevation", "battery", "inside", "outside"].map {
+            expect("telemetry-chart-\($0)", in: app)
+        }
+        let speed = scrollClear(to: "telemetry-chart-speed", in: app)
+        speed.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+        let clear = expect("drive-time-clear", in: app)
+        let time = try XCTUnwrap(clear.value as? String)
+        XCTAssertFalse(time.isEmpty)
+        XCTAssertEqual(map.value as? String, time)
+        for row in rows {
+            XCTAssertTrue((row.value as? String)?.hasPrefix(time) == true)
+        }
+        XCTAssertTrue((rows[4].value as? String)?.contains("°") == true)
+        XCTAssertTrue((rows[5].value as? String)?.contains("°") == true)
+        speed.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+        XCTAssertTrue(waitUntil {
+            guard let next = clear.value as? String else { return false }
+            return next != time && (map.value as? String) == next
+        })
+        let nextTime = try XCTUnwrap(clear.value as? String)
+        map.tap()
+        expect("drive-route-close", in: app).tap()
+        XCTAssertTrue(waitUntil { clear.isHittable && (map.value as? String) == nextTime })
+        clear.tap()
+        XCTAssertTrue(waitUntil { !clear.exists })
+        XCTAssertTrue((speed.value as? String)?.contains("Average") == true)
+    }
+
+    func testScrubbingTheDriveMovesTheMapSelectionInBothDirections() throws {
+        let app = launchActivity()
+        openFirstDrive(app)
+        let map = expect("drive-route-map", in: app)
+        let speed = scrollClear(to: "telemetry-chart-speed", in: app)
+        let left = speed.coordinate(withNormalizedOffset: CGVector(dx: 0.43, dy: 0.5))
+        let right = speed.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        left.press(forDuration: 0.15, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.3)
+        let clear = expect("drive-time-clear", in: app)
+        let later = try XCTUnwrap(clear.value as? String)
+        XCTAssertFalse(later.isEmpty)
+        XCTAssertEqual(map.value as? String, later)
+        right.press(forDuration: 0.15, thenDragTo: left, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(waitUntil {
+            guard let earlier = clear.value as? String else { return false }
+            return earlier != later && (map.value as? String) == earlier
+                && (speed.value as? String)?.hasPrefix(earlier) == true
+        })
+        clear.tap()
+        XCTAssertTrue(waitUntil { !clear.exists })
+        let initialY = speed.frame.minY
+        right.press(forDuration: 0.1, thenDragTo: right.withOffset(CGVector(dx: 0, dy: -120)))
+        XCTAssertTrue(waitUntil { speed.frame.minY < initialY - 20 })
+        XCTAssertFalse(clear.exists)
     }
 
     func testADrivesRouteOpensFullScreenAndCloses() {
@@ -121,8 +169,6 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(waitUntil { !self.element("drive-detail-screen", in: app).exists }, "Swiping from the edge goes back")
     }
 
-    /// What the finger reads is only drawn while it is down, which no query can
-    /// see. This holds the rest: the press belongs to the chart, not to the page.
     func testAChartCanBeHeldWithoutLeavingThePage() {
         let app = launchActivity()
         openFirstDrive(app)

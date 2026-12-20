@@ -108,9 +108,91 @@ final class ActivityDetailsTests: XCTestCase {
         {"detail_id":1,"date":"2026-01-01T10:00:00Z","latitude":1,"longitude":1,"speed":100},
         {"detail_id":2,"date":"2026-01-01T10:01:00Z","latitude":1,"longitude":1,"speed":null}]}
         """)
-        let speed = try XCTUnwrap(detail.charts(units: .metricDefaults).first)
+        let speed = try XCTUnwrap(DriveTimeline(detail, units: .metricDefaults).series.first)
         XCTAssertEqual(speed.unit, "km/h")
         XCTAssertEqual(speed.samples.map(\.value), [100])
+    }
+
+    func testDriveTimelineSharesOneSampleAcrossTemperaturesAndRoute() throws {
+        let detail = try drive("""
+        {"drive_id":1,"drive_details":[
+        {"detail_id":3,"date":"2026-01-01T10:01:00Z","latitude":3,"longitude":3,"climate_info":{"inside_temp":20,"outside_temp":0}},
+        {"detail_id":0,"latitude":4,"longitude":4,"climate_info":{"outside_temp":99}},
+        {"detail_id":1,"date":"2026-01-01T10:00:00Z","latitude":1,"longitude":1,"climate_info":{"inside_temp":15}},
+        {"detail_id":2,"date":"2026-01-01T10:00:10Z","latitude":2,"longitude":2,"climate_info":{"outside_temp":-5}}]}
+        """)
+        let timeline = DriveTimeline(detail, units: UnitsDTO.metricDefaults.with(preference: .imperial))
+        let cabin = try XCTUnwrap(timeline.series.first { $0.id == "inside" })
+        let outside = try XCTUnwrap(timeline.series.first { $0.id == "outside" })
+        XCTAssertEqual(cabin.unit, "°F")
+        XCTAssertEqual(cabin.samples.map(\.value), [59, 68])
+        XCTAssertEqual(outside.samples.map(\.value), [23, 32])
+        let moment = try XCTUnwrap(timeline.moment(at: 0.2))
+        XCTAssertEqual(moment.coordinate?.latitude, 2)
+        XCTAssertEqual(timeline.fraction(of: moment.date), 1.0 / 6, accuracy: 0.0001)
+        XCTAssertNil(moment.reading(in: cabin))
+        XCTAssertEqual(moment.reading(in: outside), 23)
+        XCTAssertEqual(timeline.moment(at: 0)?.coordinate?.latitude, 1)
+        XCTAssertEqual(timeline.moment(at: 1)?.coordinate?.latitude, 3)
+    }
+
+    func testDriveTimelineDoesNotInventAPositionOrDivideByZero() throws {
+        let detail = try drive("""
+        {"drive_id":1,"drive_details":[
+        {"detail_id":1,"date":"2026-01-01T10:00:00Z","latitude":0,"longitude":0,"speed":50},
+        {"detail_id":2,"date":"2026-01-01T10:00:00Z","latitude":2,"longitude":2,"speed":55}]}
+        """)
+        let timeline = DriveTimeline(detail, units: .metricDefaults)
+        let moment = try XCTUnwrap(timeline.moment(at: 0.5))
+        XCTAssertNil(moment.coordinate)
+        XCTAssertEqual(timeline.fraction(of: moment.date), 0.5)
+        XCTAssertEqual(moment.reading(in: try XCTUnwrap(timeline.series.first)), 50)
+        XCTAssertNil(DriveTimeline(try drive(#"{"drive_id":1,"drive_details":[]}"#), units: .metricDefaults).moment(at: 0))
+    }
+
+    func testDriveTimelineKeepsUndrawnSamplesSelectableAfterLoadingFullDetail() throws {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let points = (0...600).map { index in
+            DrivePointDTO(
+                detailId: index, date: FlexibleDate(start.addingTimeInterval(Double(index))),
+                latitude: 1, longitude: Double(index) / 100, speed: 40, power: nil, odometer: nil,
+                batteryLevel: nil, elevation: nil, climateInfo: nil
+            )
+        }
+        func timeline(_ samples: [DrivePointDTO]) -> DriveTimeline {
+            let detail = DriveDetailDTO(
+                driveId: 1, startDate: nil, endDate: nil, startAddress: nil, endAddress: nil,
+                odometerDetails: nil, durationMin: nil, durationStr: nil, speedMax: nil, speedAvg: nil,
+                energyConsumedNet: nil, consumptionNet: nil, driveDetails: samples
+            )
+            return DriveTimeline(detail, units: .metricDefaults)
+        }
+        let sampled = timeline([points[0], points[301], points[600]])
+        let selected = try XCTUnwrap(sampled.moment(at: 0.5))
+        let full = timeline(points)
+        let speed = try XCTUnwrap(full.series.first)
+        XCTAssertFalse(speed.drawn.contains { $0.date == selected.date })
+        let restored = try XCTUnwrap(full.nearest(to: selected.date))
+        XCTAssertEqual(restored.index, 301)
+        XCTAssertEqual(restored.coordinate, selected.coordinate)
+        XCTAssertEqual(restored.reading(in: speed), 40)
+    }
+
+    func testDriveScrubLocksDirectionAndClampsToRouteEndpoints() {
+        var slide = DriveTimeline.Drag()
+        slide.move(by: CGSize(width: 15, height: 3), fraction: 0.25)
+        XCTAssertEqual(slide.fraction, 0.25)
+        slide.move(by: CGSize(width: 2, height: 12), fraction: 0.5)
+        XCTAssertEqual(slide.fraction, 0.5)
+        slide.move(by: CGSize(width: 90, height: 5), fraction: 1.2)
+        XCTAssertEqual(slide.fraction, 1)
+        slide.move(by: CGSize(width: -100, height: 3), fraction: -0.1)
+        XCTAssertEqual(slide.fraction, 0)
+
+        var scroll = DriveTimeline.Drag()
+        scroll.move(by: CGSize(width: 3, height: 14), fraction: 0.5)
+        scroll.move(by: CGSize(width: 50, height: 30), fraction: 0.9)
+        XCTAssertNil(scroll.fraction)
     }
 
     // MARK: - Kept on the session

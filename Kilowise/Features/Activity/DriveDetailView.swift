@@ -12,7 +12,8 @@ struct DriveDetailView: View {
     var isEmbedded = false
     @State private var detail: DriveDetailDTO?
     @State private var route: [CoordinateDTO] = []
-    @State private var charts: [TelemetrySeries] = []
+    @State private var timeline: DriveTimeline?
+    @State private var selection: DriveTimeline.Moment?
     @State private var errorMessage: String?
     @State private var shared: SummaryCardContent?
     @State private var isShowingRoute = false
@@ -61,7 +62,7 @@ struct DriveDetailView: View {
             }
         }
         .sheet(item: $shared) { SummaryCardShareSheet(content: $0) }
-        .fullScreenCover(isPresented: $isShowingRoute) { RouteScreen(route: detailedRoute ?? route) }
+        .fullScreenCover(isPresented: $isShowingRoute) { RouteScreen(route: detailedRoute ?? route, selection: selection) }
         // Every sample, only when someone wants to look closely.
         .task(id: isShowingRoute) { if isShowingRoute { await loadFull() } }
         // The charts are worked out in the units on screen, which can change
@@ -98,11 +99,16 @@ struct DriveDetailView: View {
             if preview != nil {
                 RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
                     .fill(DS.track)
-                    .frame(height: 240)
+                    .frame(height: 200)
                     .overlay { ProgressView() }
                     .accessibilityLabel("Loading route")
-            } else if route.count > 1 {
-                RouteMap(route: route) { isShowingRoute = true }
+            } else if !route.isEmpty {
+                RouteMap(route: route, selection: $selection) { isShowingRoute = true }
+            }
+            if preview != nil {
+                SkeletonCard(height: 320)
+            } else if let timeline {
+                DriveTimelineChart(timeline: timeline, selection: $selection)
             }
         }
         TileGrid {
@@ -136,11 +142,6 @@ struct DriveDetailView: View {
                 },
                 isInset: true
             )
-        }
-        if preview != nil {
-            SkeletonCard(height: 220)
-        } else {
-            TelemetryChartCard(title: "Along the way", series: charts)
         }
         if preview == nil, figures.climbed != nil || figures.outsideTemperature != nil {
             SectionCard("Conditions") {
@@ -258,7 +259,7 @@ struct DriveDetailView: View {
         guard !Task.isCancelled else { return }
         let points = drive.driveDetails, tolerance = Self.detailedTolerance
         let route = await Task.detached(priority: .userInitiated) {
-            RouteSimplifier.simplify(points.map(\.coordinate), tolerance: tolerance)
+            RouteSimplifier.simplify(points.compactMap(\.routeCoordinate), tolerance: tolerance)
         }.value
         guard !Task.isCancelled else { return }
         detailedRoute = route
@@ -272,10 +273,12 @@ struct DriveDetailView: View {
         let drive = loaded.drive
         // Twenty thousand samples, simplified and thinned away from the main actor.
         let prepared = await Task.detached(priority: .userInitiated) {
-            (RouteSimplifier.simplify(drive.driveDetails.map(\.coordinate)), drive.charts(units: units))
+            (RouteSimplifier.simplify(drive.driveDetails.compactMap(\.routeCoordinate)), DriveTimeline(drive, units: units))
         }.value
         guard !Task.isCancelled else { return }
-        (route, charts) = prepared
+        route = prepared.0
+        timeline = prepared.1
+        selection = selection.flatMap { prepared.1.nearest(to: $0.date) }
         detail = drive
         isSampled = loaded.isSampled
         preview = nil
@@ -325,13 +328,48 @@ private func zip<A, B>(_ a: A?, _ b: B?) -> (A, B)? {
     return (a, b)
 }
 
-extension DriveDetailDTO {
-    /// In the units on screen, so the chart's axis agrees with the tiles above it.
-    func charts(units: UnitsDTO) -> [TelemetrySeries] {
-        func readings(_ value: (DrivePointDTO) -> Double?) -> [(Date, Double?)] {
-            driveDetails.compactMap { point in point.date?.value.map { ($0, value(point)) } }
+/// All traces and the map use the same chronological sample index. Neither the
+/// simplified route nor the thinned lines retain every selectable point.
+struct DriveTimeline: Sendable {
+    /// Lock the initial direction until SwiftUI resets the gesture on lift or cancellation.
+    struct Drag {
+        private var horizontal: Bool?
+        private(set) var fraction: Double?
+
+        mutating func move(by translation: CGSize, fraction: Double) {
+            if horizontal == nil { horizontal = abs(translation.width) > abs(translation.height) }
+            if horizontal == true { self.fraction = min(max(fraction, 0), 1) }
         }
-        return [
+    }
+
+    struct Moment: Sendable {
+        let index: Int
+        let date: Date
+        let coordinate: CoordinateDTO?
+
+        func reading(in series: TelemetrySeries) -> Double? {
+            // The series keeps the original index even where readings are missing.
+            let i = series.samples.driveLowerBound { $0.id < index }
+            guard i < series.samples.count, series.samples[i].id == index else { return nil }
+            return series.samples[i].value
+        }
+    }
+
+    let moments: [Moment]
+    let series: [TelemetrySeries]
+    let summaries: [String: TelemetrySeries.Summary]
+
+    init(_ drive: DriveDetailDTO, units: UnitsDTO) {
+        let dated = drive.driveDetails.compactMap { point in
+            point.date?.value.map { (date: $0, point: point) }
+        }.sorted { $0.date < $1.date }
+        moments = dated.enumerated().map { index, item in
+            Moment(index: index, date: item.date, coordinate: item.point.routeCoordinate)
+        }
+        func readings(_ value: (DrivePointDTO) -> Double?) -> [(Date, Double?)] {
+            dated.map { ($0.date, value($0.point)) }
+        }
+        series = [
             TelemetrySeries(
                 id: "speed", title: "Speed", unit: units.speedSymbol, tone: .live,
                 readings: readings { units.displaySpeed($0.speed) }
@@ -344,9 +382,236 @@ extension DriveDetailDTO {
             TelemetrySeries(
                 id: "battery", title: "Battery level", unit: "%", tone: .charge, baseline: .focused,
                 readings: readings { $0.batteryLevel.map(Double.init) }
+            ),
+            TelemetrySeries(
+                id: "inside", title: "Cabin temperature", unit: units.temperatureSymbol, tone: .live,
+                digits: 1, baseline: .focused, readings: readings { units.displayTemperature($0.climateInfo?.insideTemp) }
+            ),
+            TelemetrySeries(
+                id: "outside", title: "Outside temperature", unit: units.temperatureSymbol, tone: .neutral,
+                digits: 1, baseline: .focused, readings: readings { units.displayTemperature($0.climateInfo?.outsideTemp) }
             )
-        ]
+        ].filter { !$0.samples.isEmpty }
+        // Reuse these when the cursor changes rather than scanning all six logs.
+        summaries = Dictionary(uniqueKeysWithValues: series.map { ($0.id, $0.summary) }).compactMapValues { $0 }
     }
+
+    func fraction(of date: Date) -> Double {
+        guard let start = moments.first?.date, let end = moments.last?.date, end > start else { return 0.5 }
+        return date.timeIntervalSince(start) / end.timeIntervalSince(start)
+    }
+
+    func moment(at fraction: Double) -> Moment? {
+        guard let start = moments.first?.date, let end = moments.last?.date else { return nil }
+        return nearest(to: start.addingTimeInterval(fraction * end.timeIntervalSince(start)))
+    }
+
+    func nearest(to date: Date) -> Moment? {
+        let i = moments.driveLowerBound { $0.date < date }
+        guard i > 0 else { return moments.first }
+        guard i < moments.count else { return moments.last }
+        let before = moments[i - 1], after = moments[i]
+        return date.timeIntervalSince(before.date) <= after.date.timeIntervalSince(date) ? before : after
+    }
+}
+
+/// Both the time axis and each sparse series are sorted once, before scrubbing.
+private extension Array {
+    func driveLowerBound(_ isBefore: (Element) -> Bool) -> Int {
+        var low = 0, high = count
+        while low < high {
+            let mid = low + (high - low) / 2
+            if isBefore(self[mid]) { low = mid + 1 } else { high = mid }
+        }
+        return low
+    }
+}
+
+private extension DrivePointDTO {
+    var routeCoordinate: CoordinateDTO? {
+        guard (-90...90).contains(latitude), (-180...180).contains(longitude) else { return nil }
+        return coordinate.reported
+    }
+}
+
+/// One time axis, with independent vertical scales so kW and degrees never
+/// compete for the same axis. All plot widths stay fixed when the values change.
+private struct DriveTimelineChart: View {
+    let timeline: DriveTimeline
+    @Binding var selection: DriveTimeline.Moment?
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @GestureState private var drag = DriveTimeline.Drag()
+
+    var body: some View {
+        CardHeader("Along the way") {
+            if let selection {
+                Button { self.selection = nil } label: {
+                    HStack(spacing: 6) {
+                        Text(selection.time).textRole(.caption)
+                        Image(systemName: "xmark.circle.fill")
+                    }
+                    .foregroundStyle(Tone.live.text)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear the selection")
+                .accessibilityValue(selection.time)
+                .accessibilityIdentifier("drive-time-clear")
+            } else if !timeline.series.isEmpty {
+                Text("Tap or slide on the chart")
+                    .textRole(.micro)
+                    .foregroundStyle(DS.textSecondary)
+                    .frame(minHeight: 44)
+            }
+        }
+        if timeline.series.isEmpty {
+            ChartNeedsMoreHistory(needs: "a few more readings")
+        } else {
+            if let selection, selection.coordinate == nil {
+                Text("Location not reported").textRole(.caption).foregroundStyle(DS.textSecondary)
+            }
+            VStack(spacing: 0) {
+                ForEach(timeline.series) { series in
+                    if let summary = timeline.summaries[series.id] {
+                        row(series, summary)
+                    }
+                }
+                if let first = timeline.moments.first, let last = timeline.moments.last {
+                    HStack {
+                        Button(first.time) { selection = first }
+                        if last.date != first.date {
+                            Spacer(minLength: 6)
+                            Button(last.time) { selection = last }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .textRole(.micro)
+                    .foregroundStyle(DS.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.leading, stacked ? 0 : labelWidth - 24)
+                    .padding(.trailing, stacked ? 0 : rangeWidth - 24)
+                    .padding(.vertical, 6)
+                }
+            }
+            .onChange(of: drag.fraction) { _, fraction in
+                guard let fraction, let moment = timeline.moment(at: fraction),
+                      moment.index != selection?.index else { return }
+                selection = moment
+            }
+        }
+    }
+
+    private let labelWidth: CGFloat = 100
+    private let rangeWidth: CGFloat = 40
+    private var stacked: Bool { typeSize >= .xxLarge }
+
+    private func row(_ series: TelemetrySeries, _ summary: TelemetrySeries.Summary) -> some View {
+        let value = selection?.reading(in: series)
+        let average = locale.appFormat("Average %@", series.text(summary.average))
+        let reading = value.map(series.text) ?? "—"
+        let description = locale.appFormat(
+            "Low %1$@ · Average %2$@ · High %3$@",
+            series.text(summary.minimum), series.text(summary.average), series.text(summary.maximum)
+        )
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(locale.appString(series.title)).textRole(.caption).foregroundStyle(DS.textPrimary)
+                Text(selection == nil ? (stacked ? description : average) : reading)
+                    .textRole(.micro)
+                    .foregroundStyle(selection == nil ? DS.textSecondary : series.tone.text)
+            }
+            .frame(width: stacked ? nil : labelWidth, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            plot(series, summary, value: value)
+            if !stacked {
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text(ValueFormatting.number(summary.maximum, unit: "", digits: series.digits))
+                    if summary.minimum != summary.maximum {
+                        Text(ValueFormatting.number(summary.minimum, unit: "", digits: series.digits))
+                    }
+                }
+                .textRole(.micro)
+                .foregroundStyle(DS.textTertiary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(width: rangeWidth, alignment: .trailing)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(locale.appString(series.title))
+        .accessibilityValue(selection.map { "\($0.time) · \(reading)" } ?? description)
+        .accessibilityIdentifier("telemetry-chart-\(series.id)")
+        .accessibilityAdjustableAction { direction in
+            let last = timeline.moments.count - 1
+            guard last >= 0 else { return }
+            switch direction {
+            case .increment: selection = timeline.moments[min((selection?.index ?? -1) + 1, last)]
+            case .decrement: selection = timeline.moments[max((selection?.index ?? last + 1) - 1, 0)]
+            @unknown default: break
+            }
+        }
+    }
+
+    private func plot(_ series: TelemetrySeries, _ summary: TelemetrySeries.Summary, value: Double?) -> some View {
+        GeometryReader { geometry in
+            let size = geometry.size
+            let originX = geometry.frame(in: .global).minX
+            let height = size.height - 12
+            let span = summary.maximum - summary.minimum
+            let y = { (v: Double) in span > 0 ? 6 + height * (summary.maximum - v) / span : size.height / 2 }
+            ZStack(alignment: .topLeading) {
+                ForEach(0...4, id: \.self) { tick in
+                    Rectangle().fill(DS.hairline).frame(width: 1).offset(x: size.width * CGFloat(tick) / 4)
+                }
+                Path { path in
+                    // Thinning retains peaks, which may exclude either endpoint.
+                    guard let first = series.samples.first, let last = series.samples.last else { return }
+                    path.move(to: CGPoint(x: size.width * timeline.fraction(of: first.date), y: y(first.value)))
+                    for sample in series.drawn {
+                        path.addLine(to: CGPoint(x: size.width * timeline.fraction(of: sample.date), y: y(sample.value)))
+                    }
+                    path.addLine(to: CGPoint(x: size.width * timeline.fraction(of: last.date), y: y(last.value)))
+                }
+                .stroke(series.tone.fill, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                if series.samples.count == 1, let sample = series.samples.first {
+                    Circle().fill(series.tone.fill).frame(width: 6, height: 6)
+                        .position(x: size.width * timeline.fraction(of: sample.date), y: y(sample.value))
+                }
+                if let selection {
+                    let x = size.width * timeline.fraction(of: selection.date)
+                    Rectangle().fill(DS.textPrimary).frame(width: 1).offset(x: x)
+                    if let value {
+                        Circle().fill(series.tone.fill).frame(width: 9, height: 9)
+                            .overlay { Circle().stroke(DS.surface, lineWidth: 2) }
+                            .position(x: x, y: y(value))
+                    }
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .contentShape(Rectangle())
+            .onTapGesture { point in
+                guard size.width > 0 else { return }
+                selection = timeline.moment(at: point.x / size.width)
+            }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 10, coordinateSpace: .global)
+                    .updating($drag) { gesture, state, _ in
+                        guard size.width > 0 else { return }
+                        let x = gesture.location.x - originX
+                        state.move(by: gesture.translation, fraction: x / size.width)
+                    }
+            )
+        }
+        .frame(height: 48)
+    }
+}
+
+private extension DriveTimeline.Moment {
+    var time: String { date.appFormatted(date: .omitted, time: .standard) }
 }
 
 /// The route in the page: a picture of the map that opens the full one.
@@ -355,23 +620,36 @@ extension DriveDetailDTO {
 /// and at this size there is little to look at closely anyway.
 private struct RouteMap: View {
     let route: [CoordinateDTO]
+    @Binding var selection: DriveTimeline.Moment?
     let open: () -> Void
     @State private var camera = MapCameraPosition.automatic
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
         Button(action: open) {
-            RouteMapContent(route: route, camera: $camera, interactionModes: [])
-                .onAppear { camera = RouteMapContent.overview(of: route) }
-                .frame(height: 240)
-                .overlay(alignment: .topTrailing) {
-                    FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(10)
-                }
-                .clipShape(shape)
-                .contentShape(shape)
+            // Keep the route and camera still. Only the projected dot moves during a drag.
+            MapReader { proxy in
+                RouteMapContent(route: route, selection: nil, camera: $camera, interactionModes: [])
+                    .overlay {
+                        if let coordinate = selection?.coordinate,
+                           let point = proxy.convert(coordinate.mapCoordinate, to: .local) {
+                            RouteCursor()
+                                .position(point)
+                                .allowsHitTesting(false)
+                        }
+                    }
+            }
+            .onAppear { camera = RouteMapContent.overview(of: route) }
+            .frame(height: 200)
+            .overlay(alignment: .topTrailing) {
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(10)
+            }
+            .clipShape(shape)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Drive route from start to end")
+        .accessibilityValue(selection?.coordinate == nil ? "" : selection?.time ?? "")
         .accessibilityHint("Opens the map full screen")
         .accessibilityIdentifier("drive-route-map")
     }
@@ -380,14 +658,21 @@ private struct RouteMap: View {
 /// The route on the whole screen, to be moved about and zoomed into.
 private struct RouteScreen: View {
     let route: [CoordinateDTO]
+    let selection: DriveTimeline.Moment?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var camera = MapCameraPosition.automatic
 
     var body: some View {
-        RouteMapContent(route: route, camera: $camera, interactionModes: .all)
+        RouteMapContent(route: route, selection: selection, camera: $camera, interactionModes: .all)
             .ignoresSafeArea()
-            .onAppear { camera = RouteMapContent.overview(of: route) }
+            .onAppear {
+                if let coordinate = selection?.coordinate {
+                    camera = .region(PlaceMapScale.fullScreen.region(center: coordinate.mapCoordinate))
+                } else {
+                    camera = RouteMapContent.overview(of: route)
+                }
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack(spacing: 10) {
                     FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
@@ -410,6 +695,7 @@ private struct RouteScreen: View {
 /// The line, its two ends, and the muted base map, shared by both sizes.
 private struct RouteMapContent: View {
     let route: [CoordinateDTO]
+    let selection: DriveTimeline.Moment?
     @Binding var camera: MapCameraPosition
     let interactionModes: MapInteractionModes
     @Environment(\.locale) private var locale
@@ -421,18 +707,38 @@ private struct RouteMapContent: View {
     var body: some View {
         let points = route.map(\.mapCoordinate)
         Map(position: $camera, interactionModes: interactionModes) {
-            MapPolyline(coordinates: points)
-                .stroke(Tone.live.fill.opacity(0.28), style: .init(lineWidth: 10, lineCap: .round, lineJoin: .round))
-            MapPolyline(coordinates: points)
-                .stroke(Tone.live.fill, style: .init(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            if points.count > 1 {
+                MapPolyline(coordinates: points)
+                    .stroke(Tone.live.fill.opacity(0.28), style: .init(lineWidth: 10, lineCap: .round, lineJoin: .round))
+                MapPolyline(coordinates: points)
+                    .stroke(Tone.live.fill, style: .init(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            }
             if let first = points.first {
                 Annotation(locale.appString("Start"), coordinate: first) { RouteEnd(tone: .charge) }
             }
-            if let last = points.last {
+            if points.count > 1, let last = points.last {
                 Annotation(locale.appString("End"), coordinate: last) { RouteEnd(tone: .live) }
+            }
+            if let selection, let coordinate = selection.coordinate {
+                Annotation(selection.time, coordinate: coordinate.mapCoordinate) {
+                    RouteCursor()
+                }
             }
         }
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+    }
+}
+
+/// A bright centre and contrasting rings stay visible over both the blue route
+/// and the muted map in either appearance.
+private struct RouteCursor: View {
+    var body: some View {
+        Circle()
+            .fill(Tone.fast.fill)
+            .frame(width: 18, height: 18)
+            .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
+            .background { Circle().fill(Tone.fast.fill.opacity(0.3)).frame(width: 32, height: 32) }
+            .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
     }
 }
 

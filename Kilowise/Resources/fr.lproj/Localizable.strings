@@ -117,6 +117,7 @@
 "By month" = "Par mois";
 "Cabin %1$@ · Outside %2$@" = "Habitacle %1$@ · Ext. %2$@";
 "Cabin %@" = "Habitacle %@";
+"Cabin temperature" = "Température intérieure";
 "Cancel" = "Annuler";
 "Cannot reach your server" = "Serveur injoignable";
 "Capacity by distance driven" = "Capacité selon la distance parcourue";
@@ -524,6 +525,7 @@
 "System" = "Système";
 "Taken" = "Relevé";
 "Tap a server to rename it, switch to it, or remove it." = "Touchez un serveur pour le renommer, y basculer ou le retirer.";
+"Tap or slide on the chart" = "Touchez ou faites glisser sur le graphique";
 "Tap five times to turn on debug mode" = "Touchez cinq fois pour activer le mode débogage";
 "Tapping fills the field above. Nothing applies until you save." = "Toucher remplit le champ ci-dessus. Rien ne s'applique avant l'enregistrement.";
 "Tell me about" = "M'avertir pour";

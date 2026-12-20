@@ -117,6 +117,7 @@
 "By month" = "按月";
 "Cabin %1$@ · Outside %2$@" = "车内 %1$@ · 车外 %2$@";
 "Cabin %@" = "车内 %@";
+"Cabin temperature" = "车内温度";
 "Cancel" = "取消";
 "Cannot reach your server" = "无法连接到服务器";
 "Capacity by distance driven" = "容量与行驶里程";
@@ -414,7 +415,7 @@
 "Opens the share sheet. Choose Tesla to send it to the car." = "打开分享面板，选择 Tesla 即可发送到车辆。";
 "Opens the vehicle list. Swipe left or right to switch." = "打开车辆列表，也可左右滑动切换车辆。";
 "Outside %@" = "车外 %@";
-"Outside temperature" = "外部温度";
+"Outside temperature" = "车外温度";
 "Over the session" = "充电过程";
 "Park" = "驻车";
 "Parked" = "已停放";
@@ -524,6 +525,7 @@
 "System" = "系统";
 "Taken" = "读取时间";
 "Tap a server to rename it, switch to it, or remove it." = "点按服务器可重命名、切换或移除。";
+"Tap or slide on the chart" = "点按或横滑图表查看位置";
 "Tap five times to turn on debug mode" = "连点五次开启调试模式";
 "Tapping fills the field above. Nothing applies until you save." = "点按会填入上方字段。保存前不会生效。";
 "Tell me about" = "提醒内容";

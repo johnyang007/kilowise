@@ -117,6 +117,7 @@
 "By month" = "By month";
 "Cabin %1$@ · Outside %2$@" = "Cabin %1$@ · Outside %2$@";
 "Cabin %@" = "Cabin %@";
+"Cabin temperature" = "Cabin temperature";
 "Cancel" = "Cancel";
 "Cannot reach your server" = "Cannot reach your server";
 "Capacity by distance driven" = "Capacity by distance driven";
@@ -524,6 +525,7 @@
 "System" = "System";
 "Taken" = "Taken";
 "Tap a server to rename it, switch to it, or remove it." = "Tap a server to rename it, switch to it, or remove it.";
+"Tap or slide on the chart" = "Tap or slide on the chart";
 "Tap five times to turn on debug mode" = "Tap five times to turn on debug mode";
 "Tapping fills the field above. Nothing applies until you save." = "Tapping fills the field above. Nothing applies until you save.";
 "Tell me about" = "Tell me about";

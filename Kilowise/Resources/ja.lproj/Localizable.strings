@@ -117,6 +117,7 @@
 "By month" = "月別";
 "Cabin %1$@ · Outside %2$@" = "車内 %1$@ · 車外 %2$@";
 "Cabin %@" = "車内 %@";
+"Cabin temperature" = "車内温度";
 "Cancel" = "キャンセル";
 "Cannot reach your server" = "サーバーに接続できません";
 "Capacity by distance driven" = "走行距離と容量";
@@ -524,6 +525,7 @@
 "System" = "システム";
 "Taken" = "取得時刻";
 "Tap a server to rename it, switch to it, or remove it." = "サーバーをタップすると、名前の変更・切り替え・削除ができます。";
+"Tap or slide on the chart" = "グラフをタップまたはスライド";
 "Tap five times to turn on debug mode" = "5 回タップでデバッグモードをオン";
 "Tapping fills the field above. Nothing applies until you save." = "タップすると上の欄に入ります。保存するまで反映されません。";
 "Tell me about" = "通知する内容";
