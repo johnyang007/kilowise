@@ -105,7 +105,6 @@
 "Full at %@." = "Voll um %@.";
 "Heading %1$@ on %2$@." = "Auf %2$@ Richtung %1$@.";
 "Heading %@." = "Richtung %@.";
-"Higher charge is farther right." = "Weiter rechts liegt der höhere Ladestand.";
 "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this." = "Die Daten werden automatisch aktualisiert, sobald das Auto wieder online ist. In Tiefgaragen oder abgelegenen Gebieten kann die Verbindung fehlen.";
 "Last position · %@" = "Letzter Standort · %@";
 "Loses about %@%% a day parked" = "Im Stand etwa %@ %% pro Tag Verlust";

@@ -94,3 +94,9 @@
 
 1. 提交 `4afc75f` 已完成 GitHub Actions [Build iOS IPA 50605427359](https://github.com/johnyang007/kilowise/actions/runs/50605427359)（生成 `Kilowise-1.0.25-ipa`）与 [Screenshots 50605404028](https://github.com/johnyang007/kilowise/actions/runs/50605404028) 产出；[Tests 50605418519](https://github.com/johnyang007/kilowise/actions/runs/50605418519) 中本地化、Unit tests 与 iPad UI tests 已通过（归档提交时 iPhone UI tests 仍在运行）。
 2. 用户确认全部改动已发布并达到预期效果，已将 `ui-redesign`（含基线 `drive-timeline`）线性合入 `main` 并推送远端，任务完成归档。
+
+## 时间线缩略图回归（2026-12-20，上海时间）
+
+1. 用户选方案 2：时间线每行左侧放回改版前的 74×58 缩略图，替代电量线。行程用 `RouteThumbnailView` 路线图，充电用 `MiniSparkline` 功率曲线（未读到详情时显示交流或快充图标）。右侧保留里程或充电量及起止电量。去掉页头「曲线越靠右，电量越高」六语文案。
+2. 列表恢复已完成行程缩略图的内存预热，沿用磁盘缓存和后台预渲染。充电曲线按记录缓存，进行中的充电随历史刷新重读。`BatteryTimeline.Scale` 仍保留，单测继续覆盖。
+3. 本地：六语 716 条 0 问题，Swift 6 语法解析通过。替代环境类型检查除 CLT 缺少 SwiftUI 宏插件引起的 `@State` 报错外无其他诊断。iOS 构建、UI 测试和真机外观待 Actions 与真机验证。

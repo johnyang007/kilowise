@@ -7,6 +7,7 @@ struct ActivityTabView: View {
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var context
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @SceneStorage("timeline-scope") private var section = Section.all
     @Environment(ShellModel.self) private var shell
@@ -81,6 +82,12 @@ struct ActivityTabView: View {
         let placesRevision: Int
     }
 
+    private struct WarmKey: Equatable {
+        let firstKey: String?
+        let count: Int
+        let isDark: Bool
+    }
+
     private func load() {
         guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else {
             drives = []
@@ -105,6 +112,11 @@ struct ActivityTabView: View {
 
     private func column(selected: LatestActivity?, isWide: Bool) -> some View {
         let state = state(total: drives.count + charges.count, matching: timeline.entries.count)
+        let isDark = colorScheme == .dark
+        let warmDrives = timeline.entries.compactMap { entry -> DriveEntry? in
+            if case .drive(let drive) = entry, drive.end != nil { return drive }
+            return nil
+        }
         return VStack(spacing: 0) {
             if environment.isOffline, !timeline.entries.isEmpty {
                 OfflineBanner().padding(.horizontal, DS.pagePadding)
@@ -124,7 +136,7 @@ struct ActivityTabView: View {
                         ForEach(timeline.days) { day in
                             dayTitle(day)
                             ForEach(day.entries) { row in
-                                TimelineRow(row: row, scale: timeline.scale, selected: selected?.id == row.id) {
+                                TimelineRow(row: row, selected: selected?.id == row.id) {
                                     isSearchFocused = false
                                     if isWide { selection = row.id } else { shell.open(row.event.route) }
                                 }
@@ -137,6 +149,18 @@ struct ActivityTabView: View {
                 .readableColumn()
             }
             .id(section)
+            .task(id: WarmKey(firstKey: warmDrives.first?.cacheKey, count: warmDrives.count, isDark: isDark)) {
+                let keys = warmDrives
+                    .prefix(RouteThumbnailPrewarmer.memoryWarmLimit)
+                    .map {
+                        RouteSnapshotCache.cacheKey(
+                            recordKey: $0.cacheKey,
+                            size: RouteThumbnailPrewarmer.listThumbnailSize,
+                            isDark: isDark
+                        )
+                    }
+                await RouteSnapshotCache.shared.warmMemory(keys: keys)
+            }
             .refreshable { await environment.refreshHistory() }
             .scrollDismissesKeyboard(.immediately)
             .swipeToChangeSegment($section)
@@ -163,8 +187,9 @@ struct ActivityTabView: View {
         let title = today.map { locale.appFormat("Drove %@ today.", ValueFormatting.distance($0, units: units, digits: 0)) }
         return VStack(alignment: .leading, spacing: 8) {
             Headline(lead: filtered ? locale.appFormat("%@ results", timeline.entries.count.formatted()) : title ?? locale.appString("Timeline"))
-            Text(line([environment.selectedVehicle?.name, locale.appString("Higher charge is farther right.")]))
-                .textRole(.caption).foregroundStyle(DS.textSecondary)
+            if let vehicleName = environment.selectedVehicle?.name {
+                Text(vehicleName).textRole(.caption).foregroundStyle(DS.textSecondary)
+            }
             if filtered {
                 Text(line([
                     timeline.drives.count > 0 ? ValueFormatting.distance(timeline.drives.distance, units: units) : nil,

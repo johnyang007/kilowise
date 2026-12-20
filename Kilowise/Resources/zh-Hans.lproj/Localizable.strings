@@ -105,7 +105,6 @@
 "Full at %@." = "%@ 充满。";
 "Heading %1$@ on %2$@." = "正沿%2$@向%1$@行驶。";
 "Heading %@." = "正向%@行驶。";
-"Higher charge is farther right." = "曲线越靠右，电量越高。";
 "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this." = "信号恢复后会自动更新。地库、偏远路段或车辆断网都可能造成离线。";
 "Last position · %@" = "最后位置 · %@";
 "Loses about %@%% a day parked" = "每天停放约耗电 %@%%";

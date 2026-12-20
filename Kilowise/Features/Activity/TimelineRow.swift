@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// "78% → 64%", when both ends are known.
@@ -18,26 +19,48 @@ extension ChargeKind {
 
 struct TimelineRow: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.modelContext) private var context
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var size
     let row: BatteryTimeline.Row
-    let scale: BatteryTimeline.Scale
     let selected: Bool
     let open: () -> Void
+    @State private var chargePreview: ChargePreview?
+    @State private var loadedChargeKey: String?
+
+    private struct ChargePreviewKey: Equatable {
+        let cacheKey: String
+        let ongoingRevision: Int?
+    }
 
     private var event: LatestActivity { row.event }
+
+    private var chargeLoadKey: ChargePreviewKey? {
+        guard case .charge(let c) = event else { return nil }
+        return ChargePreviewKey(cacheKey: c.cacheKey, ongoingRevision: c.end == nil ? environment.historyRevision : nil)
+    }
+
+    private func resolvedChargePreview(for charge: ChargeEntry) -> ChargePreview? {
+        if let chargePreview, loadedChargeKey == charge.cacheKey { return chargePreview }
+        return HistoryPreviews.shared.charge(for: charge.cacheKey)
+    }
+
+    private func chargeKind(for charge: ChargeEntry) -> ChargeKind {
+        resolvedChargePreview(for: charge)?.kind ?? charge.kind
+    }
+
     private var tone: Tone {
         switch event {
         case .drive: .live
-        case .charge(let c): c.kind.tone
+        case .charge(let c): chargeKind(for: c).tone
         }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             Button(action: open) {
-                HStack(spacing: 10) {
-                    if !size.isAccessibilitySize { stroke(event.levels.end, event.levels.start) }
+                HStack(alignment: .center, spacing: 12) {
+                    if !size.isAccessibilitySize { thumbnail }
                     AdaptiveRow(spacing: 6) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(place).textRole(.title).foregroundStyle(DS.textPrimary)
@@ -53,20 +76,26 @@ struct TimelineRow: View {
                         }
                         .layoutPriority(1)
                     }
-                    .padding(.vertical, 11)
+                    .padding(.vertical, 6)
                 }
+                .padding(.vertical, 6)
                 .multilineTextAlignment(.leading)
-                .frame(minHeight: 60)
+                .frame(minHeight: 70)
                 .contentShape(.rect)
-                .background(selected ? tone.wash : Color.clear)
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(tone.wash)
+                            .padding(.horizontal, -8)
+                    }
+                }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
             .buttonStyle(TapOnlyButtonStyle())
             .accessibilityIdentifier(event.rowID)
             if let minutes = row.parkedMinutes {
-                HStack(spacing: 10) {
-                    if !size.isAccessibilitySize { stroke(event.levels.start, row.previousLevel, dashed: true) }
+                HStack(spacing: 8) {
                     if minutes > 0 {
                         Text(locale.appFormat("Parked for %@", ValueFormatting.duration(minutes: minutes)))
                             .textRole(.micro).foregroundStyle(DS.textSecondary).padding(.vertical, 3)
@@ -76,24 +105,67 @@ struct TimelineRow: View {
                 .frame(minHeight: 6)
             }
         }
+        .task(id: chargeLoadKey) { await loadChargePreview() }
     }
 
-    private func stroke(_ top: Int?, _ bottom: Int?, dashed: Bool = false) -> some View {
-        Canvas { context, size in
-            guard let a = scale.position(top), let b = scale.position(bottom) else { return }
-            let from = CGPoint(x: 3 + a * (size.width - 6), y: 0)
-            let to = CGPoint(x: 3 + b * (size.width - 6), y: size.height)
-            var path = Path()
-            path.move(to: from)
-            path.addLine(to: to)
-            context.stroke(path, with: .color(dashed ? DS.textTertiary : tone.fill),
-                           style: StrokeStyle(lineWidth: dashed ? 1.5 : 3, lineCap: .round, dash: dashed ? [2, 4] : []))
-            if !dashed {
-                context.fill(Path(ellipseIn: CGRect(x: from.x - 3, y: -3, width: 6, height: 6)), with: .color(tone.fill))
-            }
+    @ViewBuilder private var thumbnail: some View {
+        switch event {
+        case .drive(let d):
+            RouteThumbnailView(
+                cacheKey: d.cacheKey,
+                driveID: d.id,
+                width: RouteThumbnailPrewarmer.listThumbnailSize.width,
+                height: RouteThumbnailPrewarmer.listThumbnailSize.height,
+                isCompleted: d.end != nil
+            )
+        case .charge(let c):
+            chargeThumbnail(for: c)
         }
-        .frame(width: 46)
-        .accessibilityHidden(true)
+    }
+
+    private func chargeThumbnail(for charge: ChargeEntry) -> some View {
+        let preview = resolvedChargePreview(for: charge)
+        let kind = preview?.kind ?? charge.kind
+        let hasCurve = (preview?.power.count ?? 0) > 2
+        return ZStack(alignment: .bottom) {
+            if let preview, hasCurve {
+                MiniSparkline(values: preview.power, tone: kind.tone, includesZero: true).frame(height: 30)
+            }
+            Image(systemName: kind.symbol)
+                .font(hasCurve ? .footnote : .title2)
+                .foregroundStyle(kind.tone.text)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: hasCurve ? .topLeading : .center)
+                .padding(hasCurve ? 8 : 0)
+        }
+        .frame(
+            width: RouteThumbnailPrewarmer.listThumbnailSize.width,
+            height: RouteThumbnailPrewarmer.listThumbnailSize.height
+        )
+        .background(kind.tone.wash, in: .rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(locale.appString(kind.title))
+    }
+
+    private func loadChargePreview() async {
+        guard case .charge(let entry) = event else { return }
+        if let cached = HistoryPreviews.shared.charge(for: entry.cacheKey) {
+            chargePreview = cached
+            loadedChargeKey = entry.cacheKey
+            return
+        }
+        guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle,
+              let detail = try? await ChargeRepository(context: context).detail(
+                  client: environment.client(for: profile),
+                  serverID: profile.id,
+                  carID: vehicle.id,
+                  chargeID: entry.id
+              ) else { return }
+        guard !Task.isCancelled else { return }
+        let loaded = ChargePreview(detail)
+        if entry.end != nil { HistoryPreviews.shared.store(charge: loaded, for: entry.cacheKey) }
+        chargePreview = loaded
+        loadedChargeKey = entry.cacheKey
     }
 
     private var place: String {
@@ -111,7 +183,8 @@ struct TimelineRow: View {
             return line([time, ongoing, d.minutes.map { ValueFormatting.duration(minutes: $0) },
                          d.efficiency.map { ValueFormatting.efficiency($0, units: environment.statusUnits, digits: 0) }])
         case .charge(let c):
-            return line([time, ongoing, locale.appString(c.kind.title), c.minutes.map { ValueFormatting.duration(minutes: $0) },
+            let kind = chargeKind(for: c)
+            return line([time, ongoing, locale.appString(kind.title), c.minutes.map { ValueFormatting.duration(minutes: $0) },
                          c.cost.map { ValueFormatting.currency($0) }])
         }
     }

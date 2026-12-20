@@ -105,7 +105,6 @@
 "Full at %@." = "%@に満充電です。";
 "Heading %1$@ on %2$@." = "%2$@を%1$@へ走行中です。";
 "Heading %@." = "%@へ走行中です。";
-"Higher charge is farther right." = "右に行くほど残量が多くなります。";
 "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this." = "車両が再接続すると自動で更新されます。地下駐車場や山間部では通信できない場合があります。";
 "Last position · %@" = "最後の位置 · %@";
 "Loses about %@%% a day parked" = "駐車中は1日約%@%%消費";
