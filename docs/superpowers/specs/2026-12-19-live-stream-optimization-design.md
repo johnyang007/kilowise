@@ -1,6 +1,6 @@
 # 实时流协议与推送频率深度优化（方案 3）：Spec 与 Plan
 
-日期：2026-12-19（Asia/Shanghai）。状态：执行中。涉及仓库：`kilowise-server`（后端）、`kilowise`（iOS 客户端）。
+日期：2026-12-19（Asia/Shanghai）。状态：已完成（已上线并发布，达到预期效果）。涉及仓库：`kilowise-server`（后端）、`kilowise`（iOS 客户端）。
 
 ## 一、背景与量化判据
 

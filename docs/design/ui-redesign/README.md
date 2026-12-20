@@ -1,6 +1,6 @@
 # Kilowise 全界面重新设计
 
-状态：设计已确认，实施进度见 ../../process/process_ui-redesign.md。25 张画板，数据均为虚构。
+状态：已完成并发布（达到预期效果），验收与归档见 ../../process/process_ui-redesign.md。25 张画板，数据均为虚构。
 
 1. 总览：用浏览器打开 `index.html`，点击画板进入可操作页面。
 2. `screens/`：离线页面，不需要联网。

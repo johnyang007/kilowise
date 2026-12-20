@@ -1,4 +1,4 @@
-状态：进行中（全屏足迹与设置页回归） | 更新：2026-12-20 (Codex) | 分支/路径：ui-redesign @ ~/personal/kilowise
+状态：已完成（已合入 main 并发布，达到预期效果） | 更新：2026-12-20 (Agy) | 分支/路径：main @ ~/personal/kilowise
 
 ## 目标
 
@@ -89,3 +89,8 @@
 1. 首轮截图能复现全屏足迹顶部黑条。原先只有黑色背景延伸到状态栏。改为底图铺满屏幕，地图边距计入安全区，浮动按钮、侧栏和抽屉保留安全区。
 2. 设置沿用设计稿的分组，页头改用通用大标题和胶囊完成按钮，图标去掉色块，短值靠右，空间不足时换行。车辆档案入口显示车名和车型，软件版本仍在档案内。固定页头字号上限为 xxxLarge，列表继续响应辅助功能字号。
 3. 截图工作流增加 iPhone 和 iPad 的简体中文浅色、深色设置与全屏足迹。观察顶部地图、按钮位置、分组及文字，随后核对 Tests 和 IPA。
+
+## 收尾归档（2026-12-20，上海时间）
+
+1. 提交 `4afc75f` 已完成 GitHub Actions [Build iOS IPA 50605427359](https://github.com/johnyang007/kilowise/actions/runs/50605427359)（生成 `Kilowise-1.0.25-ipa`）与 [Screenshots 50605404028](https://github.com/johnyang007/kilowise/actions/runs/50605404028) 产出；[Tests 50605418519](https://github.com/johnyang007/kilowise/actions/runs/50605418519) 中本地化、Unit tests 与 iPad UI tests 已通过（归档提交时 iPhone UI tests 仍在运行）。
+2. 用户确认全部改动已发布并达到预期效果，已将 `ui-redesign`（含基线 `drive-timeline`）线性合入 `main` 并推送远端，任务完成归档。

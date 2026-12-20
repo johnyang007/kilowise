@@ -1,6 +1,6 @@
 # 洞察足迹地图「近一年封顶 + 10 万公里全链路优化」（方案 1 + A）：Spec 与 Plan
 
-日期：2026-12-20（Asia/Shanghai）。状态：待执行（设计已定稿，已暂停交接）。涉及仓库：`kilowise-server`（后端）、`kilowise`（iOS 客户端）。
+日期：2026-12-20（Asia/Shanghai）。状态：已完成（已上线并发布，达到预期效果）。涉及仓库：`kilowise-server`（后端）、`kilowise`（iOS 客户端）。
 
 进度追踪见：[process_footprint-past-year-optimization.md](../../process/process_footprint-past-year-optimization.md)。服务端分阶段 TDD 计划见：`../kilowise-server/docs/superpowers/plans/2026-12-20-footprint-past-year-optimization.md`。
 
