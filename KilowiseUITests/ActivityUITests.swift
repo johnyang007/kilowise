@@ -9,11 +9,20 @@ final class ActivityUITests: XCTestCase {
         expect("telemetry-chart-speed", in: app, timeout: 15)
     }
 
+    func testTheCombinedTimelineShowsBothKindsAndClearsItsFilter() {
+        let app = launchActivity()
+        expect("activity-clear-active", in: app).tap()
+        expect("activity-totals", in: app)
+        scroll(to: first("drive-card-", in: app), in: app)
+        scroll(to: first("charge-card-", in: app), in: app)
+        XCTAssertFalse(element("activity-clear-active", in: app).exists)
+    }
+
     func testBothListsSumThemselvesUp() {
         let app = launchActivity()
         expect("activity-totals", in: app)
         XCTAssertTrue(first("drive-card-", in: app).exists)
-        element("segment-charges", in: app).tap()
+        chooseScope("charges", in: app)
         expect("charge-history-screen", in: app)
         expect("activity-totals", in: app)
         XCTAssertTrue(first("charge-card-", in: app).exists)
@@ -45,19 +54,19 @@ final class ActivityUITests: XCTestCase {
         let app = launchActivity()
         scroll(to: first("drive-card-", in: app), in: app).swipeLeft()
         expect("charge-history-screen", in: app)
-        XCTAssertTrue(element("segment-charges", in: app).isSelected)
+        XCTAssertFalse(first("drive-card-", in: app).exists)
         let charge = scroll(to: first("charge-card-", in: app), in: app)
         charge.swipeLeft()
         XCTAssertTrue(charge.isHittable)
         charge.swipeRight()
         expect("drive-history-screen", in: app)
-        XCTAssertTrue(element("segment-drives", in: app).isSelected)
+        XCTAssertFalse(first("charge-card-", in: app).exists)
 
         let totals = expect("activity-totals", in: app)
         let start = totals.frame.minY
         app.swipeUp()
         XCTAssertTrue(waitUntil { !totals.exists || totals.frame.minY < start })
-        XCTAssertTrue(element("segment-drives", in: app).isSelected)
+        XCTAssertFalse(first("charge-card-", in: app).exists)
     }
 
     func testASearchThatFindsNothingSaysSoAndCanBeCleared() {
@@ -74,6 +83,7 @@ final class ActivityUITests: XCTestCase {
 
     func testEachListIsFilteredByWhatItHas() {
         let app = launchActivity()
+        expect("activity-search", in: app).tap()
         expect("activity-filter", in: app).tap()
         expect("filter-place", in: app)
         scroll(to: "filter-distance-minimum", in: app)
@@ -139,9 +149,11 @@ final class ActivityUITests: XCTestCase {
         })
         clear.tap()
         XCTAssertTrue(waitUntil { !clear.exists })
+        let mapY = map.frame.minY
         let initialY = speed.frame.minY
         right.press(forDuration: 0.1, thenDragTo: right.withOffset(CGVector(dx: 0, dy: -120)))
         XCTAssertTrue(waitUntil { speed.frame.minY < initialY - 20 })
+        XCTAssertEqual(map.frame.minY, mapY, accuracy: 2)
         XCTAssertFalse(clear.exists)
     }
 
@@ -192,7 +204,7 @@ final class ActivityUITests: XCTestCase {
 
     func testAChargeHasItsCurveAndItsCard() {
         let app = launchActivity()
-        expect("segment-charges", in: app).tap()
+        chooseScope("charges", in: app)
         scroll(to: first("charge-card-", in: app), in: app).tap()
         expect("charge-detail-screen", in: app)
         XCTAssertTrue(first("telemetry-chart-", in: app).waitForExistence(timeout: 15))

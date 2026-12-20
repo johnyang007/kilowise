@@ -26,10 +26,25 @@ extension XCTestCase {
 
     func launchActivity(_ arguments: String..., file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {
         let app = launch(["-ui-demo", "-ui-activity"] + arguments)
-        // Which list was open is remembered between launches, so it is chosen here.
-        expect("segment-drives", in: app, timeout: 30, "The demo opens on the Activity page", file: file, line: line).tap()
+        expect("activity-search", in: app, timeout: 30, file: file, line: line)
+        chooseScope("drives", in: app)
         expect("drive-history-screen", in: app, file: file, line: line)
         return app
+    }
+
+    func chooseScope(_ scope: String, in app: XCUIApplication) {
+        if !element("activity-search-done", in: app).exists { expect("activity-search", in: app).tap() }
+        expect("segment-\(scope)", in: app).tap()
+        expect("activity-search-done", in: app).tap()
+        expect("activity-search", in: app)
+    }
+
+    func choosePeriod(_ title: String, in app: XCUIApplication) {
+        let menu = expect("insights-period", in: app)
+        menu.tap()
+        let period = ["This year": "year", "30 days": "month", "Past year": "pastYear"][title]!
+        expect("period-\(period)", in: app).tap()
+        XCTAssertTrue(waitUntil { (menu.value as? String)?.contains(title) == true })
     }
 
     func launchInsights(_ arguments: String..., file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {
@@ -96,9 +111,8 @@ extension XCTestCase {
         file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
         let found = scroll(to: identifier, in: app, file: file, line: line)
-        let bar = app.tabBars.firstMatch
+        let bar = element("shell-tabs", in: app)
         let window = app.windows.firstMatch.frame
-        // An iPad has its tabs along the top, where they bound nothing below.
         let floor = bar.exists && bar.frame.midY > window.midY ? bar.frame.minY : window.maxY
         for _ in 0..<swipes where found.frame.maxY > floor { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(found.frame.maxY <= floor && found.isHittable, "\(identifier) is not clear of the tab bar", file: file, line: line)
@@ -114,13 +128,8 @@ extension XCTestCase {
         return condition()
     }
 
-    /// A tab, wherever this device puts its tabs: along the bottom of a phone,
-    /// along the top or down the side of an iPad.
     func openTab(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let inBar = app.tabBars.buttons[name]
-        let tab = inBar.exists ? inBar : app.buttons[name].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 5), "There is no \(name) tab", file: file, line: line)
-        tab.tap()
+        expect("tab-\(name.lowercased())", in: app, file: file, line: line).tap()
     }
 
     func openSettings(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {

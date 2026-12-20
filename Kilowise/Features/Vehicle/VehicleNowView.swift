@@ -43,6 +43,7 @@ struct VehicleNowView: View {
     @Environment(\.presentSettings) private var presentSettings
     @State private var cover: Cover?
     @State private var history = NowHistory()
+    @State private var day = Calendar.current.startOfDay(for: .now)
 
     /// How far the sheet under the map of a drive comes up over it.
     private static let sheetOverlap: CGFloat = 28
@@ -71,7 +72,11 @@ struct VehicleNowView: View {
             case .location(let coordinate): CarLocationView(coordinate: coordinate)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            day = Calendar.current.startOfDay(for: .now)
+        }
         .task(id: HistoryKey(
+            day: day,
             car: environment.selectedCar,
             revision: environment.historyRevision,
             placesRevision: environment.placeAddresses.revision
@@ -97,6 +102,7 @@ struct VehicleNowView: View {
     }
 
     private struct HistoryKey: Equatable {
+        let day: Date
         let car: CarIdentity?
         let revision: Int
         let placesRevision: Int

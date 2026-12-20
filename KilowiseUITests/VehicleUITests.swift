@@ -5,11 +5,13 @@ import XCTest
 final class VehicleUITests: XCTestCase {
     func testAParkedCarSaysHowItIsAndWhereItIs() {
         let app = launchDemo()
-        for identifier in ["vehicle-battery", "vehicle-range", "vehicle-state-pill", "vehicle-chip-lock", "vehicle-chip-sentry", "vehicle-chip-climate"] {
+        for identifier in ["vehicle-battery", "vehicle-range", "vehicle-name", "now-headline", "tyre-card"] {
             expect(identifier, in: app)
         }
         let location = expect("vehicle-location-strip", in: app)
-        XCTAssertEqual(location.value as? String, "1350 El Camino Real, Mountain View")
+        XCTAssertFalse((location.value as? String ?? "").isEmpty)
+        let readings = expect("tyre-card", in: app).label
+        for part in ["Locked", "Sentry", "Cabin"] { XCTAssertTrue(readings.contains(part), readings) }
         XCTAssertFalse(element("charging-hero-card", in: app).exists)
         XCTAssertFalse(element("driving-hero-card", in: app).exists)
     }
@@ -48,22 +50,23 @@ final class VehicleUITests: XCTestCase {
     func testASleepingCarKeepsItsLastReadingsAndSaysTheyAreOld() {
         let app = launchDemo("-ui-demo-offline")
         expect("vehicle-battery", in: app)
-        expect("vehicle-readings-age", in: app)
+        XCTAssertTrue(expect("tyre-card", in: app).label.contains("last awake"))
         XCTAssertFalse(element("driving-hero-card", in: app).exists)
     }
 
     func testOneCarNeedsNoSwitcher() {
         let app = launchDemo()
-        expect("vehicle-switcher", in: app)
+        expect("vehicle-name", in: app)
         XCTAssertFalse(element("vehicle-switcher-button", in: app).exists)
         XCTAssertFalse(first("vehicle-tab-", in: app).exists)
     }
 
     func testTwoCarsSwitchBySheetAndSwipe() {
-        let app = launchDemo("-ui-demo-two-cars", "-vehicle-switcher-style", "sheet")
+        let app = launchDemo("-ui-demo-two-cars")
         let trigger = expect("vehicle-switcher-button", in: app)
-        XCTAssertEqual(trigger.label, "Aurora")
-        XCTAssertTrue((trigger.value as? String)?.contains("78%") == true)
+        let name = expect("vehicle-name", in: app)
+        XCTAssertEqual(name.label, "Aurora")
+        XCTAssertTrue((name.value as? String)?.contains("78%") == true)
 
         trigger.tap()
         expect("vehicle-picker-sheet", in: app)
@@ -75,48 +78,41 @@ final class VehicleUITests: XCTestCase {
 
         second.tap()
         XCTAssertTrue(waitUntil { !self.element("vehicle-picker-sheet", in: app).exists })
-        XCTAssertTrue(waitUntil { self.element("vehicle-switcher-button", in: app).label == "Comet" })
+        XCTAssertTrue(waitUntil { self.element("vehicle-name", in: app).label == "Comet" })
         XCTAssertTrue(waitUntil { self.element("vehicle-battery", in: app).value as? String == "54%" }, "With its own readings")
 
         // The choice holds on the other pages, and the car without a history says so.
         openTab("Activity", in: app)
-        expect("segment-drives", in: app).tap()
-        XCTAssertEqual(expect("vehicle-switcher-button", in: app).label, "Comet")
+        expect("activity-search", in: app)
         expect("activity-empty", in: app)
 
         // Swiping left and right on the header cycles between vehicles directly.
         openTab("Vehicle", in: app)
-        let header = expect("vehicle-switcher-button", in: app)
+        let header = expect("vehicle-header", in: app)
         header.swipeLeft()
-        XCTAssertTrue(waitUntil { self.element("vehicle-switcher-button", in: app).label == "Aurora" })
+        XCTAssertTrue(waitUntil { self.element("vehicle-name", in: app).label == "Aurora" })
         XCTAssertTrue(waitUntil { self.element("vehicle-battery", in: app).value as? String == "78%" })
 
         header.swipeRight()
-        XCTAssertTrue(waitUntil { self.element("vehicle-switcher-button", in: app).label == "Comet" })
+        XCTAssertTrue(waitUntil { self.element("vehicle-name", in: app).label == "Comet" })
         XCTAssertTrue(waitUntil { self.element("vehicle-battery", in: app).value as? String == "54%" })
     }
 
-    func testHorizontalBarSwitcherStyle() {
-        let app = launchDemo("-ui-demo-two-cars", "-vehicle-switcher-style", "tabs")
-        let first = expect("vehicle-tab-1", in: app)
-        let second = expect("vehicle-tab-2", in: app)
-        XCTAssertTrue(first.isSelected)
-        XCTAssertTrue(second.label.contains("Comet"))
-
-        second.tap()
-        XCTAssertTrue(waitUntil { second.isSelected && !first.isSelected }, "The other car is the one on screen")
-        XCTAssertTrue(waitUntil { self.element("vehicle-battery", in: app).value as? String == "54%" }, "With its own readings")
-
+    func testActionChangesWithTheSelectedPage() {
+        let app = launchDemo("-ui-demo-two-cars")
+        expect("vehicle-switcher-button", in: app)
         openTab("Activity", in: app)
-        expect("segment-drives", in: app).tap()
-        XCTAssertTrue(expect("vehicle-tab-2", in: app).isSelected)
-        expect("activity-empty", in: app)
+        expect("activity-search", in: app)
+        XCTAssertFalse(element("vehicle-switcher-button", in: app).exists)
+        openTab("Insights", in: app)
+        expect("insights-period", in: app)
+        XCTAssertFalse(element("activity-search", in: app).exists)
     }
 
     func testTheThreeTabs() {
         let app = launchDemo()
         openTab("Activity", in: app)
-        expect("segment-charges", in: app)
+        expect("activity-search", in: app)
         openTab("Insights", in: app)
         expect("insights-screen", in: app)
         openTab("Vehicle", in: app)

@@ -47,15 +47,16 @@ final class ScreenshotCaptureTests: XCTestCase {
     func testTheLists() throws {
         let directory = try directory()
         let app = launchActivity()
+        chooseScope("all", in: app)
         XCTAssertTrue(first("drive-card-", in: app).waitForExistence(timeout: 10))
         try capture("drives", in: directory, settling: 5)
 
-        if !isPad { first("drive-card-", in: app).tap() }
+        first("drive-card-", in: app).tap()
         expect("drive-route-map", in: app, timeout: 15)
         try capture("drive-detail", in: directory, settling: 6)
         if !isPad { goBack(in: app) }
 
-        expect("segment-charges", in: app).tap()
+        chooseScope("charges", in: app)
         XCTAssertTrue(first("charge-card-", in: app).waitForExistence(timeout: 10))
         try capture("charges", in: directory)
 
@@ -67,7 +68,7 @@ final class ScreenshotCaptureTests: XCTestCase {
     func testTheInsights() throws {
         let directory = try directory()
         var app = launchInsights()
-        expect("segment-year", in: app).tap()
+        choosePeriod("This year", in: app)
         try capture("insights", in: directory, settling: 8)
 
         expect("footprint-card", in: app).tap()
@@ -84,7 +85,7 @@ final class ScreenshotCaptureTests: XCTestCase {
         // sidebar open, and the first button in a navigation bar is then the one
         // that hides the sidebar, not the one that goes back.
         app = launchInsights()
-        expect("segment-year", in: app).tap()
+        choosePeriod("This year", in: app)
         scroll(to: "charging-ledger-card", in: app).tap()
         expect("charging-ledger-screen", in: app)
         try capture("ledger", in: directory)

@@ -31,7 +31,7 @@ final class AccessibilitySizeUITests: XCTestCase {
         for language in ["de", "ja"] {
             let app = launch(language)
             expect("vehicle-now-screen", in: app, timeout: 30)
-            for identifier in ["vehicle-battery", "vehicle-range", "vehicle-chip-lock", "vehicle-location-strip", "tyre-card"] {
+            for identifier in ["vehicle-battery", "vehicle-range", "now-headline", "vehicle-location-strip", "tyre-card"] {
                 assertUsable(identifier, in: app, language)
             }
         }
@@ -41,7 +41,7 @@ final class AccessibilitySizeUITests: XCTestCase {
         for language in ["de", "ja"] {
             let app = launch(language, "-ui-demo-charging")
             expect("charging-hero-card", in: app, timeout: 30)
-            for identifier in ["charge-completion", "live-charge-figures", "charge-forecast-chart", "charge-milestones-toggle"] {
+            for identifier in ["charge-completion", "live-charge-figures", "charge-forecast-chart", "charge-milestones"] {
                 assertUsable(identifier, in: app, language)
             }
         }
@@ -50,8 +50,10 @@ final class AccessibilitySizeUITests: XCTestCase {
     func testTheListsAndTheInsightsInGermanAndJapanese() {
         for language in ["de", "ja"] {
             var app = launch(language, "-ui-activity")
-            expect("segment-drives", in: app, timeout: 30).tap()
+            expect("activity-search", in: app, timeout: 30).tap()
+            expect("segment-drives", in: app).tap()
             for identifier in ["segment-charges", "activity-filter", "activity-totals"] { assertUsable(identifier, in: app, language) }
+            expect("activity-search-done", in: app).tap()
             scroll(to: first("drive-card-", in: app), in: app).tap()
             expect("drive-detail-screen", in: app)
 

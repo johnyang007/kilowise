@@ -25,24 +25,19 @@ final class InsightsUITests: XCTestCase {
 
     func testThePeriodCanBeChanged() {
         let app = launchInsights()
-        for period in ["month", "year", "pastYear"] {
-            let segment = expect("segment-\(period)", in: app)
-            segment.tap()
-            XCTAssertTrue(waitUntil { segment.isSelected }, "\(period) is chosen")
+        for period in ["This year", "Past year", "30 days"] {
+            choosePeriod(period, in: app)
             expect("footprint-card", in: app)
         }
     }
 
     func testSwipingAcrossTheFootprintKeepsTheChosenPeriod() {
         let app = launchInsights()
-        let year = expect("segment-year", in: app)
-        year.tap()
-        XCTAssertTrue(waitUntil { year.isSelected })
+        choosePeriod("This year", in: app)
         let card = expect("footprint-card", in: app)
         card.swipeLeft()
-        XCTAssertTrue(year.isSelected)
         card.swipeRight()
-        XCTAssertTrue(year.isSelected)
+        XCTAssertTrue((expect("insights-period", in: app).value as? String)?.contains("This year") == true)
         XCTAssertFalse(element("footprint-screen", in: app).exists)
     }
 

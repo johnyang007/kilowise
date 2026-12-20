@@ -52,7 +52,7 @@ struct ChargingNow: View {
 
     private var fill: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .lastTextBaseline, spacing: 12) {
+            AdaptiveRow(spacing: 12) {
                 BatteryFigure(summary: summary)
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 3) {

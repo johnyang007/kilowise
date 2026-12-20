@@ -131,8 +131,15 @@ struct MainTabView: View {
                 .accessibilityIdentifier("activity-search")
         case .insights:
             Menu {
-                Picker("Period", selection: $period) {
-                    ForEach(InsightsPeriod.allCases, id: \.self) { Text(locale.appString($0.title)).tag($0) }
+                ForEach(InsightsPeriod.allCases, id: \.self) { item in
+                    Button { period = item } label: {
+                        if item == period {
+                            Label(locale.appString(item.title), systemImage: "checkmark")
+                        } else {
+                            Text(locale.appString(item.title))
+                        }
+                    }
+                    .accessibilityIdentifier("period-\(item.rawValue)")
                 }
             } label: { ShellActionLabel(text: locale.appString(period.title)) }
                 .buttonStyle(.plain)

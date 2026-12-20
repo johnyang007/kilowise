@@ -8,7 +8,7 @@ struct ActivityTabView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var context
     @Environment(\.locale) private var locale
-    @SceneStorage("activity-section") private var section = Section.all
+    @SceneStorage("timeline-scope") private var section = Section.all
     @Environment(ShellModel.self) private var shell
     @State private var drives: [DriveEntry] = []
     @State private var charges: [ChargeEntry] = []
@@ -47,6 +47,7 @@ struct ActivityTabView: View {
             }
             .appRoutes()
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in rebuild() }
         .onChange(of: filter) { rebuild() }
         .onChange(of: section) { rebuild() }
         .onChange(of: units) { rebuild() }

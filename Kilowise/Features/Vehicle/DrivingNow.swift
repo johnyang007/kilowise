@@ -41,7 +41,7 @@ struct DrivingNow: View {
     }
 
     private var speed: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 8) {
+        AdaptiveRow(spacing: 8) {
             SpeedFigure(speed: status.liveSpeed, units: units, role: .speed)
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 2) {

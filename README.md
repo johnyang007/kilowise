@@ -29,44 +29,46 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 
 ## 三个标签页
 
-### 车辆
+下图为[交互设计稿](docs/design/ui-redesign/index.html)，均使用虚构数据。
+
+### 此刻
 
 <p align="center">
-  <img src="docs/images/parked.png" width="200" alt="停车：电量、续航、锁车、空调、位置和胎压">
-  <img src="docs/images/charging.png" width="200" alt="充电：到达上限的时间，实测与预测曲线">
-  <img src="docs/images/driving.png" width="200" alt="行驶：速度、功率和已走路线">
-  <img src="docs/images/live-map.png" width="200" alt="全屏实时地图">
+  <img src="docs/design/ui-redesign/png/Main.png" width="200" alt="停车：电量、续航、锁车、空调、位置和胎压">
+  <img src="docs/design/ui-redesign/png/NowCharging.png" width="200" alt="充电：到达上限的时间，实测与预测曲线">
+  <img src="docs/design/ui-redesign/png/NowDriving.png" width="200" alt="行驶：速度、功率和已走路线">
+  <img src="docs/design/ui-redesign/png/LiveMap.png" width="200" alt="全屏实时地图">
 </p>
 
-一张随车辆状态变化的卡片：
+先看一句状态结论，再看车辆读数。
 
 1. **停车**：电量、续航和充电上限，是否锁车、哨兵模式、车内外温度和停车位置。车辆休眠时显示最后一次读数及其时间。
 2. **充电**：什么时候到达上限、一小时后的电量，以及实测与预测合在一起的充电曲线。
 3. **行驶**：速度、功率与能量回收、已走路线，以及带实时仪表的全屏地图。后端把 TeslaMate 的 MQTT 推送转成 HTTP 二进制 Protobuf 流，画面跟着车动，而不是定时刷新。
 
-卡片下方是四轮胎压（含车辆自身的告警）和最近一次行程或充电。服务器上有多台车时，顶部可以切换。
+点状态行可查看四轮胎压。车辆报告胎压告警时，首页直接展开。多车用户可点底部换车键，或在此刻页左右滑动。
 
-### 记录
+### 时间线
 
 <p align="center">
-  <img src="docs/images/drives.png" width="200" alt="按天分组的行程列表">
-  <img src="docs/images/drive-detail.png" width="200" alt="单次行程：路线、数据和图表">
-  <img src="docs/images/charges.png" width="200" alt="按天分组的充电列表">
-  <img src="docs/images/charge-detail.png" width="200" alt="单次充电：功率和电量随时间变化">
+  <img src="docs/design/ui-redesign/png/Timeline.png" width="200" alt="按天分组的行程列表">
+  <img src="docs/design/ui-redesign/png/DriveDetail.png" width="200" alt="单次行程：路线、数据和图表">
+  <img src="docs/design/ui-redesign/png/Search.png" width="200" alt="搜索与筛选">
+  <img src="docs/design/ui-redesign/png/ChargeDetail.png" width="200" alt="单次充电：功率和电量随时间变化">
 </p>
 
-行程和充电按天排列，带汇总、搜索和筛选，覆盖全部已同步的历史，离线也能用。点开一条可以看路线或曲线以及背后的每个数字；分享按钮会生成一张摘要图。
+行程和充电按天混排。线条越靠右，电量越高，虚线表示停放。点底部放大镜搜索地点或筛选记录。行程详情把路线固定在曲线上方，拖动曲线可同步查看车辆位置。分享按钮会生成一张摘要图。
 
 ### 洞察
 
 <p align="center">
-  <img src="docs/images/insights.png" width="200" alt="洞察：足迹、电池健康、充电和驾驶">
-  <img src="docs/images/footprint.png" width="200" alt="全屏足迹地图">
-  <img src="docs/images/battery.png" width="200" alt="电池健康">
-  <img src="docs/images/ledger.png" width="200" alt="充电账本">
+  <img src="docs/design/ui-redesign/png/Insights.png" width="200" alt="洞察：足迹、电池健康、充电和驾驶">
+  <img src="docs/design/ui-redesign/png/Footprint.png" width="200" alt="全屏足迹地图">
+  <img src="docs/design/ui-redesign/png/Battery.png" width="200" alt="电池健康">
+  <img src="docs/design/ui-redesign/png/Ledger.png" width="200" alt="充电账本">
 </p>
 
-可选最近 30 天、今年或全部：
+点底部时段按钮选择最近 30 天、今年或过去一年。历史充足时，可查看上期对比和首次到访的地点。「今年」对比去年同期。费用差只统计有价格记录的充电。
 
 1. **足迹**：开过的每条路都画在全屏地图上，地点可按次数、最近或距离排序，也能搜索。
 2. **电池健康**：估算的容量和满电续航与新车时的对比，以及停放时的掉电。
@@ -118,10 +120,10 @@ TeslaMate ── PostgreSQL 历史数据
 
 ## 连接 App
 
-1. 打开 Kilowise，点 **Configure server**（或先点 **Explore Demo** 试用）。
+1. 打开 Kilowise 即可填写服务器信息，也可点 **Explore Demo** 试用。
 2. 填写名称和后端地址。这里填 Kilowise Server 的地址，不是 TeslaMate 的 4000 端口或 Grafana 的 3000 端口。
 3. 认证方式选 Bearer token（或你的反向代理要求的方式）。只有刻意搭建的私有网络才不用认证。
-4. 点 **Test Connection**，App 会检查连通性、凭据、接口兼容性和车辆列表，通过后保存。
+4. 点 **Test Connection**，App 会检查连通性、凭据、接口兼容性和车辆列表，通过后点 **Save and start**。
 
 凭据存放在 iCloud 钥匙串，不写入数据库或偏好设置。远程地址强烈建议用 HTTPS；HTTP 只有在明确打开 **Allow insecure HTTP** 后才可用，App 会提示凭据和位置数据将以明文传输。
 

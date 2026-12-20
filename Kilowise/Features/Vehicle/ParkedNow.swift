@@ -6,6 +6,7 @@ import SwiftUI
 struct ParkedNow: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
     let status: VehicleStatus
     let history: NowHistory
     /// A wide window has the map beside the page, and room for the whole day.
@@ -68,10 +69,13 @@ struct ParkedNow: View {
 
     private func battery(_ conclusion: NowConclusion, range: String?) -> some View {
         VStack(spacing: 10) {
-            HStack(alignment: .lastTextBaseline, spacing: 12) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 12))
+            layout {
                 BatteryFigure(summary: summary, isStale: conclusion.isStale)
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 3) {
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
                     ForEach(notes(conclusion, range: range), id: \.self) { Text($0) }
                 }
                 .textRole(.caption)

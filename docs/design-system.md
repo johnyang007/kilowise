@@ -27,9 +27,11 @@ The specification is the section below: colours, type scale, spacing, motion and
 
 ## Navigation
 
-Three tabs: Vehicle, Activity and Insights. Settings opens as a sheet from the gear beside the vehicle switcher. Full-screen covers are for maps only.
+The bottom bar holds Now, Timeline and Insights. The adjacent button switches vehicles, opens search and filters, or chooses the period. Pushing a detail hides the bar. Each page keeps its own navigation stack. Settings opens in a sheet.
 
-Swipe horizontally across the Activity list or its controls to switch between Drives and Charging. A tap opens a row. A drag that ends inside the row leaves its detail closed, even at the first or last segment. On the Insights home page, tap a period to select it. The vehicle bar, search field and detail views keep their own gestures.
+Start each page with a conclusion. Use Headline, PlainSection, Figure and Hairline to separate readings. Keep grouped rows in Settings. See the [screen designs](design/ui-redesign/index.html).
+
+Swipe across Now to change cars. Swipe across Timeline to switch between all events, drives and charges. Time runs upwards on each day’s battery line. Right means more charge. A dashed line connects adjacent records during parking. Filtering hides parking intervals. Dragging a drive chart moves the cursor on the fixed map.
 
 ## Specification
 
@@ -61,22 +63,8 @@ Swipe horizontally across the Activity list or its controls to switch between Dr
 - **不只靠颜色**：告警必须同时有图标或文字，例如胎压告警要写出「左前」，不能只变色。
 
 ### Type and density 排版与密度
-- **字体**：系统 `SF Pro Display / Text` + 大号核心读数可选 `.rounded`，全部动态数值强制 `.monospacedDigit()` 防止跳动。
-- **字阶对比**：
-  - 主数字（电量/时速/充满时间）：`34pt–48pt Bold`
-  - 卡片关键指标：`18pt–22pt Semibold`
-  - 辅助指标/正文：`14pt–15pt Medium`
-  - 紧凑元信息/微标签：`11pt–12pt Semibold`，适当字距（tracking `0.3`）。
-- **动态字体**：上面的 pt 是默认字号下的基准值，实现时用 `@ScaledMetric` 或 `relativeTo:` 跟随系统字号，不写死。辅助功能字号下，横排的 3 列指标和胎压格改为竖排，卡片高度由内容决定。
-- **圆角与间距**：主卡片 `22pt continuous`、嵌套胶囊 `14pt continuous`、页面水平留白 `16pt`、卡片间距 `12pt`。
+系统 SF Pro 字体与等宽数字由 `TextRole` 定义。默认车速 84 pt，电量 64 pt，结论 32 pt，正文 15 pt，标签 11–13 pt。页面水平留白 20 pt，触控目标至少 44 pt。辅助功能字号下指标改为竖排，时间线仍显示电量文字。
 
 ### Motion and haptics 动效与触觉
-- **数值滚动**：实时电量、功率、车速、续航均应用 `.contentTransition(.numericText())` + `.animation(.snappy(duration: 0.35))`。
-- **车辆切换**：顶部车辆栏展示当前车名与电量百分比；默认样式支持左右横滑直接切换（带方向滑动与 `UIImpactFeedbackGenerator(style: .light)` 触觉反馈）及点击弹出完整车库概览面板；亦可在设置中切换为横排大标题切换栏（带 `matchedGeometryEffect` 底部短指示条滑动）。
-- **状态变形**：驻车 / 充电 / 行驶卡片切换使用 `.spring(response: 0.42, dampingFraction: 0.86)`。
-- **充电流光与呼吸点**：充电进度条叠加柔和线性光泽动画；在线/实时流状态指示点采用平滑脉冲呼吸。
-- **图表交互**：支持单指按压滑动查看时间节点数据胶囊，每次跨点位触发 `UISelectionFeedbackGenerator`。
-- **减弱动态效果**：系统开启「减弱动态效果」时，流光、呼吸点、胶囊滑动和地图飞跃全部改为静态或淡入淡出。循环动画只在所在页面可见且 App 在前台时运行。
-- **VoiceOver**：每张卡合并成一句可读的话（如「电量 64%，预计 14:15 充至 80%」），图表提供文字摘要，装饰性剪影和地图底纹隐藏。
 
----
+「此刻」随停车、充电、行驶状态变化切换布局。车辆切换和图表选点提供触觉反馈。系统开启减弱动态效果时停用循环动画及大幅位移。VoiceOver 可读取状态、胎压、图表摘要和选点时间。

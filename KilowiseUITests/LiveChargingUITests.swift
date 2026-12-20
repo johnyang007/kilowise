@@ -25,7 +25,7 @@ final class LiveChargingUITests: XCTestCase {
     /// The demo charges on a tapering cabinet from 41% towards a limit of 80%.
     func testEachRoundNumberHasATimeAndNothingPassesTheLimit() {
         let app = launchDemo("-ui-demo-charging")
-        scroll(to: "charge-milestones-toggle", in: app).tap()
+        expect("charge-milestones", in: app)
         for percent in ["50%", "60%", "70%", "80%"] {
             XCTAssertTrue(milestone(percent, in: app).waitForExistence(timeout: 5), "\(percent) is ahead and has a time")
         }

@@ -13,9 +13,9 @@ final class WideLayoutUITests: XCTestCase {
     func testTheVehiclePageUsesBothColumns() {
         let app = launchDemo()
         let hero = expect("parked-hero-card", in: app).frame
-        let tyres = expect("tyre-card", in: app).frame
-        XCTAssertGreaterThan(tyres.minX, hero.maxX, "The tyres stand beside the car, not under it")
-        XCTAssertLessThan(tyres.minY, hero.maxY)
+        let location = expect("vehicle-location-strip", in: app).frame
+        XCTAssertGreaterThan(location.minX, hero.maxX, "The map stands beside the readings")
+        XCTAssertLessThan(location.minY, hero.maxY)
     }
 
     /// With a column of their own there is no reason to fold them away.
@@ -38,7 +38,7 @@ final class WideLayoutUITests: XCTestCase {
         expect("drive-detail-screen", in: app)
         expect("share-drive", in: app)
 
-        expect("segment-charges", in: app).tap()
+        chooseScope("charges", in: app)
         expect("charge-detail-screen", in: app, timeout: 15)
     }
 

@@ -77,9 +77,20 @@ struct NowHistory: Equatable {
     static func load(environment: AppEnvironment, context: ModelContext, now: Date = .now) -> NowHistory {
         guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else { return NowHistory() }
         let driveStore = DriveRepository(context: context), chargeStore = ChargeRepository(context: context)
-        // A day with more than thirty of either is not a day anybody lists.
-        let drives = driveStore.cachedCompleted(serverID: profile.id, carID: vehicle.id, limit: 30)
-        let charges = chargeStore.cached(serverID: profile.id, carID: vehicle.id, limit: 30).filter { $0.endDate != nil }
+        // Normally a single small fetch covers today. Expand only on busy days.
+        let midnight = Calendar.current.startOfDay(for: now)
+        var limit = 32
+        var drives = driveStore.cachedCompleted(serverID: profile.id, carID: vehicle.id, limit: limit)
+        while drives.count == limit && (drives.last?.endDate ?? .distantPast) >= midnight {
+            limit *= 2
+            drives = driveStore.cachedCompleted(serverID: profile.id, carID: vehicle.id, limit: limit)
+        }
+        limit = 32
+        var charges = chargeStore.cached(serverID: profile.id, carID: vehicle.id, limit: limit)
+        while charges.count == limit && (charges.last?.endDate ?? .distantPast) >= midnight {
+            limit *= 2
+            charges = chargeStore.cached(serverID: profile.id, carID: vehicle.id, limit: limit)
+        }
         let charge = chargeStore.latest(serverID: profile.id, carID: vehicle.id)
         environment.enqueueMissingPlaceNames(for: drives.first.map { [$0] } ?? [], charges: charge.map { [$0] } ?? [])
         let fallback: (CoordinateDTO) -> String? = { environment.placeAddresses.cachedName(for: $0) }
