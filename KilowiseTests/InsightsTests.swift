@@ -170,6 +170,65 @@ final class InsightsFiguresTests: XCTestCase {
     }
 
     @MainActor
+    func testFootprintRejectsWhiteBaseBeforeAddingTheRoute() throws {
+        func base(road: Bool) throws -> CGImage {
+            let image = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 260)).image { context in
+                UIColor.white.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 320, height: 260))
+                UIColor.black.setFill()
+                context.fill(CGRect(x: 8, y: 238, width: 60, height: 14)) // attribution
+                if road {
+                    UIColor.lightGray.setFill()
+                    context.fill(CGRect(x: 0, y: 124, width: 320, height: 3))
+                }
+            }
+            return try XCTUnwrap(image.cgImage)
+        }
+        XCTAssertTrue(RoutePicture.isWhiteFootprintBase(try base(road: false)))
+        XCTAssertFalse(RoutePicture.isWhiteFootprintBase(try base(road: true)))
+    }
+
+    @MainActor
+    func testFootprintPreviewResumesAndRetriesEvenWithUnchangedCoordinates() async throws {
+        let snapshot = InsightsSnapshot(period: .month, drives: [], charges: [], units: .metricDefaults)
+        let path = Footprint.ready([[.init(latitude: 1, longitude: 1), .init(latitude: 2, longitude: 2)]])
+        let key = FootprintPictureKey(size: CGSize(width: 320, height: 260), isDark: false,
+                                      drawing: try XCTUnwrap(FootprintDrawing(path, snapshot: snapshot)))
+        XCTAssertNil(FootprintPreviewRequest(key: key, isActive: false, revision: 1))
+        let request = try XCTUnwrap(FootprintPreviewRequest(key: key, isActive: true, revision: 1))
+        XCTAssertNotEqual(request, FootprintPreviewRequest(key: key, isActive: true, revision: 2))
+
+        let image = UIImage()
+        var attempts = 0
+        let recovered = await request.render(retryDelay: .zero) {
+            attempts += 1
+            return attempts == 1 ? nil : image
+        }
+        XCTAssertTrue(recovered === image)
+        XCTAssertEqual(attempts, 2)
+
+        attempts = 0
+        let unavailable = await request.render(retryDelay: .zero) {
+            attempts += 1
+            return nil
+        }
+        XCTAssertNil(unavailable)
+        XCTAssertEqual(attempts, 2, "Do not loop while offline")
+
+        let cancelled = Task { @MainActor in
+            var count = 0
+            _ = await request.render(retryDelay: .zero) {
+                count += 1
+                withUnsafeCurrentTask { $0?.cancel() }
+                return nil
+            }
+            return count
+        }
+        let count = await cancelled.value
+        XCTAssertEqual(count, 1, "Leaving the card cancels the retry")
+    }
+
+    @MainActor
     func testMapKeepsOverlaysUntilThePathChanges() throws {
         let map = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 400))
         let coordinator = FootprintMapCanvas.Coordinator()

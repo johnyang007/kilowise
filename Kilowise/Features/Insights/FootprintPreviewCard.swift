@@ -5,6 +5,7 @@ struct FootprintPreviewCard: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
+    @Environment(\.scenePhase) private var scenePhase
     let snapshot: InsightsSnapshot
     let footprint: Footprint?
     let height: CGFloat
@@ -34,6 +35,9 @@ struct FootprintPreviewCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
+        let request = FootprintPreviewRequest(
+            key: pictureKey, isActive: scenePhase == .active, revision: environment.historyRevision
+        )
         Button(action: open) {
             FootprintPreviewSurface(
                 image: picture.flatMap { $0.key.drawing.canStandIn(for: drawing) ? $0.image : nil },
@@ -58,8 +62,8 @@ struct FootprintPreviewCard: View {
         .accessibilityValue([summary, note].compactMap { $0 }.joined(separator: ". "))
         .accessibilityHint("Opens the map full screen")
         .accessibilityIdentifier("footprint-card")
-        .task(id: pictureKey) {
-            await draw()
+        .task(id: request) {
+            if let request { await draw(request) }
         }
         if case .failed = footprint {
             Button("Try again", action: retry).buttonStyle(.bordered).accessibilityIdentifier("footprint-retry")
@@ -70,18 +74,25 @@ struct FootprintPreviewCard: View {
         drawing.map { FootprintPictureKey(size: size, isDark: colorScheme == .dark, drawing: $0) }
     }
 
-    private func draw() async {
-        guard let key = pictureKey, key.size.width > 1, key.size.height > 1 else { return }
+    private func draw(_ request: FootprintPreviewRequest) async {
+        let key = request.key
+        guard !Task.isCancelled, picture?.key != key else { return }
         let id = String(key.hashValue) as NSString
         if let hit = Self.cache.object(forKey: id), hit.key == key {
             picture = hit
             return
         }
-        let image = await RoutePicture.footprint(
-            segments: key.drawing.segments, places: key.drawing.places, size: key.size, isDark: key.isDark
-        )
+        let image = await request.render {
+            await RoutePicture.footprint(
+                segments: key.drawing.segments, places: key.drawing.places, size: key.size, isDark: key.isDark
+            )
+        }
         guard !Task.isCancelled else { return }
-        guard let image else { picture = nil; return }
+        guard let image else {
+            // A resize or appearance change can still use the same route.
+            if picture?.key.drawing != key.drawing { picture = nil }
+            return
+        }
         let rendered = Picture(image: image, key: key)
         let bytes = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
         Self.cache.setObject(rendered, forKey: id, cost: bytes)
@@ -144,6 +155,28 @@ struct FootprintPictureKey: Hashable {
     let drawing: FootprintDrawing
 }
 
+/// Resume an interrupted snapshot on activation and retry a missing one on
+/// refresh. Neither event changes the identity of a successfully drawn image.
+struct FootprintPreviewRequest: Equatable {
+    let key: FootprintPictureKey
+    let revision: Int
+
+    init?(key: FootprintPictureKey?, isActive: Bool, revision: Int) {
+        guard isActive, let key, key.size.width > 1, key.size.height > 1, !key.drawing.isEmpty else { return nil }
+        self.key = key
+        self.revision = revision
+    }
+
+    @MainActor
+    func render(retryDelay: Duration = .seconds(1), using snapshot: () async -> UIImage?) async -> UIImage? {
+        guard !Task.isCancelled else { return nil }
+        if let image = await snapshot() { return image }
+        do { try await Task.sleep(for: retryDelay) } catch { return nil }
+        guard !Task.isCancelled else { return nil }
+        return await snapshot()
+    }
+}
+
 /// What the picture on the card is a picture of.
 ///
 /// Kept with the image, because drawing one takes seconds and can fail: without
@@ -152,6 +185,7 @@ struct FootprintDrawing: Hashable, Sendable {
     let period: InsightsPeriod
     let segments: [[CoordinateDTO]]
     let places: [CoordinateDTO]
+    var isEmpty: Bool { segments.isEmpty && places.isEmpty }
 
     /// Nil while the path is still being fetched. Having none to show, offline or
     /// after a failure, is an answer, and the places are drawn without it.
@@ -165,7 +199,7 @@ struct FootprintDrawing: Hashable, Sendable {
     /// Whether this may stay up while the next one is drawn: a drive having
     /// arrived since is fine, another period is not, nor is a path that is gone.
     func canStandIn(for next: FootprintDrawing?) -> Bool {
-        guard let next else { return false }
+        guard let next, !next.isEmpty else { return false }
         return next.period == period && (segments.isEmpty || !next.segments.isEmpty)
     }
 }

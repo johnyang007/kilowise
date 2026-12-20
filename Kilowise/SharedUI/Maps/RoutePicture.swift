@@ -30,6 +30,8 @@ enum RoutePicture {
         guard let box = await map(of: lines.flatMap { $0 } + dots, size: size, traits: traits, timeout: timeout) else {
             return nil
         }
+        guard !Task.isCancelled else { return nil }
+        if let base = box.snapshot.image.cgImage, isWhiteFootprintBase(base) { return nil }
         return picture(of: box.snapshot, size: size) { context in
             let line = UIColor(Tone.live.fill).resolvedColor(with: traits)
             // Each journey on its own, so a road driven often comes out brighter.
@@ -42,6 +44,23 @@ enum RoutePicture {
                 }
             }
             for dot in dots { marker(at: box.snapshot.point(for: dot), radius: 3, color: line, in: context.cgContext) }
+        }
+    }
+
+    /// Check before drawing the coloured route, otherwise a blank map can
+    /// look like a successful render and stay in the preview cache.
+    nonisolated static func isWhiteFootprintBase(_ image: CGImage) -> Bool {
+        let width = 48, height = 32
+        var pixels = [UInt8](repeating: 255, count: width * height)
+        return pixels.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+            ) else { return false }
+            // Ignore the outer bands where attribution may be the only ink.
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: -8, width: width, height: height + 16))
+            return buffer.allSatisfy { $0 >= 253 }
         }
     }
 
