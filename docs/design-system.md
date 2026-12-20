@@ -29,7 +29,7 @@ The specification is the section below: colours, type scale, spacing, motion and
 
 The bottom bar holds Now, Timeline and Insights. The adjacent button switches vehicles, opens search and filters, or chooses the period. Pushing a detail hides the bar. Each page keeps its own navigation stack. Settings opens in a sheet.
 
-Start each page with a conclusion. Use Headline, PlainSection, Figure and Hairline to separate readings. Keep grouped rows in Settings. See the [screen designs](design/ui-redesign/index.html).
+Start each page with a conclusion. Use Headline, PlainSection, Figure and Hairline to separate readings. Settings uses native list sections with transparent rows, page margins and thin dividers on the page canvas. See the [screen designs](design/ui-redesign/index.html).
 
 Swipe across Now to change cars. Swipe across Timeline to switch between all events, drives and charges. Time runs upwards on each day’s battery line. Right means more charge. A dashed line connects adjacent records during parking. Filtering hides parking intervals. Dragging a drive chart moves the cursor on the fixed map.
 

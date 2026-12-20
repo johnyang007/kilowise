@@ -12,7 +12,7 @@ struct OnboardingView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                SettingsPage {
+                connectionForm {
                     Section {
                         Headline(lead: locale.appString("Connect your server."), detail: locale.appString("Understand every drive."))
                             .padding(.vertical, 10)
@@ -50,6 +50,17 @@ struct OnboardingView: View {
             .disabled(model.isSaving)
         }
         .accessibilityIdentifier("onboarding-screen")
+    }
+
+    private func connectionForm<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        List {
+            Group { content() }
+                .listRowBackground(DS.surface)
+                .listRowSeparatorTint(DS.hairline)
+        }
+        .scrollContentBackground(.hidden)
+        .readableColumn()
+        .pageCanvas()
     }
 
     private var inlineActions: Bool { verticalSize == .compact || typeSize.isAccessibilitySize }

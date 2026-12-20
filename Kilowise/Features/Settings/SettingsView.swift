@@ -36,10 +36,7 @@ struct SettingsView: View {
                     versionSection
                     if !environment.isDemoMode { dataSection }
                 }
-                .listStyle(.insetGrouped)
-                .listSectionSpacing(.custom(16))
                 .contentMargins(.top, 8, for: .scrollContent)
-                .environment(\.defaultMinListRowHeight, 50)
                 .accessibilityIdentifier("settings-screen")
             }
             .pageCanvas()
@@ -92,11 +89,9 @@ struct SettingsView: View {
             Button { dismiss() } label: {
                 Text("Done")
                     .textRole(.title)
-                    .foregroundStyle(DS.textPrimary)
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 44)
-                    .modifier(ShellSurface(shape: .capsule))
-                    .contentShape(.capsule)
+                    .foregroundStyle(Tone.live.text)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .fixedSize()

@@ -263,8 +263,8 @@ struct DiagnosticEntryView: View {
                         .font(.system(.caption, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(DS.surface, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
+                        .padding(.top, 12)
+                        .overlay(alignment: .top) { Hairline() }
                 } else {
                     Text("No detail was recorded for this entry.").foregroundStyle(DS.textSecondary)
                 }

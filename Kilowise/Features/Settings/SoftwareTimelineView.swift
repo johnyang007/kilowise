@@ -23,12 +23,12 @@ struct SoftwareTimelineView: View {
                 )
             } else {
                 if message != nil { OfflineBanner() }
-                SectionCard("Version timeline", subtitle: summary) {
+                PlainSection("Version timeline", subtitle: summary) {
                     SoftwareVersionTimelineChart(periods: periods)
                 }
-                GlassCard(spacing: 0) {
+                VStack(spacing: 0) {
                     ForEach(periods) { period in
-                        if period.id != periods.first?.id { Divider().overlay(DS.hairline) }
+                        Hairline()
                         SoftwareVersionRow(period: period).padding(.vertical, 10)
                     }
                 }

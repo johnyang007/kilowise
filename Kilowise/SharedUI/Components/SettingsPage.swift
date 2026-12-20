@@ -1,15 +1,21 @@
 import SwiftUI
 
-/// A page of grouped rows: settings, and everything reached from them.
+/// Keep native form controls and scrolling sections on the same canvas as the main pages.
 struct SettingsPage<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
         List {
             Group { content }
-                .listRowBackground(DS.surface)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 8, leading: DS.pagePadding, bottom: 8, trailing: DS.pagePadding))
                 .listRowSeparatorTint(DS.hairline)
+                .listSectionSeparator(.hidden)
         }
+        .listStyle(.grouped)
+        .listSectionSpacing(.custom(16))
+        .environment(\.defaultMinListRowHeight, 50)
+        .textCase(nil)
         .scrollContentBackground(.hidden)
         .readableColumn()
         .pageCanvas()

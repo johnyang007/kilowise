@@ -254,8 +254,6 @@ struct AddServerView: View {
                     .buttonStyle(.quiet)
                     .disabled(model.isTesting)
                     .accessibilityIdentifier("test-connection")
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
                 }
             }
             .navigationTitle("Add server")
