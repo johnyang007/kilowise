@@ -13,10 +13,22 @@ struct FootprintPreviewCard: View {
     @State private var picture: Picture?
     @State private var size = CGSize.zero
 
-    private struct Picture {
+    private final class Picture {
         let image: UIImage
-        let drawing: FootprintDrawing
+        let key: FootprintPictureKey
+
+        init(image: UIImage, key: FootprintPictureKey) {
+            self.image = image
+            self.key = key
+        }
     }
+
+    private static let cache: NSCache<NSString, Picture> = {
+        let cache = NSCache<NSString, Picture>()
+        cache.countLimit = 12
+        cache.totalCostLimit = 48 * 1024 * 1024
+        return cache
+    }()
 
     private var drawing: FootprintDrawing? { FootprintDrawing(footprint, snapshot: snapshot) }
 
@@ -24,7 +36,7 @@ struct FootprintPreviewCard: View {
         let shape = RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
         Button(action: open) {
             FootprintPreviewSurface(
-                image: picture.flatMap { $0.drawing.canStandIn(for: drawing) ? $0.image : nil },
+                image: picture.flatMap { $0.key.drawing.canStandIn(for: drawing) ? $0.image : nil },
                 segments: drawing?.segments ?? [],
                 height: height
             )
@@ -46,7 +58,7 @@ struct FootprintPreviewCard: View {
         .accessibilityValue([summary, note].compactMap { $0 }.joined(separator: ". "))
         .accessibilityHint("Opens the map full screen")
         .accessibilityIdentifier("footprint-card")
-        .task(id: PictureKey(size: size, isDark: colorScheme == .dark, drawing: drawing)) {
+        .task(id: pictureKey) {
             await draw()
         }
         if case .failed = footprint {
@@ -54,19 +66,26 @@ struct FootprintPreviewCard: View {
         }
     }
 
-    private struct PictureKey: Equatable {
-        let size: CGSize
-        let isDark: Bool
-        let drawing: FootprintDrawing?
+    private var pictureKey: FootprintPictureKey? {
+        drawing.map { FootprintPictureKey(size: size, isDark: colorScheme == .dark, drawing: $0) }
     }
 
     private func draw() async {
-        guard let drawing, size.width > 1, size.height > 1 else { return }
+        guard let key = pictureKey, key.size.width > 1, key.size.height > 1 else { return }
+        let id = String(key.hashValue) as NSString
+        if let hit = Self.cache.object(forKey: id), hit.key == key {
+            picture = hit
+            return
+        }
         let image = await RoutePicture.footprint(
-            segments: drawing.segments, places: drawing.places, size: size, isDark: colorScheme == .dark
+            segments: key.drawing.segments, places: key.drawing.places, size: key.size, isDark: key.isDark
         )
         guard !Task.isCancelled else { return }
-        picture = image.map { Picture(image: $0, drawing: drawing) }
+        guard let image else { picture = nil; return }
+        let rendered = Picture(image: image, key: key)
+        let bytes = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+        Self.cache.setObject(rendered, forKey: id, cost: bytes)
+        picture = rendered
     }
 
     private var summary: String {
@@ -119,11 +138,17 @@ struct FootprintPreviewSurface: View {
     }
 }
 
+struct FootprintPictureKey: Hashable {
+    let size: CGSize
+    let isDark: Bool
+    let drawing: FootprintDrawing
+}
+
 /// What the picture on the card is a picture of.
 ///
 /// Kept with the image, because drawing one takes seconds and can fail: without
 /// it, the path for all time stayed up under the heading of the last 30 days.
-struct FootprintDrawing: Equatable, Sendable {
+struct FootprintDrawing: Hashable, Sendable {
     let period: InsightsPeriod
     let segments: [[CoordinateDTO]]
     let places: [CoordinateDTO]

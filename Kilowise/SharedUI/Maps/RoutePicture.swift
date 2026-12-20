@@ -33,10 +33,10 @@ enum RoutePicture {
         return picture(of: box.snapshot, size: size) { context in
             let line = UIColor(Tone.live.fill).resolvedColor(with: traits)
             // Each journey on its own, so a road driven often comes out brighter.
-            for (width, opacity) in [(5.0, 0.16), (1.6, 0.6)] {
+            let paths = lines.map { UIBezierPath($0, on: box.snapshot) }
+            for (width, opacity) in [(5.0, 0.16), (1.6, 0.6)] where width < 5 || paths.count <= 400 {
                 line.withAlphaComponent(opacity).setStroke()
-                for coordinates in lines {
-                    let path = UIBezierPath(coordinates, on: box.snapshot)
+                for path in paths {
                     path.lineWidth = width
                     path.stroke()
                 }

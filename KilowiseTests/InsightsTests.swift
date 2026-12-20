@@ -1,3 +1,4 @@
+import MapKit
 import SwiftData
 import SwiftUI
 import UIKit
@@ -151,6 +152,38 @@ final class InsightsFiguresTests: XCTestCase {
         XCTAssertFalse(allTime.canStandIn(for: drawing(path, .month)))
         XCTAssertFalse(allTime.canStandIn(for: drawing(.offline, .pastYear)), "A path that is gone")
         XCTAssertTrue(allTime.canStandIn(for: drawing(.ready([[.init(latitude: 1, longitude: 1), .init(latitude: 3, longitude: 3)]]), .pastYear)))
+    }
+
+    func testFootprintPictureCacheInputs() throws {
+        func key(_ period: InsightsPeriod = .month, end: Double = 2, dark: Bool = false, width: CGFloat = 300) throws -> FootprintPictureKey {
+            let snapshot = InsightsSnapshot(period: period, drives: [], charges: [], units: .metricDefaults)
+            let route = Footprint.ready([[.init(latitude: 1, longitude: 1), .init(latitude: end, longitude: 2)]])
+            return FootprintPictureKey(size: CGSize(width: width, height: 200), isDark: dark,
+                                       drawing: try XCTUnwrap(FootprintDrawing(route, snapshot: snapshot)))
+        }
+        let original = try key()
+        XCTAssertEqual(original, try key())
+        XCTAssertNotEqual(original, try key(.pastYear))
+        XCTAssertNotEqual(original, try key(end: 3))
+        XCTAssertNotEqual(original, try key(dark: true))
+        XCTAssertNotEqual(original, try key(width: 301))
+    }
+
+    @MainActor
+    func testMapKeepsOverlaysUntilThePathChanges() throws {
+        let map = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 400))
+        let coordinator = FootprintMapCanvas.Coordinator()
+        let line = [CoordinateDTO(latitude: 30, longitude: 110), CoordinateDTO(latitude: 31, longitude: 111)]
+        coordinator.updateLines([line], on: map)
+        XCTAssertEqual(map.overlays.count, 2)
+        let first = try XCTUnwrap(map.overlays.first as? MKMultiPolyline)
+        coordinator.updateLines([line], on: map)
+        XCTAssertTrue(first === map.overlays.first as? MKMultiPolyline)
+        coordinator.updateLines(Array(repeating: line, count: 5000), on: map)
+        XCTAssertEqual(map.overlays.count, 1)
+        XCTAssertEqual((map.overlays.first as? MKMultiPolyline)?.polylines.count, 5000)
+        coordinator.updateLines([], on: map)
+        XCTAssertTrue(map.overlays.isEmpty)
     }
 
     @MainActor

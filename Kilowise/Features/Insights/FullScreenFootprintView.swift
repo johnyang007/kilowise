@@ -15,7 +15,7 @@ struct FullScreenFootprintView: View {
     /// scheme set here would otherwise answer for it and never change again.
     let appearance: ColorScheme
     @State private var detent = DrawerDetent.collapsed
-    @State private var camera: MapCameraPosition = .automatic
+    @State private var camera: FootprintCamera?
     @State private var selection: VisitedPlace.ID?
     @State private var shared: ShareArtifact?
 
@@ -33,11 +33,14 @@ struct FullScreenFootprintView: View {
             ZStack(alignment: .bottom) {
                 FootprintMapCanvas(
                     segments: segments, places: snapshot.places, baseMap: baseMap,
-                    camera: $camera, selection: $selection
+                    camera: camera,
+                    padding: UIEdgeInsets(
+                        top: 8, left: isWide ? 340 + 2 * DS.pagePadding : 8,
+                        bottom: isWide ? 8 : detent.height(in: proxy.size.height, header: 76).clamped(to: 76...420),
+                        right: 8
+                    ),
+                    selection: $selection
                 )
-                // Keeps what the camera is pointed at clear of the panel.
-                .safeAreaPadding(.bottom, isWide ? 0 : detent.height(in: proxy.size.height, header: 76).clamped(to: 76...420))
-                .safeAreaPadding(.leading, isWide ? 340 + 2 * DS.pagePadding : 0)
                 if isWide {
                     sidePanel.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 } else {
@@ -62,17 +65,17 @@ struct FullScreenFootprintView: View {
 
     // MARK: - Camera
 
-    private var overview: MapCameraPosition {
+    private var overview: FootprintCamera? {
         let points = segments.flatMap { $0 }.map(\.mapCoordinate) + snapshot.places.map(\.coordinate)
-        guard !points.isEmpty else { return .automatic }
-        return .region(RoutePicture.region(for: points))
+        guard !points.isEmpty else { return nil }
+        return FootprintCamera(region: RoutePicture.region(for: points))
     }
 
     private func focus() {
         guard let selected else { return }
         withAnimation(reduceMotion ? nil : DS.stateAnimation) {
             if detent != .half { detent = .half }
-            camera = .region(MKCoordinateRegion(
+            camera = FootprintCamera(region: MKCoordinateRegion(
                 center: selected.coordinate, latitudinalMeters: 1_600, longitudinalMeters: 1_600
             ))
         }
