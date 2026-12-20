@@ -664,6 +664,7 @@
 "Vehicle %@" = "車両 %@";
 "Vehicle & data" = "車両とデータ";
 "Vehicle location" = "車両の位置";
+"Vehicle profile" = "車両情報";
 "Vehicles" = "車両";
 "Version" = "バージョン";
 "Version not reported" = "バージョンの報告なし";

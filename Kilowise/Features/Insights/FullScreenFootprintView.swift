@@ -30,17 +30,22 @@ struct FullScreenFootprintView: View {
     var body: some View {
         GeometryReader { proxy in
             let isWide = proxy.size.width >= DS.wideLayoutWidth
+            let insets = proxy.safeAreaInsets
             ZStack(alignment: .bottom) {
+                // The tiles run behind the status bar and home indicator. Keep
+                // controls and the drawer in the original safe-area layout.
                 FootprintMapCanvas(
                     segments: segments, places: snapshot.places, baseMap: baseMap,
                     camera: camera,
                     padding: UIEdgeInsets(
-                        top: 8, left: isWide ? 340 + 2 * DS.pagePadding : 8,
-                        bottom: isWide ? 8 : detent.height(in: proxy.size.height, header: 76).clamped(to: 76...420),
-                        right: 8
+                        top: insets.top + 60,
+                        left: insets.leading + (isWide ? 340 + 2 * DS.pagePadding : 8),
+                        bottom: insets.bottom + (isWide ? 8 : detent.height(in: proxy.size.height, header: 76).clamped(to: 76...420)),
+                        right: insets.trailing + 8
                     ),
                     selection: $selection
                 )
+                .ignoresSafeArea(.container)
                 if isWide {
                     sidePanel.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 } else {
@@ -52,7 +57,7 @@ struct FullScreenFootprintView: View {
                 controls(isWide: isWide).frame(maxHeight: .infinity, alignment: .top)
             }
         }
-        .background(Color.black.ignoresSafeArea())
+        .pageCanvas()
         .preferredColorScheme(baseMap.scheme(following: appearance))
         .environment(\.colorScheme, baseMap.scheme(following: appearance))
         .sheet(item: $shared) { ShareSheet(artifact: $0) }

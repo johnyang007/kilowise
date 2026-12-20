@@ -26,19 +26,25 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            SettingsPage {
-                if environment.isDemoMode { demoSection }
-                vehicleSection
-                appearanceSection
-                aboutSection
-                versionSection
-                if !environment.isDemoMode { dataSection }
+            VStack(spacing: 0) {
+                header
+                SettingsPage {
+                    if environment.isDemoMode { demoSection }
+                    vehicleSection
+                    appearanceSection
+                    aboutSection
+                    versionSection
+                    if !environment.isDemoMode { dataSection }
+                }
+                .listStyle(.insetGrouped)
+                .listSectionSpacing(.custom(16))
+                .contentMargins(.top, 8, for: .scrollContent)
+                .environment(\.defaultMinListRowHeight, 50)
+                .accessibilityIdentifier("settings-screen")
             }
+            .pageCanvas()
             .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { DismissButton() }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Destination.self) { destination in
                 switch destination {
                 case .vehicle: VehicleArchiveView()
@@ -51,7 +57,6 @@ struct SettingsView: View {
                 case .diagnostics: DiagnosticsView()
                 }
             }
-            .accessibilityIdentifier("settings-screen")
         }
         .disabled(isWorking)
         .overlay { if isWorking { WorkingOverlay() } }
@@ -81,7 +86,39 @@ struct SettingsView: View {
         }
     }
 
+    private var header: some View {
+        HStack(spacing: 12) {
+            Headline(lead: locale.appString("Settings"), role: .pageTitle)
+            Button { dismiss() } label: {
+                Text("Done")
+                    .textRole(.title)
+                    .foregroundStyle(DS.textPrimary)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 44)
+                    .modifier(ShellSurface(shape: .capsule))
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .accessibilityIdentifier("dismiss-button")
+        }
+        // Keep room for the scrolling list below this fixed header.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, DS.pagePadding)
+        .padding(.top, 20)
+        .padding(.bottom, 8)
+        .readableColumn()
+        .zIndex(1)
+    }
+
     // MARK: - Groups
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(locale.appString(title))
+            .textCase(nil)
+            .textRole(.caption)
+            .foregroundStyle(DS.textSecondary)
+    }
 
     private var demoSection: some View {
         Section {
@@ -100,18 +137,18 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("leave-demo")
         } header: {
-            Text("Demo")
+            sectionTitle("Demo")
         }
     }
 
     private var vehicleSection: some View {
-        Section("Vehicle & data") {
+        Section {
             NavigationLink(value: Destination.vehicle) {
                 SettingsLabel(
-                    title: environment.selectedVehicle?.name?.nilIfEmpty ?? "Vehicle", symbol: "car.fill",
+                    title: "Vehicle profile", symbol: "car",
                     detail: line([
-                        TeslaModelNaming.displayName(environment.selectedVehicle?.model),
-                        environment.status?.carVersions?.reportedVersion
+                        environment.selectedVehicle?.name?.nilIfEmpty,
+                        TeslaModelNaming.displayName(environment.selectedVehicle?.model)
                     ])
                 )
             }
@@ -134,9 +171,11 @@ struct SettingsView: View {
                 .accessibilityIdentifier("history-sync-settings")
             }
             NavigationLink(value: Destination.notifications) {
-                SettingsLabel(title: "Notifications", symbol: "bell.badge.fill", detail: notificationsEnabled ? "On" : "Off")
+                SettingsLabel(title: "Notifications", symbol: "bell.badge", detail: notificationsEnabled ? "On" : "Off")
             }
             .accessibilityIdentifier("notification-settings")
+        } header: {
+            sectionTitle("Vehicle & data")
         }
     }
 
@@ -166,7 +205,7 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("live-charts-settings")
         } header: {
-            Text("Look & units")
+            sectionTitle("Look & units")
         } footer: {
             SettingsNote(
                 environment.unitPreference == .automatic
@@ -177,28 +216,30 @@ struct SettingsView: View {
     }
 
     private var aboutSection: some View {
-        Section("About") {
+        Section {
             if !environment.isDemoMode {
                 Button { confirmsDemo = true } label: {
-                    SettingsLabel(title: "Explore demo data", symbol: "play.circle.fill", detail: "Your servers stay saved.")
+                    SettingsLabel(title: "Explore demo data", symbol: "play.circle", detail: "Your servers stay saved.")
                 }
                 .accessibilityIdentifier("enter-demo-settings")
             }
             NavigationLink(value: Destination.privacy) {
-                SettingsLabel(title: "Privacy", symbol: "hand.raised.fill")
+                SettingsLabel(title: "Privacy", symbol: "hand.raised")
             }
             .accessibilityIdentifier("privacy-settings")
             NavigationLink(value: Destination.about) {
-                SettingsLabel(title: "About Kilowise", symbol: "info.circle.fill")
+                SettingsLabel(title: "About Kilowise", symbol: "info.circle")
             }
             .accessibilityIdentifier("about-settings")
+        } header: {
+            sectionTitle("About")
         }
     }
 
     private var dataSection: some View {
         Section {
             Button(role: .destructive) { confirmsErase = true } label: {
-                SettingsLabel(title: "Erase all data and start over", symbol: "trash.fill", tone: .alert)
+                SettingsLabel(title: "Erase all data and start over", symbol: "trash", tone: .alert)
             }
             .accessibilityIdentifier("erase-everything")
         } footer: {
@@ -222,7 +263,7 @@ struct SettingsView: View {
             .accessibilityHint("Tap five times to turn on debug mode")
             if environment.diagnostics.isUnlocked {
                 NavigationLink(value: Destination.diagnostics) {
-                    SettingsLabel(title: "Debug", symbol: "ladybug.fill", tone: .neutral)
+                    SettingsLabel(title: "Debug", symbol: "ladybug", tone: .neutral)
                 }
                 .accessibilityIdentifier("settings-diagnostics")
             }

@@ -16,37 +16,53 @@ struct SettingsPage<Content: View>: View {
     }
 }
 
-/// A row that names something, with its symbol in a tinted square.
+/// A value normally lines up at the trailing edge. Longer values and large
+/// type get a second line with the same leading edge as the title.
 struct SettingsLabel: View {
     @Environment(\.locale) private var locale
+    @ScaledMetric(relativeTo: .body) private var iconWidth = 22.0
     let title: String
     let symbol: String
-    var tone: Tone = .live
-    /// What it is currently set to, or a word about what is inside.
+    var tone: Tone = .neutral
     var detail: String?
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             Image(systemName: symbol)
-                .font(.footnote.weight(.semibold))
+                .font(.body.weight(.medium))
                 .foregroundStyle(tone.text)
-                .frame(width: 30, height: 30)
-                .background(tone.wash, in: .rect(cornerRadius: 8, style: .continuous))
+                .frame(width: iconWidth)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(locale.appString(title))
-                    .textRole(.body)
-                    .foregroundStyle(tone == .alert ? tone.text : DS.textPrimary)
-                if let detail {
-                    Text(locale.appString(detail))
-                        .textRole(.caption)
-                        .foregroundStyle(DS.textSecondary)
+            if let detail, !detail.isEmpty {
+                let value = Text(locale.appString(detail))
+                    .textRole(.caption)
+                    .foregroundStyle(DS.textSecondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        label
+                        Spacer(minLength: 0)
+                        value
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        label
+                        value
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                label.frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(minHeight: 30)
         .padding(.vertical, 2)
         .contentShape(.rect)
+    }
+
+    private var label: some View {
+        Text(locale.appString(title))
+            .textRole(.body)
+            .foregroundStyle(tone == .alert ? tone.text : DS.textPrimary)
     }
 }
 

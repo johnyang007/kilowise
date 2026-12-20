@@ -91,6 +91,20 @@ final class ScreenshotCaptureTests: XCTestCase {
         try capture("ledger", in: directory)
     }
 
+    func testSettingsAndFullScreenFootprint() throws {
+        let directory = try directory()
+        for appearance in ["light", "dark"] {
+            let app = launchInsights("-appLanguage", "zh-Hans", "-app-appearance", appearance)
+            openSettings(in: app)
+            expect("vehicle-archive", in: app)
+            try capture("settings-\(appearance)", in: directory)
+            expect("dismiss-button", in: app).tap()
+            expect("footprint-card", in: app).tap()
+            expect("footprint-close", in: app)
+            try capture("footprint-\(appearance)", in: directory, settling: 7)
+        }
+    }
+
     /// Writes the whole screen at the device's own resolution. `settling` is how
     /// long a map is given to fetch its tiles.
     private func capture(_ name: String, in directory: URL, settling: TimeInterval = 2) throws {
