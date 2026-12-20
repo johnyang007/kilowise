@@ -9,12 +9,7 @@ struct BatteryHealthCard: View {
     let units: UnitsDTO?
 
     var body: some View {
-        GlassCard {
-            CardHeader("Battery health") {
-                // It ignores the period chosen above, and has to say so.
-                StatusPill(text: "All history")
-                DisclosureChevron()
-            }
+        PlainSection("Battery health", subtitle: "All history", opens: true) {
             if let percent = health?.healthPercent {
                 AdaptiveRow {
                     BatteryHealthFigure(percent: percent)
@@ -23,13 +18,9 @@ struct BatteryHealthCard: View {
                             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
                     }
                 }
-                AdaptiveRow {
-                    MetricTile(title: "Capacity now", value: ValueFormatting.number(health?.capacityNow, unit: "kWh"))
-                    MetricTile(title: "When new", value: ValueFormatting.number(health?.capacityNew, unit: "kWh"))
-                    MetricTile(
-                        title: "Range at 100%",
-                        value: ValueFormatting.distance(health?.maxRangeNow, units: units, digits: 0)
-                    )
+                if let drain = trend.standbyPercentPerDay {
+                    Text(locale.appFormat("Loses about %@%% a day parked", drain.formatted(.number.precision(.fractionLength(1)))))
+                        .textRole(.caption).foregroundStyle(DS.textSecondary)
                 }
             } else {
                 ChartNeedsMoreHistory(needs: "a few charges that report a range")
@@ -72,7 +63,7 @@ struct BatteryHealthDetailView: View {
             if let percent = health?.healthPercent {
                 summary(percent)
             } else {
-                GlassCard {
+                VStack {
                     EmptyState(
                         title: "Battery health unavailable",
                         message: "Not enough charging history yet.",
@@ -80,10 +71,10 @@ struct BatteryHealthDetailView: View {
                     )
                 }
             }
-            figures
             CapacityChart(trend: model.battery, capacityNew: health?.capacityNew, units: units)
             rangeChart
             StandbyChart(periods: model.battery.standby)
+            figures
             specification
         }
         .refreshable { await environment.refreshHistory() }
@@ -93,7 +84,7 @@ struct BatteryHealthDetailView: View {
     }
 
     private func summary(_ percent: Double) -> some View {
-        GlassCard(spacing: 14) {
+        VStack(alignment: .leading, spacing: 14) {
             AdaptiveRow {
                 BatteryHealthFigure(percent: percent).frame(maxWidth: .infinity, alignment: .leading)
                 StatusPill(text: "All history")
@@ -113,30 +104,30 @@ struct BatteryHealthDetailView: View {
                 title: "Capacity now",
                 value: ValueFormatting.number(health?.capacityNow, unit: "kWh"),
                 detail: loss(health?.capacityLost) { ValueFormatting.number($0, unit: "kWh") },
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Capacity when new",
                 value: ValueFormatting.number(health?.capacityNew, unit: "kWh"),
                 detail: health?.isSpecificationOverridden == true ? "Your figure" : "Derived from history",
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Range at 100%",
                 value: ValueFormatting.distance(health?.maxRangeNow, units: units, digits: 0),
                 detail: loss(health?.rangeLost) { ValueFormatting.distance($0, units: units, digits: 0) },
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Range when new",
                 value: ValueFormatting.distance(health?.maxRangeNew, units: units, digits: 0),
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Full charges",
                 value: cycles.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—",
                 detail: cycles == nil ? "Needs charging history" : "Energy charged over capacity",
-                isInset: true
+                isInset: false
             )
             MetricTile(
                 title: "Standby drain",
@@ -146,7 +137,7 @@ struct BatteryHealthDetailView: View {
                 detail: model.battery.standbyRangePerDay.map {
                     locale.appFormat("%@ a day", ValueFormatting.distance($0, units: units))
                 } ?? (model.battery.standbyPercentPerDay == nil ? "Needs longer parked spells" : nil),
-                isInset: true
+                isInset: false
             )
         }
     }
@@ -165,7 +156,7 @@ struct BatteryHealthDetailView: View {
 
     private var rangeChart: some View {
         let points = model.battery.projectedRange
-        return SectionCard("Range at a full charge", subtitle: "Weekly, as the car rates it") {
+        return PlainSection("Range at a full charge", subtitle: "Weekly, as the car rates it") {
             if points.count > 2 {
                 TelemetryLineChart(
                     series: TelemetrySeries(
@@ -185,7 +176,7 @@ struct BatteryHealthDetailView: View {
 
     private var specification: some View {
         NavigationLink { VehicleSpecificationView() } label: {
-            GlassCard {
+            VStack {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Correct the factory figures").textRole(.title).foregroundStyle(DS.textPrimary)
@@ -249,7 +240,7 @@ private struct CapacityChart: View {
     }
 
     var body: some View {
-        SectionCard("Capacity by distance driven", subtitle: "Estimated at the end of each charge") {
+        PlainSection("Capacity by distance driven", subtitle: "Estimated at the end of each charge") {
             if trend.observations.count < 4 {
                 ChartNeedsMoreHistory(
                     needs: "4 charges that each report a range",
@@ -376,7 +367,7 @@ private struct StandbyChart: View {
     }
 
     var body: some View {
-        SectionCard("Standby drain", subtitle: "Spells of six hours or more without driving or charging") {
+        PlainSection("Standby drain", subtitle: "Spells of six hours or more without driving or charging") {
             if periods.count < 3 {
                 ChartNeedsMoreHistory(needs: "three parked spells of six hours or more")
             } else {

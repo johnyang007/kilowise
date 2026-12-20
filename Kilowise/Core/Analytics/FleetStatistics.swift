@@ -333,6 +333,7 @@ struct ChargingSite: Identifiable, Equatable, Sendable {
     let longitude: Double
     let energyAdded: Double
     let sessions: Int
+    var cost: Double? = nil
     /// Share of all charging energy delivered at this site, 0...1.
     let share: Double
 }
@@ -367,6 +368,7 @@ enum ChargingSiteBuilder {
                 longitude: group.compactMap(\.coordinate?.longitude).reduce(0, +) / count,
                 energyAdded: energy,
                 sessions: group.count,
+                cost: ChargeTotals(group).cost,
                 share: energy / total
             )
         }

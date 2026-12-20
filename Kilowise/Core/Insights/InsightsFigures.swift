@@ -25,6 +25,17 @@ enum InsightsPeriod: String, CaseIterable, Sendable {
         }
     }
 
+    func previousRange(now: Date, calendar: Calendar) -> Range<Date>? {
+        guard let current = range(now: now, calendar: calendar) else { return nil }
+        if self == .year {
+            guard let start = calendar.date(byAdding: .year, value: -1, to: current.lowerBound),
+                  let end = calendar.date(byAdding: .year, value: -1, to: current.upperBound) else { return nil }
+            return start..<end
+        }
+        guard let start = calendar.date(byAdding: .day, value: self == .month ? -30 : -365, to: current.lowerBound) else { return nil }
+        return start..<current.lowerBound
+    }
+
     /// How wide one column of a chart is. A month of months is two columns.
     var column: Calendar.Component { self == .month ? .day : .month }
 }
@@ -113,6 +124,7 @@ struct InsightsSnapshot: Equatable, Sendable {
     let temperatures: [TemperatureBand]
     let places: [VisitedPlace]
     let sites: [ChargingSite]
+    let comparison: PeriodComparison?
 
     init(
         period: InsightsPeriod, drives: [DriveEntry], charges: [ChargeEntry], units: UnitsDTO,
@@ -123,6 +135,7 @@ struct InsightsSnapshot: Equatable, Sendable {
             guard let range else { return true }
             return date.map(range.contains) ?? false
         }
+        let history = (drives, charges)
         let drives = drives.filter { isIncluded($0.start) }
         let charges = charges.filter { isIncluded($0.start) }
         self.period = period
@@ -132,5 +145,62 @@ struct InsightsSnapshot: Equatable, Sendable {
         temperatures = TemperatureBand.bands(drives, units: units)
         places = VisitedPlacesModel.places(from: VisitedPlacesModel.visits(drives.map(\.stops)), limit: .max)
         sites = ChargingSiteBuilder.sites(from: charges)
+        if let range, let previous = period.previousRange(now: now, calendar: calendar) {
+            comparison = PeriodComparison(
+                history: history, previous: previous, start: range.lowerBound, places: places,
+                drives: drives, charges: charges, currentCost: self.charges.cost, units: units
+            )
+        } else { comparison = nil }
+    }
+}
+
+/// Computed with the snapshot, off the main actor. Missing prices and readings
+/// never become zero, and a new place is checked against all earlier visits.
+struct PeriodComparison: Equatable, Sendable {
+    let previousDrives: DriveTotals
+    let previousCharges: ChargeTotals
+    let previousFast: Int
+    let currentFast: Int
+    let savings: Double?
+    let newPlaces: Set<String>
+    let temperatureChange: Double?
+
+    init?(
+        history: ([DriveEntry], [ChargeEntry]), previous: Range<Date>, start: Date,
+        places: [VisitedPlace], drives: [DriveEntry], charges: [ChargeEntry], currentCost: Double?, units: UnitsDTO
+    ) {
+        let (allDrives, allCharges) = history
+        let first = (allDrives.compactMap(\.start) + allCharges.compactMap(\.start)).min()
+        guard let first, first <= previous.lowerBound else { return nil }
+        let oldDrives = allDrives.filter { $0.start.map(previous.contains) == true }
+        let oldCharges = allCharges.filter { $0.start.map(previous.contains) == true }
+        previousDrives = DriveTotals(oldDrives)
+        previousCharges = ChargeTotals(oldCharges)
+        previousFast = oldCharges.filter { $0.kind == .fast }.count
+        currentFast = charges.filter { $0.kind == .fast }.count
+        if let currentCost, let old = previousCharges.cost {
+            savings = old - currentCost
+        } else { savings = nil }
+
+        func average(_ entries: [DriveEntry]) -> Double? {
+            let values = entries.compactMap { units.displayTemperature($0.outsideTemperature) }
+            return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+        }
+        if let current = average(drives), let old = average(oldDrives) {
+            temperatureChange = current - old
+        } else { temperatureChange = nil }
+
+        // Index latitude bands so long histories don't need a full scan per place.
+        let band = VisitedPlacesModel.mergeRadiusMetres / 111_320
+        let prior = allDrives.flatMap(\.stops).filter { $0.isPlausible && $0.date < start }
+        let buckets = Dictionary(grouping: prior) { Int(floor($0.latitude / band)) }
+        newPlaces = Set(places.compactMap { place -> String? in
+            let point = VisitedEndpoint(date: place.lastVisit, label: nil, latitude: place.latitude, longitude: place.longitude)
+            let key = Int(floor(place.latitude / band))
+            for i in (key - 1)...(key + 1) {
+                if buckets[i]?.contains(where: { point.metres(to: $0) <= VisitedPlacesModel.mergeRadiusMetres }) == true { return nil }
+            }
+            return place.id
+        })
     }
 }

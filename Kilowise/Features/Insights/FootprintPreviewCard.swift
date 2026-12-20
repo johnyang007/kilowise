@@ -108,6 +108,9 @@ struct FootprintPreviewCard: View {
     private var badge: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Footprint").textRole(.micro).foregroundStyle(DS.textSecondary)
+            if let added = snapshot.comparison?.newPlaces, !added.isEmpty {
+                Text(locale.appFormat("New places: %@", added.count.formatted())).textRole(.caption).foregroundStyle(Tone.live.text)
+            }
             Text(summary).textRole(.title).foregroundStyle(DS.textPrimary)
             if let note {
                 Label(note, systemImage: "icloud.slash").textRole(.micro).foregroundStyle(Tone.fast.text)

@@ -9,6 +9,7 @@ struct InsightsHomeView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
     @Environment(ShellModel.self) private var shell
     @Binding var period: InsightsPeriod
     @State private var day = Calendar.current.startOfDay(for: .now)
@@ -73,6 +74,14 @@ struct InsightsHomeView: View {
 
     @ViewBuilder private func content(isWide: Bool) -> some View {
         if let snapshot = model.snapshot {
+            VStack(alignment: .leading, spacing: 6) {
+                Headline(lead: overview(snapshot))
+                Text(line([environment.selectedVehicle?.name, locale.appString(snapshot.period.title),
+                           snapshot.comparison == nil ? nil : locale.appString("vs. previous period")]))
+                    .textRole(.caption).foregroundStyle(DS.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 10)
             if let coverage = model.coverage { HistoryNotice(text: coverage, vehicle: vehicleKey) }
             FootprintPreviewCard(
                 snapshot: snapshot, footprint: model.footprint, height: isWide ? 380 : 260,
@@ -85,14 +94,28 @@ struct InsightsHomeView: View {
                     VStack(spacing: DS.cardSpacing) { figures(snapshot) }.frame(maxWidth: .infinity)
                 }
             } else {
-                battery
                 figures(snapshot)
+                battery
             }
         } else {
             SkeletonCard(height: 260)
             SkeletonCard(height: 170)
             SkeletonCard(height: 170)
         }
+    }
+
+    private func overview(_ snapshot: InsightsSnapshot) -> String {
+        if let comparison = snapshot.comparison, comparison.previousDrives.count > 0,
+           snapshot.drives.distance > comparison.previousDrives.distance, let savings = comparison.savings, savings > 0 {
+            return locale.appString("Drove farther and spent less.")
+        }
+        if snapshot.drives.count > 0 {
+            return locale.appFormat("Drove %@.", ValueFormatting.distance(snapshot.drives.distance, units: environment.statusUnits, digits: 0))
+        }
+        if snapshot.charges.count > 0 {
+            return locale.appFormat("Added %@.", ValueFormatting.energy(snapshot.charges.energyAdded))
+        }
+        return locale.appString("No records yet.")
     }
 
     private var vehicleKey: String {
@@ -110,7 +133,7 @@ struct InsightsHomeView: View {
     }
 
     @ViewBuilder private func figures(_ snapshot: InsightsSnapshot) -> some View {
-        Button { shell.open(InsightsRoute.charging) } label: { ChargingLedgerCard(totals: snapshot.charges) }
+        Button { shell.open(InsightsRoute.charging) } label: { ChargingLedgerCard(snapshot: snapshot) }
             .buttonStyle(TapOnlyButtonStyle())
             .accessibilityIdentifier("charging-ledger-card")
         Button { shell.open(InsightsRoute.driving) } label: {

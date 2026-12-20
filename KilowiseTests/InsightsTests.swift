@@ -38,6 +38,41 @@ private func charge(_ id: Int, _ start: Date?, added: Double = 20, isFast: Bool 
 final class InsightsFiguresTests: XCTestCase {
     private let now = at(5, 20, hour: 9)
 
+    func testComparisonBoundsAreAdjacentAndYearUsesSameDates() throws {
+        let month = try XCTUnwrap(InsightsPeriod.month.previousRange(now: now, calendar: shanghai))
+        XCTAssertEqual(month, at(3, 22, hour: 0)..<at(4, 21, hour: 0))
+        let year = try XCTUnwrap(InsightsPeriod.year.previousRange(now: now, calendar: shanghai))
+        XCTAssertEqual(year, at(2025, 1, 1, hour: 0)..<at(2025, 5, 21, hour: 0))
+    }
+
+    func testComparisonsNeedHistoryAndActualPrices() throws {
+        func snapshot(_ charges: [ChargeEntry]) -> InsightsSnapshot {
+            InsightsSnapshot(period: .month, drives: [], charges: charges, units: .metricDefaults, now: now, calendar: shanghai)
+        }
+        XCTAssertNil(snapshot([charge(1, at(4, 1))]).comparison)
+        let old = charge(1, at(1, 1))
+        let prior = [old, charge(2, at(4, 20)), charge(3, at(4, 2), isFast: true)]
+        XCTAssertNil(snapshot(prior).comparison?.savings)
+        let comparison = try XCTUnwrap(snapshot(prior + [charge(4, at(4, 21))]).comparison)
+        XCTAssertEqual(comparison.savings, 5)
+        XCTAssertEqual(comparison.previousFast, 1)
+        XCTAssertEqual(comparison.currentFast, 0)
+    }
+
+    func testNewPlacesUseEarlierHistoryBeyondThePreviousPeriod() throws {
+        func stop(_ date: Date, _ lat: Double) -> VisitedEndpoint {
+            VisitedEndpoint(date: date, label: nil, latitude: lat, longitude: 121)
+        }
+        let drives = [
+            drive(1, at(1, 1), stops: [stop(at(1, 1), 31)]),
+            drive(2, at(5, 1), stops: [stop(at(5, 1), 31.0005)]),
+            drive(3, at(5, 2), stops: [stop(at(5, 2), 31.01)])
+        ]
+        let snapshot = InsightsSnapshot(period: .month, drives: drives, charges: [], units: .metricDefaults, now: now, calendar: shanghai)
+        let ids = try XCTUnwrap(snapshot.comparison?.newPlaces)
+        XCTAssertEqual(snapshot.places.filter { ids.contains($0.id) }.map(\.latitude), [31.01])
+    }
+
     // MARK: - Period
 
     func testThirtyDaysIncludesTodayAndEndsAtTheNextMidnight() throws {

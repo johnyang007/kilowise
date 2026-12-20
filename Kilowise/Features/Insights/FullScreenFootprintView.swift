@@ -130,7 +130,7 @@ struct FullScreenFootprintView: View {
 
     private var list: some View {
         FootprintPlaceList(
-            places: snapshot.places,
+            places: snapshot.places, newPlaces: snapshot.comparison?.newPlaces ?? [],
             selected: selected,
             origin: origin,
             units: environment.statusUnits,
@@ -146,7 +146,7 @@ struct FullScreenFootprintView: View {
             VStack(spacing: 14) {
                 header
                 FootprintPlaceList(
-                    places: snapshot.places, selected: selected, origin: origin, units: environment.statusUnits,
+                    places: snapshot.places, newPlaces: snapshot.comparison?.newPlaces ?? [], selected: selected, origin: origin, units: environment.statusUnits,
                     canSend: environment.canSendToCar, isComplete: true, select: { selection = $0 }, send: send
                 )
             }
@@ -185,6 +185,7 @@ private extension Comparable {
 private struct FootprintPlaceList: View {
     @Environment(\.locale) private var locale
     let places: [VisitedPlace]
+    let newPlaces: Set<String>
     let selected: VisitedPlace?
     let origin: CLLocationCoordinate2D?
     let units: UnitsDTO?
@@ -310,7 +311,10 @@ private struct FootprintPlaceList: View {
                 .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(destination.name).textRole(.body).foregroundStyle(DS.textPrimary).lineLimit(2)
+                HStack {
+                    Text(destination.name).textRole(.body).foregroundStyle(DS.textPrimary).lineLimit(2)
+                    if newPlaces.contains(destination.id) { StatusPill(text: "New", tone: .live) }
+                }
                 Text(
                     isComplete && order == .nearest && origin != nil
                         ? line([FootprintText.visits(destination.visits, locale: locale), away(destination)])

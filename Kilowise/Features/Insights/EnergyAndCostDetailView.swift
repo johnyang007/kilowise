@@ -2,22 +2,77 @@ import Charts
 import MapKit
 import SwiftUI
 
-// MARK: - Cards
-
-/// What the period's charging cost, on the insights page.
-struct ChargingLedgerCard: View {
-    let totals: ChargeTotals
+/// Two periods on one scale. Keep the actual values beside each bar.
+private struct ComparisonBars: View {
+    @Environment(\.locale) private var locale
+    let period: InsightsPeriod
+    let current: Double
+    let previous: Double
+    let tone: Tone
+    let format: (Double) -> String
 
     var body: some View {
-        GlassCard {
-            CardHeader("Charging ledger") { DisclosureChevron() }
-            AdaptiveRow {
-                MetricTile(title: "Total cost", value: ValueFormatting.chargeCost(totals.cost))
-                MetricTile(title: "Energy added", value: ValueFormatting.energy(totals.energyAdded))
-                MetricTile(title: "Sessions", value: totals.count.formatted())
-            }
-            if let share = totals.fastShare { ChargeKindBar(fastShare: share) }
+        VStack(spacing: 8) {
+            row(locale.appString(period.title), current, tone.fill)
+            row(locale.appString("Previous period"), previous, DS.textTertiary)
         }
+    }
+
+    private func row(_ title: String, _ value: Double, _ color: Color) -> some View {
+        AdaptiveRow {
+            Text(title).textRole(.caption).foregroundStyle(DS.textSecondary)
+            GeometryReader { proxy in
+                Capsule().fill(color)
+                    .frame(width: proxy.size.width * max(0, value) / max(current, previous, 0.001))
+            }
+            .frame(height: 7)
+            .accessibilityHidden(true)
+            Text(format(value)).textRole(.body).fontWeight(.medium).layoutPriority(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private extension InsightsSnapshot {
+    func spending(_ locale: Locale) -> String {
+        guard let savings = comparison?.savings, abs(savings) >= 0.01 else {
+            return charges.cost.map { locale.appFormat("Spent %@.", ValueFormatting.currency($0)) }
+                ?? locale.appString(charges.count > 0 ? "No prices recorded" : "No charges in this period")
+        }
+        let amount = ValueFormatting.currency(abs(savings))
+        return savings > 0 ? locale.appFormat("Saved %@.", amount) : locale.appFormat("Spent %@ more.", amount)
+    }
+
+    func consumption(_ locale: Locale, units: UnitsDTO?) -> String {
+        guard let current = drives.efficiency, let previous = comparison?.previousDrives.efficiency, previous > 0 else {
+            return drives.efficiency == nil ? locale.appString(drives.count == 0 ? "No drives in this period" : "Not recorded")
+                : averageUse(drives, units: units)
+        }
+        let difference = current / previous - 1
+        let percent = ValueFormatting.percentage(abs(difference))
+        if abs(difference) < 0.0005 { return averageUse(drives, units: units) }
+        return difference > 0 ? locale.appFormat("Consumption rose %@.", percent) : locale.appFormat("Consumption fell %@.", percent)
+    }
+}
+
+struct ChargingLedgerCard: View {
+    @Environment(\.locale) private var locale
+    let snapshot: InsightsSnapshot
+
+    var body: some View {
+        PlainSection("Charging ledger", opens: true) {
+            Headline(lead: snapshot.spending(locale), role: .metric)
+            if let old = snapshot.comparison, let previous = old.previousCharges.cost, let current = snapshot.charges.cost {
+                Text(locale.appFormat("Fast charges: %1$@, previously %2$@.", old.currentFast.formatted(), old.previousFast.formatted()))
+                    .textRole(.caption).foregroundStyle(DS.textSecondary)
+                ComparisonBars(period: snapshot.period, current: current, previous: previous, tone: .charge) {
+                    ValueFormatting.currency($0)
+                }
+            } else if let share = snapshot.charges.fastShare {
+                ChargeKindBar(fastShare: share)
+            }
+        }
+        .multilineTextAlignment(.leading)
     }
 }
 
@@ -55,18 +110,22 @@ struct DrivingEfficiencyCard: View {
     let snapshot: InsightsSnapshot
     let units: UnitsDTO?
 
+    @Environment(\.locale) private var locale
+
     var body: some View {
-        GlassCard {
-            CardHeader("Driving and consumption") { DisclosureChevron() }
-            AdaptiveRow {
-                MetricTile(
-                    title: "Distance", value: ValueFormatting.distance(snapshot.drives.distance, units: units, digits: 0)
-                )
-                MetricTile(title: "Average use", value: averageUse(snapshot.drives, units: units))
-                MetricTile(title: "Drives", value: snapshot.drives.count.formatted())
-            }
-            Extremes(snapshot: snapshot, units: units)
+        PlainSection("Driving and consumption", opens: true) {
+            Headline(lead: snapshot.consumption(locale, units: units), role: .metric)
+            if let old = snapshot.comparison, let previous = old.previousDrives.efficiency, let current = snapshot.drives.efficiency {
+                if let change = old.temperatureChange {
+                    Text(locale.appFormat("Average temperature change: %@", ValueFormatting.number(change, unit: (units ?? .metricDefaults).temperatureSymbol)))
+                        .textRole(.caption).foregroundStyle(DS.textSecondary)
+                }
+                ComparisonBars(period: snapshot.period, current: current, previous: previous, tone: .live) {
+                    ValueFormatting.efficiency($0, units: units, digits: 0)
+                }
+            } else { Extremes(snapshot: snapshot, units: units) }
         }
+        .multilineTextAlignment(.leading)
     }
 }
 
@@ -94,7 +153,7 @@ private struct Extremes: View {
             title: title,
             value: averageUse(column.drives, units: units),
             detail: name(of: column, in: snapshot.period, locale: locale),
-            isInset: true
+            isInset: false
         )
     }
 }
@@ -120,7 +179,7 @@ struct ChargingLedgerView: View {
             if let snapshot = model.snapshot, snapshot.charges.count > 0 {
                 page(snapshot)
             } else {
-                GlassCard {
+                VStack {
                     EmptyState(
                         title: "No charges in this period",
                         message: "Choose a longer period to see more.",
@@ -140,23 +199,26 @@ struct ChargingLedgerView: View {
         // look broken, so cost leads only where there is some.
         let hasCost = (totals.cost ?? 0) > 0
         let measure = chosen ?? (hasCost ? .cost : .energy)
-        GlassCard {
-            CardHeader(snapshot.period.title)
+        Headline(lead: snapshot.spending(locale), detail: locale.appString(snapshot.period.title))
+        PlainSection("Charging type") {
+            if let old = snapshot.comparison {
+                Text(locale.appFormat("Fast charges: %1$@, previously %2$@.", old.currentFast.formatted(), old.previousFast.formatted()))
+                    .textRole(.body)
+            }
             if let share = totals.fastShare { ChargeKindBar(fastShare: share) }
         }
         TileGrid {
-            MetricTile(title: "Total cost", value: ValueFormatting.chargeCost(totals.cost), isInset: true)
-            MetricTile(title: "Energy added", value: ValueFormatting.energy(totals.energyAdded), isInset: true)
-            MetricTile(title: "Sessions", value: totals.count.formatted(), isInset: true)
+            MetricTile(title: "Total cost", value: ValueFormatting.chargeCost(totals.cost), isInset: false)
+            MetricTile(title: "Energy added", value: ValueFormatting.energy(totals.energyAdded), isInset: false)
+            MetricTile(title: "Sessions", value: totals.count.formatted(), isInset: false)
             MetricTile(
                 title: "Average price",
                 value: hasCost
                     ? totals.pricePerKWh.map { locale.appFormat("%@/kWh", ValueFormatting.currency($0)) } ?? "—" : "—",
-                isInset: true
+                isInset: false
             )
         }
-        GlassCard {
-            CardHeader(snapshot.period.column == .day ? "By day" : "By month")
+        PlainSection(snapshot.period.column == .day ? "By day" : "By month") {
             SegmentedCapsule(
                 selection: Binding(get: { measure }, set: { chosen = $0 }),
                 options: [
@@ -203,7 +265,7 @@ struct ChargingLedgerView: View {
     }
 
     private func breakdown(_ snapshot: InsightsSnapshot) -> some View {
-        SectionCard("Breakdown") {
+        PlainSection("Breakdown") {
             LazyVStack(spacing: 12) {
                 ForEach(snapshot.columns.reversed().filter { $0.charges.count > 0 }) { column in
                     DetailRow(
@@ -233,14 +295,14 @@ private struct ChargingMapCard: View {
     @State private var fullScreenPosition = MapCameraPosition.automatic
 
     var body: some View {
-        SectionCard("Charging places", subtitle: "Sized by the energy added there") {
+        PlainSection("Charging places", subtitle: "Sized by the energy added there") {
             if sites.isEmpty {
                 ChartNeedsMoreHistory(needs: "a charge that reports where it was")
             } else {
                 preview
                     .fullScreenCover(isPresented: $isShowingMap) { fullScreenMap }
                 VStack(spacing: 12) {
-                    ForEach(sites.prefix(8)) { DetailRow(title: $0.name, value: reading($0)) }
+                    ForEach(sites) { DetailRow(title: $0.name, value: reading($0)) }
                 }
             }
         }
@@ -311,7 +373,7 @@ private struct ChargingMapCard: View {
     }
 
     private func reading(_ site: ChargingSite) -> String {
-        line([ValueFormatting.energy(site.energyAdded), ValueFormatting.percentage(site.share, digits: 0)])
+        line([site.sessions.formatted() + "×", ValueFormatting.energy(site.energyAdded), site.cost.map { ValueFormatting.currency($0) }, ValueFormatting.percentage(site.share, digits: 0)])
     }
 }
 
@@ -351,7 +413,7 @@ struct DrivingEfficiencyView: View {
             if let snapshot = model.snapshot, snapshot.drives.count > 0 {
                 page(snapshot)
             } else {
-                GlassCard {
+                VStack {
                     EmptyState(
                         title: "No drives in this period",
                         message: "Choose a longer period to see more.",
@@ -367,27 +429,26 @@ struct DrivingEfficiencyView: View {
 
     @ViewBuilder private func page(_ snapshot: InsightsSnapshot) -> some View {
         let totals = snapshot.drives
-        GlassCard {
-            CardHeader(snapshot.period.title)
+        Headline(lead: snapshot.consumption(locale, units: units), detail: locale.appString(snapshot.period.title))
+        VStack {
             Extremes(snapshot: snapshot, units: units)
         }
         TileGrid {
             MetricTile(
-                title: "Distance", value: ValueFormatting.distance(totals.distance, units: units, digits: 0), isInset: true
+                title: "Distance", value: ValueFormatting.distance(totals.distance, units: units, digits: 0), isInset: false
             )
             MetricTile(
-                title: "Average use", value: averageUse(totals, units: units), detail: "Weighted by distance", isInset: true
+                title: "Average use", value: averageUse(totals, units: units), detail: "Weighted by distance", isInset: false
             )
-            MetricTile(title: "Energy used", value: ValueFormatting.energy(totals.energy), isInset: true)
+            MetricTile(title: "Energy used", value: ValueFormatting.energy(totals.energy), isInset: false)
             MetricTile(
                 title: "Time driving", value: ValueFormatting.duration(minutes: totals.minutes),
                 detail: totals.count == 1
                     ? locale.appString("1 drive") : locale.appFormat("%@ drives", totals.count.formatted()),
-                isInset: true
+                isInset: false
             )
         }
-        GlassCard {
-            CardHeader(snapshot.period.column == .day ? "By day" : "By month")
+        PlainSection(snapshot.period.column == .day ? "By day" : "By month") {
             SegmentedCapsule(selection: $measure, options: [
                 .init(value: .distance, title: "Distance", name: "distance"),
                 .init(value: .use, title: "Consumption", name: "use")
@@ -450,7 +511,7 @@ private struct TemperatureChart: View {
     }
 
     var body: some View {
-        SectionCard("Consumption by outside temperature") {
+        PlainSection("Consumption by outside temperature") {
             if bands.count < 2 {
                 ChartNeedsMoreHistory(needs: "drives in more than one range of temperatures")
             } else {
