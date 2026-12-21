@@ -354,7 +354,6 @@ struct PlaceMap: View {
             .allowsHitTesting(false)
             // Centres the car below the name, which was drawn across it.
             .safeAreaPadding(.top, 40)
-            .saturation(isStale ? 0 : 1)
             .frame(height: height)
             // The top corner: the bottom one is where the map credits its source.
             .overlay(alignment: .topLeading) {

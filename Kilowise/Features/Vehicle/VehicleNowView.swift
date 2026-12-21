@@ -313,7 +313,6 @@ private struct BesideMap: View {
                 .annotationTitles(.hidden)
         }
         .mapStyle(.standard(emphasis: .muted))
-        .saturation(isStale ? 0 : 1)
         .ignoresSafeArea()
         .overlay(alignment: .topLeading) {
             Button(action: open) { MapPill(text: text) }
