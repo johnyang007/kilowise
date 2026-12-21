@@ -34,7 +34,6 @@ struct FootprintPreviewCard: View {
     private var drawing: FootprintDrawing? { FootprintDrawing(footprint, snapshot: snapshot) }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
         let request = FootprintPreviewRequest(
             key: pictureKey, isActive: scenePhase == .active, revision: environment.historyRevision
         )
@@ -53,11 +52,9 @@ struct FootprintPreviewCard: View {
                 // Clear of the map's attribution, which has to stay readable.
                 badge.padding(.leading, 12).padding(.bottom, 30)
             }
-            .clipShape(shape)
-            .overlay { shape.strokeBorder(DS.hairline, lineWidth: 1) }
-            .contentShape(shape)
         }
         .buttonStyle(TapOnlyButtonStyle())
+        .pageMap(cornerRadius: DS.cardRadius, bordered: true)
         .accessibilityLabel("Footprint")
         .accessibilityValue([summary, note].compactMap { $0 }.joined(separator: ". "))
         .accessibilityHint("Opens the map full screen")

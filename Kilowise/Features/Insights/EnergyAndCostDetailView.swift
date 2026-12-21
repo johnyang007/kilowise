@@ -313,8 +313,7 @@ private struct ChargingMapCard: View {
     }
 
     private var preview: some View {
-        let shape = RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
-        return Button {
+        Button {
             fullScreenPosition = overview(.fullScreen)
             isShowingMap = true
         } label: {
@@ -322,12 +321,11 @@ private struct ChargingMapCard: View {
                 .allowsHitTesting(false)
                 .frame(height: 340)
                 .overlay(alignment: .topTrailing) {
-                    FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(10)
+                    FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(12)
                 }
-                .clipShape(shape)
-                .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .pageMap()
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Charging places")

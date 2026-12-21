@@ -324,7 +324,63 @@ struct DetailPage<Content: View>: View {
                 .padding(.vertical, 8)
                 .readableColumn(maximumWidth)
         }
+        .pageEdges(readableWidth: maximumWidth)
         .pageCanvas()
+    }
+}
+
+private struct PageReachesEdgesKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether the page's column spans the window, so that only the page
+    /// margins stand between its content and the window's edges.
+    var pageReachesEdges: Bool {
+        get { self[PageReachesEdgesKey.self] }
+        set { self[PageReachesEdgesKey.self] = newValue }
+    }
+}
+
+private struct PageEdgesReader: ViewModifier {
+    let readableWidth: CGFloat
+    @State private var reachesEdges = false
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: Bool.self, of: { $0.size.width <= readableWidth }) { reachesEdges = $0 }
+            .environment(\.pageReachesEdges, reachesEdges)
+    }
+}
+
+extension View {
+    /// Measures the page, for content that runs edge to edge when the column does.
+    /// `readableWidth` is the one the page's column is limited to.
+    func pageEdges(readableWidth: CGFloat) -> some View {
+        modifier(PageEdgesReader(readableWidth: readableWidth))
+    }
+
+    /// A map in a page, out past the page margins to the window's edges with
+    /// square corners. Where the column stops short of the edges, as in a wide
+    /// window, it stays a rounded card inside the margins instead.
+    func pageMap(cornerRadius: CGFloat = DS.insetRadius, bordered: Bool = false) -> some View {
+        modifier(PageMapShape(cornerRadius: cornerRadius, bordered: bordered))
+    }
+}
+
+private struct PageMapShape: ViewModifier {
+    @Environment(\.pageReachesEdges) private var reachesEdges
+    let cornerRadius: CGFloat
+    /// Outlines the card. An edge-to-edge map has no edges to outline.
+    let bordered: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: reachesEdges ? 0 : cornerRadius, style: .continuous)
+        content
+            .clipShape(shape)
+            .overlay { if bordered && !reachesEdges { shape.strokeBorder(DS.hairline, lineWidth: 1) } }
+            .contentShape(shape)
+            .padding(.horizontal, reachesEdges ? -DS.pagePadding : 0)
     }
 }
 

@@ -28,6 +28,7 @@ struct InsightsHomeView: View {
                     .padding(.bottom, 16)
                     .readableColumn(isWide ? DS.wideReadableWidth : DS.readableWidth)
                 }
+                .pageEdges(readableWidth: isWide ? DS.wideReadableWidth : DS.readableWidth)
                 .refreshable {
                     await environment.refreshStatus()
                     await environment.refreshHistory()

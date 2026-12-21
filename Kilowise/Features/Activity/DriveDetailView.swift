@@ -676,7 +676,6 @@ private struct RouteMap: View {
     @State private var camera = MapCameraPosition.automatic
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: DS.insetRadius, style: .continuous)
         Button(action: open) {
             // Keep the route and camera still. Only the projected dot moves during a drag.
             MapReader { proxy in
@@ -693,10 +692,11 @@ private struct RouteMap: View {
             .onAppear { camera = RouteMapContent.overview(of: route) }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .topTrailing) {
-                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(10)
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(12)
             }
-            .clipShape(shape)
-            .contentShape(shape)
+            // Edge to edge like every map in a page, so square at the window's edges.
+            .clipped()
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Drive route from start to end")
