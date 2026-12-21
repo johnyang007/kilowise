@@ -32,7 +32,13 @@ final class VehicleStatusCache {
     }
 
     func load(serverID: UUID, carID: Int) -> CachedVehicleStatus? {
-        read(key: Self.key(serverID: serverID, carID: carID))
+        guard let cached = read(key: Self.key(serverID: serverID, carID: carID)) else { return nil }
+        guard cached.status.isDriving,
+              Date.now.timeIntervalSince(cached.fetchedAt) >= VehicleStatus.driveTimeout else { return cached }
+        return CachedVehicleStatus(
+            status: cached.status.offlineSnapshot(lastSeen: cached.fetchedAt),
+            units: cached.units, fetchedAt: cached.fetchedAt
+        )
     }
 
     private func read(key: String) -> CachedVehicleStatus? {

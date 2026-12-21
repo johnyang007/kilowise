@@ -36,6 +36,9 @@ struct LiveMapScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { if mode == .map { readout } }
         .onAppear { environment.setLiveMapActive(true) }
         .onDisappear { environment.setLiveMapActive(false) }
+        .onChange(of: environment.isLiveDriving) {
+            if !environment.isLiveDriving { dismiss() }
+        }
         // Contained rather than named outright: an identifier on a view wrapping
         // controls is inherited by all of them, and the close button ends up
         // called after the screen.
@@ -98,7 +101,7 @@ struct LiveMapScreen: View {
         let largeText = typeSize.isAccessibilitySize
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                LiveIndicator(isStreaming: environment.isStreamingLive)
+                LiveIndicator(isStreaming: environment.hasLiveVehicleData)
                     .layoutPriority(1)
                 if let place = environment.livePlace.name {
                     Text(place)
@@ -159,7 +162,7 @@ private struct LiveInstruments: View {
             VStack(spacing: DS.cardSpacing) {
                 GlassCard(spacing: 14) {
                     AdaptiveRow {
-                        LiveIndicator(isStreaming: environment.isStreamingLive)
+                        LiveIndicator(isStreaming: environment.hasLiveVehicleData)
                         Spacer(minLength: 0)
                         if let mode = status?.selfDrivingMode { SelfDrivingBadge(mode: mode) }
                         if let gear = status?.drivingDetails?.shiftState?.nilIfEmpty { ShiftStateBadge(gear: gear) }

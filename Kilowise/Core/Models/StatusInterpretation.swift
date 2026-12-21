@@ -106,9 +106,25 @@ extension VehicleStatus {
     /// on some installs, and the shift position is what actually distinguishes a
     /// journey from a car sitting awake on a driveway.
     var isDriving: Bool {
+        // Broker fields arrive independently. An old gear can outlive the
+        // connection, and "driving" can outlive the shift into Park.
+        guard !isPositivelyNotDriving else { return false }
         if state?.lowercased() == "driving" { return true }
         guard let shift = drivingDetails?.shiftState?.uppercased() else { return false }
         return ["D", "R", "N"].contains(shift)
+    }
+
+    /// Two foreground polling intervals. A stopped car may send no changes
+    /// for a while, but a minute-old drive cannot supply live instruments.
+    static let driveTimeout: TimeInterval = 60
+
+    func offlineSnapshot(lastSeen: Date?) -> VehicleStatus {
+        VehicleStatus(
+            displayName: displayName, state: "offline", stateSince: lastSeen.map(FlexibleDate.init),
+            odometer: odometer, carStatus: nil, carDetails: carDetails, carGeodata: carGeodata,
+            carVersions: carVersions, drivingDetails: nil, climateDetails: nil,
+            batteryDetails: batteryDetails, chargingDetails: nil, tpmsDetails: nil
+        )
     }
 
     /// Road speed, where a car that is driving and reports nothing is stopped.
@@ -256,7 +272,6 @@ extension VehicleStatus {
     /// published, and ending the drive on one of those is what took the map out
     /// of the view tree mid-journey and put a black frame where it had been.
     var isPositivelyNotDriving: Bool {
-        guard !isDriving else { return false }
         if drivingDetails?.shiftState?.trimmingCharacters(in: .whitespaces).uppercased() == "P" { return true }
         switch state?.lowercased() {
         case "asleep", "offline", "suspended", "parked", "charging", "updating": return true

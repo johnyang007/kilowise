@@ -184,6 +184,12 @@ final class AppEnvironment {
     /// Defaults to `true` when older servers omit `meta.live`; when `false` (e.g.
     /// database-only deployments), periodic `/state` polling stays active as fallback.
     private(set) var isLiveSourceConnected = true
+
+    /// A connected stream may be sending only heartbeats for an offline car.
+    var hasLiveVehicleData: Bool {
+        isStreamingLive && isLiveSourceConnected && !isOffline
+            && (isLiveDriving || status?.reportsLiveTelemetry == true)
+    }
     /// Why the stream is not connected, when it isn't.
     var liveStreamMessage: String?
     var isOffline = false
@@ -1097,7 +1103,9 @@ final class AppEnvironment {
               !Task.isCancelled, selectedProfile?.id == profile.id,
               // Chosen while its answer was on the way: the stream has it now.
               selectedVehicle?.id != vehicle.id else { return }
-        let reading = CachedVehicleStatus(status: response.status, units: response.units, fetchedAt: .now)
+        let reading = CachedVehicleStatus(
+            status: response.status, units: response.units, fetchedAt: response.drivingObservedAt ?? .now
+        )
         VehicleStatusCache(context: container.mainContext).save(
             status: reading.status, units: reading.units,
             serverID: profile.id, carID: vehicle.id, fetchedAt: reading.fetchedAt
@@ -1311,6 +1319,11 @@ final class AppEnvironment {
                 liveTelemetry.reset()
             }
             if !liveDriveTotals.isEmpty { liveDriveTotals.reset() }
+            liveRouteTask?.cancel()
+            liveRouteTask = nil
+            liveRouteKey = nil
+            liveRouteFetchedAt = nil
+            if !liveRoute.isEmpty { liveRoute = [] }
             clearLiveMapRoute()
             liveCoordinate = nil
             return
@@ -1634,7 +1647,7 @@ final class AppEnvironment {
         if let units = payload.units, units != serverUnits {
             statusUnits = units
         }
-        statusFetchedAt = .now
+        statusFetchedAt = payload.drivingObservedAt ?? .now
         if isOffline { isOffline = false }
 
         if payload.status.reportsLiveTelemetry {
@@ -1642,7 +1655,7 @@ final class AppEnvironment {
             lastLiveStatusAt = statusFetchedAt
         }
 
-        recordLive(payload.status)
+        recordLive(payload.status, now: statusFetchedAt ?? .now)
         if wasDriving && !isLiveDriving {
             recomputeFleetStatistics(profile: profile, vehicle: vehicle)
         }
@@ -1733,15 +1746,7 @@ final class AppEnvironment {
     /// moment the app opens, rather than starting at whatever the phone happened
     /// to be awake for.
     private func refreshLiveRoute(profile: ServerProfile, vehicle: Vehicle, status: VehicleStatus) {
-        guard status.isDriving else {
-            liveRouteTask?.cancel()
-            liveRouteTask = nil
-            liveRouteKey = nil
-            liveRouteFetchedAt = nil
-            if !liveRoute.isEmpty { liveRoute = [] }
-            clearLiveMapRoute()
-            return
-        }
+        guard status.isDriving else { return }
         let key = LiveRouteKey(profileID: profile.id, carID: vehicle.id, since: status.stateSince?.value)
         // Called on every reading, so the common case has to be these two
         // comparisons and nothing else.
@@ -1782,6 +1787,17 @@ final class AppEnvironment {
         }
     }
 
+    /// No new frame means the normal latch never runs. Check it even if the
+    /// socket and the broker are both connected, and before awaiting any I/O.
+    func expireSilentDrive(now: Date = .now) {
+        guard isLiveDriving, let last = lastDrivingReadingAt, let status,
+              now.timeIntervalSince(last) >= VehicleStatus.driveTimeout else { return }
+        let offline = status.offlineSnapshot(lastSeen: last)
+        self.status = offline
+        recordLive(offline, now: now)
+        recomputeFleetStatistics()
+    }
+
     func startStatusPolling() {
         guard !isDemoMode, let profile = selectedProfile, let vehicle = selectedVehicle else { return }
         let target = PollingTarget(profileID: profile.id, carID: vehicle.id)
@@ -1793,8 +1809,17 @@ final class AppEnvironment {
         pollingTarget = target
         statusTask = Task { [weak self] in
             while !Task.isCancelled {
-                if let self, !(self.isStreamingLive && self.isLiveSourceConnected) {
-                    await self.refreshStatus(profile: profile, vehicle: vehicle)
+                if let self {
+                    let now = Date.now
+                    // Unchanged MQTT readings are coalesced. Ask for their age
+                    // before a quiet drive times out, even on a healthy socket.
+                    let quietDrive = self.lastDrivingReadingAt.map {
+                        now.timeIntervalSince($0) >= VehicleStatus.driveTimeout / 2
+                    } ?? false
+                    self.expireSilentDrive(now: now)
+                    if quietDrive || self.isOffline || !self.isStreamingLive || !self.isLiveSourceConnected {
+                        await self.refreshStatus(profile: profile, vehicle: vehicle)
+                    }
                 }
                 let interval = self?.statusPollingInterval ?? Cadence.statusForeground
                 do { try await Task.sleep(for: interval) } catch { return }
@@ -2250,8 +2275,11 @@ final class AppEnvironment {
     private func performStatusRefresh(profile: ServerProfile, vehicle: Vehicle) async {
         var notificationStatus: VehicleStatus?
         do {
+            let previousFetch = statusFetchedAt
             let response = try await client(for: profile).status(carID: vehicle.id)
-            guard selectedProfile?.id == profile.id, selectedVehicle?.id == vehicle.id else { return }
+            // A newer stream frame may have arrived while this poll was in flight.
+            guard selectedProfile?.id == profile.id, selectedVehicle?.id == vehicle.id,
+                  statusFetchedAt == previousFetch else { return }
             if let liveConnected = response.isLiveSourceConnected, isLiveSourceConnected != liveConnected {
                 isLiveSourceConnected = liveConnected
             }
@@ -2259,7 +2287,7 @@ final class AppEnvironment {
             if response.units != serverUnits {
                 statusUnits = response.units
             }
-            statusFetchedAt = .now
+            statusFetchedAt = response.drivingObservedAt ?? .now
             if isOffline { isOffline = false }
             diagnostics.record(
                 .request,
@@ -2272,7 +2300,7 @@ final class AppEnvironment {
             // Also from here, not only from the stream: a server without an event
             // stream still has the route of the drive in progress, and the map
             // should show it there too.
-            recordLive(response.status)
+            recordLive(response.status, now: statusFetchedAt ?? .now)
             refreshLiveRoute(profile: profile, vehicle: vehicle, status: response.status)
             VehicleStatusCache(context: container.mainContext).save(
                 status: response.status,

@@ -99,7 +99,7 @@ struct VehicleSwitcherItem: Identifiable, Equatable {
     static func items(in environment: AppEnvironment, locale: Locale = AppText.locale) -> [VehicleSwitcherItem] {
         environment.vehicles.map { vehicle in
             let isSelected = vehicle.id == environment.selectedVehicle?.id
-            let isLive = isSelected && environment.isStreamingLive
+            let isLive = isSelected && environment.hasLiveVehicleData
             let other = environment.otherVehicleStatuses[vehicle.id]
             let status = isSelected ? environment.status : other?.status
             let summary = status.map { VehicleHeroSummary(status: $0) }

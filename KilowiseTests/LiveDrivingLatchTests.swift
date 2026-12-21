@@ -104,6 +104,52 @@ final class LiveDrivingLatchTests: XCTestCase {
         XCTAssertFalse(environment.isLiveDriving)
     }
 
+    func testExplicitStopOverridesRetainedDrivingFields() {
+        for state in ["offline", "asleep", "suspended", "parked", "charging", "updating"] {
+            apply(reading())
+            apply(reading(state: state, shift: "D", speed: 0))
+            XCTAssertFalse(environment.isLiveDriving, state)
+            XCTAssertTrue(environment.liveTelemetry.samples.isEmpty)
+            XCTAssertNotEqual(VehicleHeroSummary(status: environment.status).activity, .driving)
+        }
+        apply(reading())
+        apply(reading(state: "driving", shift: "P", speed: 0))
+        XCTAssertFalse(environment.isLiveDriving)
+        XCTAssertEqual(VehicleHeroSummary(status: environment.status).activity, .parked)
+    }
+
+    func testQuietStreamExpiresWithoutAnotherFrameAndRecovers() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        environment.isStreamingLive = true
+        apply(reading(speed: 0), at: start)
+        environment.expireSilentDrive(now: start + VehicleStatus.driveTimeout - 1)
+        XCTAssertTrue(environment.isLiveDriving)
+        environment.expireSilentDrive(now: start + VehicleStatus.driveTimeout)
+        XCTAssertFalse(environment.isLiveDriving)
+        XCTAssertEqual(environment.nowConclusion.subject, .carOffline)
+        XCTAssertEqual(environment.readingsDate, start)
+        XCTAssertFalse(environment.hasLiveVehicleData)
+        XCTAssertNil(environment.liveCoordinate)
+        XCTAssertTrue(environment.liveMapRoute.isEmpty)
+        XCTAssertTrue(environment.liveDriveTotals.isEmpty)
+        XCTAssertTrue(environment.liveTelemetry.samples.isEmpty)
+        apply(reading(), at: start + VehicleStatus.driveTimeout + 1)
+        XCTAssertTrue(environment.isLiveDriving)
+        XCTAssertTrue(environment.hasLiveVehicleData)
+    }
+
+    func testOldCachedDriveIsOnlyUsedAsLastKnownData() throws {
+        let cache = VehicleStatusCache(context: environment.modelContext)
+        let server = UUID()
+        let last = Date.now - VehicleStatus.driveTimeout - 10
+        cache.save(status: reading(), units: nil, serverID: server, carID: 1, fetchedAt: last)
+        let current = try XCTUnwrap(cache.load(serverID: server, carID: 1))
+        XCTAssertEqual(current.status.state, "offline")
+        XCTAssertFalse(current.status.isDriving)
+        XCTAssertEqual(current.status.batteryDetails?.batteryLevel, 70)
+        XCTAssertEqual(cache.loadLastLive(serverID: server, carID: 1)?.status.drivingDetails?.speed, 40)
+    }
+
     func testChargingEndsTheDriveImmediately() {
         // Driving straight into a charge is a real sequence, and it must not sit
         // latched in "driving" waiting for a grace to expire.

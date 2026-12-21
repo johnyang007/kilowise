@@ -157,6 +157,32 @@ final class LiveStreamRefreshTests: XCTestCase {
         )
     }
 
+    func testOfflineDeltaOverridesInheritedGearAndAStaleReplayCannotRestartDriving() async throws {
+        try await connect()
+        server.send(state: Self.body(speed: 0))
+        try await waitFor("a stopped car in drive") { self.environment.isLiveDriving }
+        server.send(patch: #"{"data":{"state":{"vehicle_id":1,"state":"offline"}}}"#)
+        try await waitFor("the offline delta") { self.environment.status?.state == "offline" }
+        XCTAssertFalse(environment.isLiveDriving)
+        XCTAssertFalse(environment.hasLiveVehicleData)
+        XCTAssertTrue(environment.isStreamingLive)
+        XCTAssertEqual(environment.nowConclusion.subject, .carOffline)
+
+        let replay = Self.body(speed: 35, level: 69).replacingOccurrences(
+            of: #""source":"mixed""#, with: #""source":"mixed","freshness":{"age_seconds":90,"stale":false}"#
+        )
+        server.send(state: replay)
+        try await waitFor("the old snapshot") { self.environment.status?.batteryDetails?.batteryLevel == 69 }
+        XCTAssertFalse(environment.isLiveDriving)
+        XCTAssertEqual(environment.nowConclusion.subject, .carOffline)
+        XCTAssertEqual(environment.lastLiveStatus?.batteryDetails?.batteryLevel, 71)
+        XCTAssertTrue(environment.liveTelemetry.samples.isEmpty)
+
+        server.send(state: Self.body(speed: 40))
+        try await waitFor("new telemetry") { self.environment.isLiveDriving }
+        XCTAssertTrue(environment.hasLiveVehicleData)
+    }
+
     func testParkingClearsTheDriveBuffer() async throws {
         try await connect()
         server.send(state: Self.body(speed: 30))

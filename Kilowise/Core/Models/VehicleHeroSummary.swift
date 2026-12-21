@@ -53,7 +53,6 @@ struct VehicleHeroSummary: Equatable {
         let state = status?.state?.lowercased()
         let shift = status?.drivingDetails?.shiftState?.uppercased()
         let chargingState = status?.chargingDetails?.chargingState?.lowercased()
-        let isDriving = state == "driving" || (shift.map { ["D", "R", "N"].contains($0) } ?? false)
         let isCharging = chargingState == "charging" || (status?.chargingDetails?.reportedPower ?? 0) > 0
         let isPluggedIn = status?.chargingDetails?.pluggedIn == true
 
@@ -61,7 +60,10 @@ struct VehicleHeroSummary: Equatable {
         shiftState = shift?.nilIfEmpty
         selfDriving = status?.selfDrivingMode
         isStoppedInDrive = status?.isStoppedInDrive ?? false
-        if isDriving {
+        if state == "offline" {
+            activity = .offline
+            stateNoun = "Offline"
+        } else if status?.isDriving == true {
             activity = .driving
             // Reverse and neutral outrank everything: they are the surprising
             // thing about the reading. And a car at a red light is not "Driving"
@@ -79,9 +81,6 @@ struct VehicleHeroSummary: Equatable {
         } else if state == "asleep" || state == "suspended" {
             activity = .asleep
             stateNoun = "Asleep"
-        } else if state == "offline" {
-            activity = .offline
-            stateNoun = "Offline"
         } else if status != nil {
             activity = .parked
             stateNoun = "Parked"

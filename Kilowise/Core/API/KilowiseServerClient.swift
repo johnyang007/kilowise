@@ -378,11 +378,22 @@ extension BackendEnvelope where T == BackendStateWrapperDTO {
     /// every reading away, leaving a poll every thirty seconds as the only thing
     /// that moved the numbers.
     func statusData(carID: Int) -> StatusDataDTO {
-        StatusDataDTO(
+        var status = data.state.vehicleStatus
+        var observedAt: Date?
+        if status.isDriving, let freshness = meta?.freshness {
+            // Use server-measured age to tolerate different phone/server clocks.
+            let now = Date.now
+            observedAt = freshness.ageSeconds.map { now - max(0, $0) } ?? freshness.observedAt?.value
+            if freshness.stale == true || now.timeIntervalSince(observedAt ?? now) >= VehicleStatus.driveTimeout {
+                status = status.offlineSnapshot(lastSeen: observedAt)
+            }
+        }
+        return StatusDataDTO(
             car: CarReferenceDTO(carId: carID, carName: data.state.name),
-            status: data.state.vehicleStatus,
+            status: status,
             units: meta?.units?.unitsDTO,
-            isLiveSourceConnected: meta?.live?.connected
+            isLiveSourceConnected: meta?.live?.connected,
+            drivingObservedAt: observedAt
         )
     }
 }

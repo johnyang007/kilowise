@@ -221,6 +221,8 @@ struct StatusDataDTO: Decodable, Sendable {
     /// Whether the backend's live MQTT broker is connected. `nil` when the
     /// response did not report `meta.live` (legacy servers or local fixtures).
     var isLiveSourceConnected: Bool? = nil
+    /// Time of the vehicle observation, even when a reconnect replayed it later.
+    var drivingObservedAt: Date? = nil
 
     private enum CodingKeys: String, CodingKey {
         case car, status, units
