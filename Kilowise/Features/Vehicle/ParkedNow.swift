@@ -15,6 +15,9 @@ struct ParkedNow: View {
     let openLocation: () -> Void
     let openActivity: (LatestActivity) -> Void
 
+    /// The rest of the day is on the timeline, one tab away.
+    private static let phoneActivityLimit = 3
+
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
     private var summary: VehicleHeroSummary { VehicleHeroSummary(status: status) }
 
@@ -85,6 +88,7 @@ struct ParkedNow: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("vehicle-range")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             BatteryBar(
                 level: summary.batteryFraction, limit: conclusion.isStale ? nil : summary.chargeLimitFraction,
                 tone: BatteryBar.tone(level: summary.batteryFraction, isCharging: false), isStale: conclusion.isStale
@@ -155,67 +159,70 @@ struct ParkedNow: View {
         Hairline()
     }
 
-    private func stateRow(_ readings: VehicleReadings, omitsTyres: Bool) -> some View {
+    /// The way to the tyres, unless they already have the page above this, when
+    /// it is only a line to read.
+    @ViewBuilder private func stateRow(_ readings: VehicleReadings, omitsTyres: Bool) -> some View {
         let state = VehicleStateLine(
-            readings: readings, tyres: omitsTyres ? nil : environment.tyreSnapshot?.verdict, locale: locale
+            readings: readings, tyres: omitsTyres ? nil : environment.tyreSnapshot, locale: locale
         )
         let age = readings.readWhileAwakeAt.map {
             locale.appFormat("Read when it was last awake, %@", RelativeTime.short(since: $0, locale: locale))
         }
-        return Button(action: openTyres) {
-            VStack(alignment: .leading, spacing: 4) {
-                AdaptiveRow(spacing: 12) {
-                    HStack(spacing: 14) {
-                        Image(systemName: state.symbol)
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(state.tone.text)
-                            .frame(width: 24)
-                            .accessibilityHidden(true)
-                        Text(state.text)
-                            .textRole(.body)
-                            .foregroundStyle(state.tone == .alert ? state.tone.text : DS.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if let climate = state.climate {
-                        Text(climate).textRole(.caption).foregroundStyle(DS.textSecondary).padding(.top, 2)
-                    }
+        let label = Text(verbatim: line([state.text, state.climate, age]))
+        if omitsTyres {
+            stateLabel(state, age: age, opens: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label)
+                .accessibilityIdentifier("vehicle-state")
+        } else {
+            Button(action: openTyres) { stateLabel(state, age: age, opens: true) }
+                .buttonStyle(TapOnlyButtonStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(label)
+                .accessibilityHint("Opens the tyre pressures")
+                .accessibilityIdentifier("tyre-card")
+        }
+    }
+
+    private func stateLabel(_ state: VehicleStateLine, age: String?, opens: Bool) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: state.symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(state.tone.text)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(state.text)
+                    .textRole(.body)
+                    .foregroundStyle(state.tone == .alert ? state.tone.text : DS.textPrimary)
+                if let climate = state.climate {
+                    Text(climate).textRole(.caption).foregroundStyle(DS.textSecondary)
                 }
-                if let age {
-                    Text(age)
-                        .textRole(.caption)
-                        .foregroundStyle(DS.textTertiary)
-                        .padding(.leading, 38)
-                        .accessibilityIdentifier("vehicle-readings-age")
-                }
+                if let age { Text(age).textRole(.caption).foregroundStyle(DS.textTertiary) }
             }
             .multilineTextAlignment(.leading)
-            .padding(.vertical, 12)
-            .frame(minHeight: 56)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if opens { DisclosureChevron() }
         }
-        .buttonStyle(TapOnlyButtonStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(Text(verbatim: line([state.text, state.climate, age])))
-        .accessibilityHint("Opens the tyre pressures")
-        .accessibilityIdentifier("tyre-card")
+        .padding(.vertical, 12)
+        .frame(minHeight: 56)
     }
 
     // MARK: - What it did
 
     @ViewBuilder private var events: some View {
-        if isWide, !history.today.isEmpty {
-            Hairline()
-            Text("Today")
+        if let summary = history.summary(limit: isWide ? nil : Self.phoneActivityLimit) {
+            // On a phone the map above is the rule.
+            if isWide { Hairline() }
+            Text(locale.appString(summary.isToday ? "Today" : "Latest activity"))
                 .textRole(.caption)
                 .foregroundStyle(DS.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 18)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(history.today) { event($0, showsTime: true) }
-        } else if let latest = history.latest {
-            if isWide { Hairline() }
-            event(latest, showsTime: false)
+            ForEach(summary.activities) { event($0, showsTime: summary.isToday) }
         }
     }
 
@@ -234,16 +241,18 @@ struct VehicleStateLine: Equatable {
     let symbol: String
     let tone: Tone
 
-    init(readings: VehicleReadings, tyres: TyreSnapshot.Verdict?, locale: Locale = AppText.locale) {
+    init(readings: VehicleReadings, tyres: TyreSnapshot?, locale: Locale = AppText.locale) {
         let lock = readings.chips.first { $0.id == "lock" }
-        let tyreText: String? = switch tyres {
+        let tyreText: String? = switch tyres?.verdict {
         case .fine: locale.appString("Tyres normal")
-        case .warning: tyres.flatMap { TyreVerdictPill.text($0, locale: locale) }
-        case .unstated, nil: nil
+        case .warning(let corners): NowConclusion(subject: .tyres(corners)).warning(locale: locale)
+        // No opinion of the figures, since the car gave none.
+        case .unstated: tyres?.pressureText.map { locale.appFormat("Tyres %@", $0) }
+        case nil: nil
         }
         text = [lock?.text, readings.chips.first { $0.id == "sentry" }?.text, tyreText].compactMap { $0 }.joined(separator: " · ")
         climate = readings.chips.first { $0.id == "climate" }?.text
-        if case .warning? = tyres {
+        if case .warning? = tyres?.verdict {
             (symbol, tone) = ("exclamationmark.triangle", .fast)
         } else if lock?.tone == .charge {
             // A tick is a claim about now. What was locked last night is a lock.
@@ -251,6 +260,58 @@ struct VehicleStateLine: Equatable {
         } else {
             (symbol, tone) = (lock?.symbol ?? "lock.slash", lock?.tone ?? .neutral)
         }
+    }
+}
+
+/// What is wrong with the car, on a page that leads with something else.
+struct NowNotices: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(ShellModel.self) private var shell
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        let notices = environment.nowNotices
+        if !notices.isEmpty {
+            VStack(spacing: 8) { ForEach(notices, id: \.self) { row($0) } }
+        }
+    }
+
+    @ViewBuilder private func row(_ subject: NowConclusion.Subject) -> some View {
+        let text = NowConclusion(subject: subject).warning(locale: locale) ?? ""
+        if case .tyres = subject {
+            Button { shell.open(AppRoute.tyres) } label: { label(text, tone: .fast, opens: true) }
+                .buttonStyle(TapOnlyButtonStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(text)
+                .accessibilityHint("Opens the tyre pressures")
+                .accessibilityIdentifier("now-notice-tyres")
+        } else {
+            label(text, tone: .alert, opens: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(text)
+                .accessibilityIdentifier("now-notice-car")
+        }
+    }
+
+    private func label(_ text: String, tone: Tone, opens: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 15, weight: .semibold))
+                .accessibilityHidden(true)
+            Text(text)
+                .textRole(.body)
+                .fontWeight(.semibold)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if opens { DisclosureChevron() }
+        }
+        .foregroundStyle(tone.text)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(minHeight: 44)
+        .background(tone.wash, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
     }
 }
 
@@ -290,6 +351,12 @@ private struct OfflineNote: View {
 extension AppEnvironment {
     var nowConclusion: NowConclusion {
         NowConclusion(status: status, lastAwake: lastLiveStatus, tyres: tyreSnapshot, isServerUnreachable: isOffline)
+    }
+
+    /// What to put under the headline of a charge or a drive. Nothing while the
+    /// server is away: what was open then may be closed by now.
+    var nowNotices: [NowConclusion.Subject] {
+        isOffline ? [] : NowConclusion.notices(status: status, tyres: tyreSnapshot, isMoving: isLiveDriving)
     }
 
     /// When what is on screen was true. A car that is offline still has a server

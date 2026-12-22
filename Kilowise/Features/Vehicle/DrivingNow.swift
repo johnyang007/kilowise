@@ -30,6 +30,7 @@ struct DrivingNow: View {
                     }
                 }
             }
+            NowNotices()
             speed
             PowerBar(power: status.livePower)
             Hairline()
@@ -100,6 +101,8 @@ struct DrivingMap: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
     let status: VehicleStatus
+    var coveredTop: CGFloat = 0
+    var coveredBottom: CGFloat = 0
     let action: () -> Void
 
     var body: some View {
@@ -111,7 +114,9 @@ struct DrivingMap: View {
                         coordinate: coordinate.mapCoordinate,
                         heading: status.drivingDetails?.heading,
                         route: environment.liveMapRoute,
-                        cornerRadius: 0
+                        cornerRadius: 0,
+                        coveredTop: coveredTop,
+                        coveredBottom: coveredBottom
                     )
                 }
             }

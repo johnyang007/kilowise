@@ -31,7 +31,7 @@ The bottom bar holds Now, Timeline and Insights. The adjacent button switches ve
 
 Start each page with a conclusion. Use Headline, PlainSection, Figure and Hairline to separate readings. Settings uses native list sections with transparent rows, page margins and thin dividers on the page canvas. See the [screen designs](design/ui-redesign/index.html).
 
-Swipe across Now to change cars. Swipe across Timeline to switch between all events, drives and charges. Time runs upwards on each day’s battery line. Right means more charge. A dashed line connects adjacent records during parking. Filtering hides parking intervals. Dragging a drive chart moves the cursor on the fixed map.
+Swipe across the header of Now to change cars, or tap the name for the list. While charging or driving, Now shows an open door, trunk or frunk and a flagged tyre under the headline. Charging also covers open windows and an unlocked car. Swipe across Timeline to switch between all events, drives and charges. Time runs upwards on each day’s battery line. Right means more charge. A dashed line connects adjacent records during parking. Filtering hides parking intervals. Dragging a drive chart moves the cursor on the fixed map.
 
 ## Specification
 

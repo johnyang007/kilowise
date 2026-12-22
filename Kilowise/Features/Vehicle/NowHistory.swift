@@ -73,6 +73,13 @@ struct NowHistory: Equatable {
     var stop: LastStop?
     var standbyPercentPerDay: Double?
 
+    /// What the page lists: today, newest first, or on a day without anything
+    /// yet the last thing there was.
+    func summary(limit: Int?) -> (isToday: Bool, activities: [LatestActivity])? {
+        if !today.isEmpty { return (true, limit.map { Array(today.prefix($0)) } ?? today) }
+        return latest.map { (false, [$0]) }
+    }
+
     @MainActor
     static func load(environment: AppEnvironment, context: ModelContext, now: Date = .now) -> NowHistory {
         guard let profile = environment.selectedProfile, let vehicle = environment.selectedVehicle else { return NowHistory() }

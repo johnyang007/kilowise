@@ -587,6 +587,9 @@ final class AppEnvironment {
             status = DemoExperience.secondStatus()
             updateLivePlace(status)
         }
+        if scene != nil, ProcessInfo.processInfo.arguments.contains("-ui-demo-attention") {
+            status = status.map(DemoExperience.needingAttention)
+        }
         lastLiveStatus = scene == nil ? status : DemoExperience.status()
         if case .parked(offline: true) = scene {
             lastLiveStatusAt = now.addingTimeInterval(-13_080)

@@ -87,7 +87,6 @@
 "All history" = "全部历史";
 "Both are open source. Issues and pull requests are welcome." = "两个项目均为开源。欢迎提交问题与合并请求。";
 "Charges to %@%%" = "充电上限 %@%%";
-"Charging for" = "已充";
 "Charging is complete." = "充电完成。";
 "Charging now." = "正在充电。";
 "Choose a car." = "选一辆车。";
@@ -107,6 +106,7 @@
 "Heading %@." = "正向%@行驶。";
 "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this." = "信号恢复后会自动更新。地库、偏远路段或车辆断网都可能造成离线。";
 "Last position · %@" = "最后位置 · %@";
+"Latest activity" = "最近一次";
 "Loses about %@%% a day parked" = "每天停放约耗电 %@%%";
 "May be a little less by now" = "现在可能略低";
 "New" = "新";
@@ -625,6 +625,7 @@
 "This vehicle" = "本车辆";
 "This year" = "今年";
 "Through" = "截至";
+"Time charging" = "已用时";
 "Time driving" = "行驶时间";
 "Timeline" = "时间线";
 "Today" = "今天";
@@ -636,6 +637,7 @@
 "Try again" = "重试";
 "Turn off debug mode" = "关闭调试模式";
 "Tyres" = "轮胎";
+"Tyres %@" = "胎压 %@";
 "Tyres normal" = "胎压正常";
 "URL" = "网址";
 "Unable to enable notifications: %@" = "无法开启通知：%@";

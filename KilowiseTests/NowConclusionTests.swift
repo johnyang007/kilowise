@@ -89,4 +89,64 @@ final class NowConclusionTests: XCTestCase {
         )
         XCTAssertTrue(old.isStale)
     }
+
+    // MARK: - While it is charging or moving
+
+    private func notices(
+        _ status: VehicleStatus?, tyres: TyreSnapshot? = nil, moving: Bool = false
+    ) -> [NowConclusion.Subject] {
+        NowConclusion.notices(status: status, tyres: tyres, isMoving: moving)
+    }
+
+    func testAChargingCarStillSaysWhatIsWrongWithIt() throws {
+        let soft = try tyres(warning: .rearLeft)
+        XCTAssertEqual(notices(try status("charging"), tyres: try tyres()), [])
+        XCTAssertEqual(notices(try status("charging", car: #""locked":false"#)), [.unlocked])
+        XCTAssertEqual(
+            notices(try status("charging", car: #""locked":false,"trunk_open":true"#), tyres: soft),
+            [.open(.trunk), .tyres([.rearLeft])], "An open boot does not hide a soft tyre"
+        )
+    }
+
+    /// Somebody is in it: the locks and a window down are their business.
+    func testAMovingCarIsOnlyToldWhatMattersOnTheRoad() throws {
+        let soft = try tyres(warning: .frontLeft)
+        XCTAssertEqual(notices(try status("driving", car: #""locked":false,"windows_open":true"#), moving: true), [])
+        XCTAssertEqual(notices(try status("driving", car: #""doors_open":true"#), moving: true), [.open(.door)])
+        XCTAssertEqual(notices(try status("driving"), tyres: soft, moving: true), [.tyres([.frontLeft])])
+    }
+
+    func testNoticesAreNotTakenFromACarThatIsAsleep() throws {
+        XCTAssertEqual(notices(try status("asleep", car: #""locked":false,"doors_open":true"#)), [])
+        XCTAssertEqual(notices(nil), [])
+    }
+
+    func testABatteryRunningLowIsNotANoticeWhileItFills() throws {
+        XCTAssertEqual(notices(try status("charging", level: 8)), [])
+    }
+
+    // MARK: - The line about the car itself
+
+    private func line(tyres: TyreSnapshot?) throws -> String {
+        let status = try status()
+        return VehicleStateLine(
+            readings: VehicleReadings(status: status, lastAwake: nil, lastAwakeAt: nil, units: nil, locale: english),
+            tyres: tyres, locale: english
+        ).text
+    }
+
+    private func pressures(_ rearRight: Double) throws -> TyreSnapshot {
+        let dto = TPMSDTO(tpmsPressureFl: 2.9, tpmsPressureFr: 2.9, tpmsPressureRl: 2.9, tpmsPressureRr: rearRight)
+        return try XCTUnwrap(TyreSnapshot(current: dto, currentAt: now, lastAwake: nil, lastAwakeAt: nil, units: nil))
+    }
+
+    /// The line opens the tyres, so it has to mention them. Without the car's own
+    /// flags it gives the figures and no opinion of them.
+    func testTheStateLineAlwaysMentionsTheTyres() throws {
+        XCTAssertEqual(try line(tyres: try tyres()), "Locked · Tyres normal")
+        XCTAssertEqual(try line(tyres: try pressures(2.5)), "Locked · Tyres 2.5–2.9 bar")
+        XCTAssertEqual(try line(tyres: try pressures(2.9)), "Locked · Tyres 2.9 bar")
+        XCTAssertEqual(try line(tyres: try tyres(warning: .rearRight)), "Locked · Rear right tyre is low")
+        XCTAssertEqual(try line(tyres: nil), "Locked")
+    }
 }

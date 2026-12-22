@@ -11,7 +11,7 @@ final class VehicleUITests: XCTestCase {
         let location = expect("vehicle-location-strip", in: app)
         XCTAssertFalse((location.value as? String ?? "").isEmpty)
         let readings = expect("tyre-card", in: app).label
-        for part in ["Locked", "Sentry", "Cabin"] { XCTAssertTrue(readings.contains(part), readings) }
+        for part in ["Locked", "Sentry", "Tyres", "Cabin"] { XCTAssertTrue(readings.contains(part), readings) }
         XCTAssertFalse(element("charging-hero-card", in: app).exists)
         XCTAssertFalse(element("driving-hero-card", in: app).exists)
     }
@@ -103,6 +103,13 @@ final class VehicleUITests: XCTestCase {
         }
         swipe(from: 0.78, to: 0.28, car: "Aurora", battery: "78%")
         swipe(from: 0.28, to: 0.78, car: "Comet", battery: "54%")
+    }
+
+    func testTheNameOpensTheListOfCars() {
+        let app = launchDemo("-ui-demo-two-cars")
+        expect("vehicle-name", in: app).tap()
+        expect("vehicle-option-2", in: app).tap()
+        XCTAssertTrue(waitUntil { self.element("vehicle-name", in: app).label == "Comet" })
     }
 
     func testActionChangesWithTheSelectedPage() {

@@ -87,7 +87,6 @@
 "All history" = "All history";
 "Both are open source. Issues and pull requests are welcome." = "Both are open source. Issues and pull requests are welcome.";
 "Charges to %@%%" = "Charges to %@%%";
-"Charging for" = "Charging for";
 "Charging is complete." = "Charging is complete.";
 "Charging now." = "Charging now.";
 "Choose a car." = "Choose a car.";
@@ -107,6 +106,7 @@
 "Heading %@." = "Heading %@.";
 "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this." = "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this.";
 "Last position · %@" = "Last position · %@";
+"Latest activity" = "Latest activity";
 "Loses about %@%% a day parked" = "Loses about %@%% a day parked";
 "May be a little less by now" = "May be a little less by now";
 "New" = "New";
@@ -625,6 +625,7 @@
 "This vehicle" = "This vehicle";
 "This year" = "This year";
 "Through" = "Through";
+"Time charging" = "Time charging";
 "Time driving" = "Time driving";
 "Timeline" = "Timeline";
 "Today" = "Today";
@@ -636,6 +637,7 @@
 "Try again" = "Try again";
 "Turn off debug mode" = "Turn off debug mode";
 "Tyres" = "Tyres";
+"Tyres %@" = "Tyres %@";
 "Tyres normal" = "Tyres normal";
 "URL" = "URL";
 "Unable to enable notifications: %@" = "Unable to enable notifications: %@";

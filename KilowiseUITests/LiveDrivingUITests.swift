@@ -20,6 +20,13 @@ final class LiveDrivingUITests: XCTestCase {
         expect("driving-hero-card", in: app)
     }
 
+    func testAMovingCarStillSaysWhatIsWrong() {
+        let app = launchDemo("-ui-demo-driving", "-ui-demo-attention")
+        expect("now-notice-car", in: app)
+        expect("now-notice-tyres", in: app)
+        expect("vehicle-speed", in: app)
+    }
+
     func testTheFullScreenMapCarriesTheLiveFigures() {
         let app = launchDemo("-ui-demo-driving")
         openLiveMap(app)

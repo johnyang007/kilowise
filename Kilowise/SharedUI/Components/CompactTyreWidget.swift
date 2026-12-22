@@ -57,6 +57,15 @@ struct TyreSnapshot: Equatable {
     }
 
     func corner(_ corner: TyreCorner) -> Corner? { corners.first { $0.corner == corner } }
+
+    /// "2.5–2.9 bar", or the one figure all four share. Both ends rather than an
+    /// average, which would hide the wheel that is unlike the others.
+    var pressureText: String? {
+        let readings = corners.compactMap(\.pressure)
+        guard let lowest = readings.min(), let highest = readings.max() else { return nil }
+        let ends = [lowest, highest].map { CompactTyreWidget.formatted($0, unit: unit) }
+        return "\(ends[0] == ends[1] ? ends[0] : ends.joined(separator: "–")) \(unit)"
+    }
 }
 
 extension TyreCorner {
@@ -114,7 +123,7 @@ struct CompactTyreWidget: View {
     }
 
     /// Bar wants a decimal and psi does not need more than one.
-    static func formatted(_ value: Double, unit: String) -> String {
+    nonisolated static func formatted(_ value: Double, unit: String) -> String {
         value.formatted(.number.precision(.fractionLength(unit == "psi" ? 0...1 : 1...2)))
     }
 

@@ -146,6 +146,7 @@ struct VehicleSwitcherItem: Identifiable, Equatable {
 /// the way into the settings. A swipe across it is the next car.
 struct VehicleHeader: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(ShellModel.self) private var shell
     @Environment(\.locale) private var locale
     /// Said instead of the state and its age.
     var caption: String?
@@ -176,7 +177,7 @@ struct VehicleHeader: View {
         let label = Group {
             if isFloating {
                 HStack(spacing: 8) {
-                    Text(item.name).textRole(.title).foregroundStyle(DS.textPrimary)
+                    title(item.name, opens: count > 1)
                     if item.isLive { LiveDot(tone: item.liveTone, size: 7) }
                     if let caption {
                         Text(item.isLive ? locale.appString("Live") : caption)
@@ -189,23 +190,29 @@ struct VehicleHeader: View {
                 .modifier(ShellSurface(shape: .capsule))
             } else {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.name).textRole(.title).foregroundStyle(DS.textPrimary)
+                    title(item.name, opens: count > 1)
                     HStack(spacing: 6) {
                         if item.isLive { LiveDot(tone: item.liveTone, size: 7) }
                         if let caption { Text(caption).textRole(.caption).foregroundStyle(DS.textSecondary) }
                     }
                 }
+                .frame(minHeight: 44)
             }
         }
         .lineLimit(1)
         .contentTransition(.opacity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(item.name)
-        .accessibilityValue([item.batteryText, caption].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityIdentifier("vehicle-name")
+        let value = [item.batteryText, caption].compactMap { $0 }.joined(separator: ", ")
 
         if count > 1 {
-            label
+            // A tap opens the list. A drag is left to the swipe across the header.
+            Button { shell.isChoosingVehicle = true } label: { label }
+                .buttonStyle(TapOnlyButtonStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(item.name)
+                .accessibilityValue(value)
+                .accessibilityIdentifier("vehicle-name")
+                .accessibilityAction { shell.isChoosingVehicle = true }
                 .accessibilityHint("Swipe up or down to switch vehicles.")
                 .accessibilityAdjustableAction { direction in
                     switch direction {
@@ -216,10 +223,25 @@ struct VehicleHeader: View {
                 }
         } else {
             label
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(item.name)
+                .accessibilityValue(value)
+                .accessibilityIdentifier("vehicle-name")
         }
     }
 
+    private func title(_ name: String, opens: Bool) -> some View {
+        HStack(spacing: 5) {
+            Text(name).textRole(.title).foregroundStyle(DS.textPrimary)
+            if opens {
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(DS.textSecondary)
+            }
+        }
+    }
 }
+
 struct SettingsButton: View {
     @Environment(\.presentSettings) private var presentSettings
     var isFloating = false

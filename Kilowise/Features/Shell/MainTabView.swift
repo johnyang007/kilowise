@@ -90,6 +90,7 @@ struct MainTabView: View {
                     .frame(maxWidth: isWide ? .infinity : 520, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
                     .padding(.bottom, 4)
+                    .background { if hidesChargeCurve { chargeFade } }
                     .background(alignment: .bottom) {
                         // Fades the page out under the bar rather than letting it
                         // run into the edge of the screen behind it.
@@ -109,6 +110,26 @@ struct MainTabView: View {
     /// A charging page is filled to its bottom edge in a colour of its own, and a
     /// wide one has a map there.
     private var hidesFade: Bool { shell.page == .vehicle && (isWide || environment.isLiveCharging) }
+
+    private var hidesChargeCurve: Bool { shell.page == .vehicle && !isWide && environment.isLiveCharging }
+
+    /// The page's own fill, solid behind the bar: the curve comes out from under
+    /// it when the page is scrolled, rather than standing half covered.
+    private var chargeFade: some View {
+        ZStack {
+            DS.canvas
+            (environment.status?.isFastCharging == true ? Tone.fast : .charge).wash
+        }
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                Color.black
+            }
+        }
+        .padding(.top, -14)
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
+    }
 
     /// Another car, a place or a date, another period: whichever the page on
     /// screen is most often asked for.

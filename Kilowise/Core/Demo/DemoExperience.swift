@@ -49,6 +49,34 @@ enum DemoExperience {
         )
     }
 
+    /// The same car with its boot open and a tyre the car has flagged. Only with
+    /// `-ui-demo-attention`: the demo itself has nothing wrong with it.
+    static func needingAttention(_ status: VehicleStatus) -> VehicleStatus {
+        let car = status.carStatus, tyres = status.tpmsDetails
+        return VehicleStatus(
+            displayName: status.displayName,
+            state: status.state,
+            stateSince: status.stateSince,
+            odometer: status.odometer,
+            carStatus: CarStatusDTO(
+                healthy: car?.healthy, locked: car?.locked, sentryMode: car?.sentryMode,
+                windowsOpen: car?.windowsOpen, doorsOpen: car?.doorsOpen, trunkOpen: true, frunkOpen: car?.frunkOpen
+            ),
+            carDetails: status.carDetails,
+            carGeodata: status.carGeodata,
+            carVersions: status.carVersions,
+            drivingDetails: status.drivingDetails,
+            climateDetails: status.climateDetails,
+            batteryDetails: status.batteryDetails,
+            chargingDetails: status.chargingDetails,
+            tpmsDetails: TPMSDTO(
+                tpmsPressureFl: 31.9, tpmsPressureFr: tyres?.tpmsPressureFr,
+                tpmsPressureRl: tyres?.tpmsPressureRl, tpmsPressureRr: tyres?.tpmsPressureRr,
+                tpmsWarningFl: true, tpmsWarningFr: false, tpmsWarningRl: false, tpmsWarningRr: false
+            )
+        )
+    }
+
     static func secondStatus(now: Date = .now) -> VehicleStatus {
         let first = status(now: now)
         return VehicleStatus(

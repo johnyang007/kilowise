@@ -7,9 +7,9 @@ import Foundation
 /// it may only be said when nothing above it was true *and* the car was read as
 /// locked. A missing reading is not a good one.
 struct NowConclusion: Equatable, Sendable {
-    enum Opening: Equatable, Sendable { case door, trunk, frunk, window }
+    enum Opening: Hashable, Sendable { case door, trunk, frunk, window }
 
-    enum Subject: Equatable, Sendable {
+    enum Subject: Hashable, Sendable {
         /// The readings on screen are old, and why.
         case serverUnreachable, carOffline
         case open(Opening), unlocked
@@ -22,6 +22,8 @@ struct NowConclusion: Equatable, Sendable {
     }
 
     let subject: Subject
+
+    init(subject: Subject) { self.subject = subject }
 
     init(
         status: VehicleStatus?,
@@ -46,10 +48,7 @@ struct NowConclusion: Equatable, Sendable {
         // last night may have been closed since. Only a car that is awake is
         // believed about either.
         if isAwake, let car = status?.carStatus {
-            if car.doorsOpen == true { return .open(.door) }
-            if car.trunkOpen == true { return .open(.trunk) }
-            if car.frunkOpen == true { return .open(.frunk) }
-            if car.windowsOpen == true { return .open(.window) }
+            if let opening = opening(car) { return .open(opening) }
             if car.locked == false { return .unlocked }
         }
         if case .warning(let corners)? = tyres?.verdict { return .tyres(corners) }
@@ -61,6 +60,31 @@ struct NowConclusion: Equatable, Sendable {
         }
         if (isAwake ? status : lastAwake)?.carStatus?.locked == true { return .fine }
         return .resting(isAsleep: summary.activity == .asleep)
+    }
+
+    private static func opening(_ car: CarStatusDTO) -> Opening? {
+        if car.doorsOpen == true { return .door }
+        if car.trunkOpen == true { return .trunk }
+        if car.frunkOpen == true { return .frunk }
+        return car.windowsOpen == true ? .window : nil
+    }
+
+    /// What is wrong with a car whose page leads with something else: when the
+    /// charge will be done, or where it is going.
+    ///
+    /// A moving car has somebody in it, so its locks and a window down are left
+    /// to them. The battery is on both pages already.
+    static func notices(status: VehicleStatus?, tyres: TyreSnapshot?, isMoving: Bool) -> [Subject] {
+        var notices: [Subject] = []
+        if status?.reportsLiveTelemetry == true, let car = status?.carStatus {
+            if let opening = opening(car) {
+                if !(isMoving && opening == .window) { notices.append(.open(opening)) }
+            } else if car.locked == false, !isMoving {
+                notices.append(.unlocked)
+            }
+        }
+        if case .warning(let corners)? = tyres?.verdict { notices.append(.tyres(corners)) }
+        return notices
     }
 
     /// Whether somebody should do something about it.

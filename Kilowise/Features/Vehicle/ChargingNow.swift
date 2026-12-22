@@ -45,6 +45,7 @@ struct ChargingNow: View {
                 Text(hourAhead).textRole(.caption).foregroundStyle(DS.textSecondary)
                     .accessibilityIdentifier("charge-hour-ahead")
             }
+            NowNotices().padding(.top, 8)
         }
     }
 
@@ -75,6 +76,9 @@ struct ChargingNow: View {
         .padding(.top, 14)
         .padding(.bottom, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The times above give way on a short page, and not the figures, which
+        // would shrink to fit.
+        .fixedSize(horizontal: false, vertical: true)
         .background(tone.wash)
         .overlay(alignment: .top) { Rectangle().fill(tone.fill).frame(height: 3).accessibilityHidden(true) }
     }
@@ -93,7 +97,7 @@ struct ChargingNow: View {
             if let rangeAdded {
                 Figure(title: "Range", value: "+\(ValueFormatting.distance(rangeAdded, units: units, digits: 0))", role: .title)
             }
-            Figure(title: "Charging for", value: ValueFormatting.duration(minutes: elapsed), role: .title)
+            Figure(title: "Time charging", value: ValueFormatting.duration(minutes: elapsed), role: .title)
             if let start { Figure(title: "Started at", value: "\(Int(start.rounded()))%", role: .title) }
         }
         .accessibilityElement(children: .contain)

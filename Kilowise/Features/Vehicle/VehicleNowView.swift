@@ -47,6 +47,8 @@ struct VehicleNowView: View {
 
     /// How far the sheet under the map of a drive comes up over it.
     private static let sheetOverlap: CGFloat = 28
+    /// How much of that map the name and the settings button take.
+    private static let floatingHeader: CGFloat = 60
 
     var body: some View {
         RootPage(.vehicle, shadesStatusBar: !environment.isLiveDriving) {
@@ -55,7 +57,7 @@ struct VehicleNowView: View {
                     if proxy.size.width >= DS.wideLayoutWidth {
                         wide(proxy.size)
                     } else {
-                        narrow(proxy.size)
+                        narrow(proxy.size, topInset: proxy.safeAreaInsets.top)
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
@@ -110,12 +112,17 @@ struct VehicleNowView: View {
 
     // MARK: - Layouts
 
-    @ViewBuilder private func narrow(_ size: CGSize) -> some View {
+    @ViewBuilder private func narrow(_ size: CGSize, topInset: CGFloat) -> some View {
         if let status = environment.status, environment.isLiveDriving {
             VStack(spacing: -Self.sheetOverlap) {
-                DrivingMap(status: status) { cover = .liveMap }
-                    .frame(height: size.height * 0.48)
-                    .ignoresSafeArea(edges: .top)
+                DrivingMap(
+                    status: status, coveredTop: Self.floatingHeader, coveredBottom: Self.sheetOverlap
+                ) { cover = .liveMap }
+                    // Taller by the status bar and drawn up under it. Moved there
+                    // with `ignoresSafeArea` it kept its height and came away
+                    // from the sheet below.
+                    .frame(height: size.height * 0.48 + topInset)
+                    .padding(.top, -topInset)
                 ScrollView {
                     VStack(spacing: 20) {
                         DrivingNow(status: status)
@@ -168,6 +175,9 @@ struct VehicleNowView: View {
                 }
             }
         }
+        // The curve starts behind the bar, so this is what says there is more.
+        .scrollIndicatorsFlash(onAppear: environment.isLiveCharging)
+        .scrollIndicatorsFlash(trigger: environment.isLiveCharging)
         .refreshable { await refresh() }
     }
 

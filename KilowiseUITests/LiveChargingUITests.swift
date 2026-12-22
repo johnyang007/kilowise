@@ -33,6 +33,20 @@ final class LiveChargingUITests: XCTestCase {
         scroll(to: labelled("Allowing for the rate falling as the pack fills", in: app), in: app)
     }
 
+    /// What is wrong with the car used to be said only once it had parked.
+    func testAChargingCarStillSaysWhatIsWrong() {
+        let app = launchDemo("-ui-demo-charging", "-ui-demo-attention")
+        expect("now-notice-car", in: app)
+        expect("now-notice-tyres", in: app).tap()
+        expect("tyre-pressure-screen", in: app)
+    }
+
+    func testAChargingCarWithNothingWrongHasNoNotices() {
+        let app = launchDemo("-ui-demo-charging")
+        expect("charge-completion", in: app)
+        XCTAssertFalse(first("now-notice-", in: app).exists)
+    }
+
     func testAParkedCarShowsNoChargeFigures() {
         let app = launchDemo()
         XCTAssertFalse(element("live-charge-figures", in: app).exists)

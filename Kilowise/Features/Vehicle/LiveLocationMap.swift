@@ -18,6 +18,10 @@ struct LiveLocationMap: View {
     var cornerRadius = DS.insetRadius
     var isInteractive = false
     var followsCar = true
+    /// What is drawn over the map's top and bottom. The road runs on under it, and
+    /// the camera keeps the car out of it.
+    var coveredTop: CGFloat = 0
+    var coveredBottom: CGFloat = 0
 
     @State private var camera: MapCameraPosition = .automatic
     /// What the camera was last pointed at, so it only moves when that changes.
@@ -60,6 +64,9 @@ struct LiveLocationMap: View {
             .annotationTitles(.hidden)
         }
         .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
+        // Inside the clip, which would otherwise cut the map down to what is left.
+        .safeAreaPadding(.top, coveredTop)
+        .safeAreaPadding(.bottom, coveredBottom)
         .frame(height: height)
         .clipShape(.rect(cornerRadius: isInteractive ? 0 : cornerRadius, style: .continuous))
         .allowsHitTesting(isInteractive)

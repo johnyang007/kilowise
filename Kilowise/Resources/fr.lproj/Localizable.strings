@@ -87,7 +87,6 @@
 "All history" = "Tout l'historique";
 "Both are open source. Issues and pull requests are welcome." = "Les deux sont open source. Les tickets et pull requests sont bienvenus.";
 "Charges to %@%%" = "Limite de charge %@ %%";
-"Charging for" = "Temps de recharge";
 "Charging is complete." = "La recharge est terminée.";
 "Charging now." = "Recharge en cours.";
 "Choose a car." = "Choisissez une voiture.";
@@ -107,6 +106,7 @@
 "Heading %@." = "Direction %@.";
 "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this." = "Mise à jour automatique au retour du réseau. La voiture peut perdre la connexion dans un garage ou une zone isolée.";
 "Last position · %@" = "Dernière position · %@";
+"Latest activity" = "Dernière activité";
 "Loses about %@%% a day parked" = "Perte d’environ %@ %% par jour à l’arrêt";
 "May be a little less by now" = "Peut avoir légèrement baissé";
 "New" = "Nouveau";
@@ -625,6 +625,7 @@
 "This vehicle" = "Ce véhicule";
 "This year" = "Cette année";
 "Through" = "Au";
+"Time charging" = "Temps de recharge";
 "Time driving" = "Temps de conduite";
 "Timeline" = "Historique";
 "Today" = "Aujourd'hui";
@@ -636,6 +637,7 @@
 "Try again" = "Réessayer";
 "Turn off debug mode" = "Désactiver le mode débogage";
 "Tyres" = "Pneus";
+"Tyres %@" = "Pneus %@";
 "Tyres normal" = "Pression normale";
 "URL" = "URL";
 "Unable to enable notifications: %@" = "Impossible d'activer les notifications : %@";

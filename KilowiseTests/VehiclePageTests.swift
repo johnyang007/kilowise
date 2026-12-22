@@ -203,6 +203,21 @@ final class VehiclePageTests: XCTestCase {
         XCTAssertNil(LatestActivity.latest(drive: nil, charge: nil))
     }
 
+    func testAPhoneListsTodayAndOtherwiseTheLastThing() throws {
+        let records = try (0..<5).map { try drive(end: "2026-01-02T1\($0):00:00Z") }
+        let today = records.map { LatestActivity.drive(DriveEntry($0)) }
+        let last = LatestActivity.charge(ChargeEntry(try charge(end: "2026-01-01T10:00:00Z")))
+
+        let quiet = NowHistory(latest: last).summary(limit: 3)
+        XCTAssertEqual(quiet?.isToday, false)
+        XCTAssertEqual(quiet?.activities, [last])
+        let busy = NowHistory(latest: today[0], today: today).summary(limit: 3)
+        XCTAssertEqual(busy?.isToday, true)
+        XCTAssertEqual(busy?.activities, Array(today.prefix(3)))
+        XCTAssertEqual(NowHistory(latest: today[0], today: today).summary(limit: nil)?.activities.count, 5)
+        XCTAssertNil(NowHistory().summary(limit: 3))
+    }
+
     func testARouteNamesWhicheverEndIsKnown() throws {
         let record = try drive(end: "2026-01-01T10:00:00Z")
         XCTAssertEqual(DriveEntry(record).route(locale: english), "Home → —")

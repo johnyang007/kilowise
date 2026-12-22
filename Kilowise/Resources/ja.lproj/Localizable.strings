@@ -87,7 +87,6 @@
 "All history" = "全履歴";
 "Both are open source. Issues and pull requests are welcome." = "どちらもオープンソースです。Issue や Pull Request を歓迎します。";
 "Charges to %@%%" = "充電上限 %@%%";
-"Charging for" = "充電時間";
 "Charging is complete." = "充電が完了しました。";
 "Charging now." = "充電中です。";
 "Choose a car." = "車を選んでください。";
@@ -107,6 +106,7 @@
 "Heading %@." = "%@へ走行中です。";
 "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this." = "車両が再接続すると自動で更新されます。地下駐車場や山間部では通信できない場合があります。";
 "Last position · %@" = "最後の位置 · %@";
+"Latest activity" = "最新の記録";
 "Loses about %@%% a day parked" = "駐車中は1日約%@%%消費";
 "May be a little less by now" = "今は少し減っている可能性があります";
 "New" = "新規";
@@ -625,6 +625,7 @@
 "This vehicle" = "この車両";
 "This year" = "今年";
 "Through" = "終了";
+"Time charging" = "充電時間";
 "Time driving" = "走行時間";
 "Timeline" = "タイムライン";
 "Today" = "今日";
@@ -636,6 +637,7 @@
 "Try again" = "再試行";
 "Turn off debug mode" = "デバッグモードをオフにする";
 "Tyres" = "タイヤ";
+"Tyres %@" = "空気圧 %@";
 "Tyres normal" = "空気圧正常";
 "URL" = "URL";
 "Unable to enable notifications: %@" = "通知を有効にできません：%@";
