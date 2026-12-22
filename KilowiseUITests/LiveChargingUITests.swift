@@ -14,6 +14,16 @@ final class LiveChargingUITests: XCTestCase {
         XCTAssertFalse(element("parked-hero-card", in: app).exists)
     }
 
+    func testTheCurveAndFiguresFitAboveTheTabsWithoutScrolling() {
+        let app = launchDemo("-ui-demo-charging")
+        let bar = expect("shell-tabs", in: app).frame
+        let plot = expect("charge-forecast-chart", in: app).frame
+        let figures = expect("live-charge-figures", in: app).frame
+        XCTAssertGreaterThan(plot.height, 70)
+        XCTAssertLessThanOrEqual(plot.maxY, figures.minY)
+        XCTAssertLessThanOrEqual(figures.maxY, bar.minY)
+    }
+
     /// A chart is one accessibility element, so what it draws is only reachable
     /// through its value, which is also all that VoiceOver has to go on.
     func testTheChartSaysWhenTheCarWasPluggedIn() {

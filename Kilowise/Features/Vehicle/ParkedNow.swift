@@ -385,10 +385,11 @@ struct BatteryFigure: View {
     let summary: VehicleHeroSummary
     /// What the car last said rather than what it says now.
     var isStale = false
+    var role = TextRole.hero
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(summary.batteryText).textRole(.hero).rollingNumber(summary.batteryText)
+            Text(summary.batteryText).textRole(role).rollingNumber(summary.batteryText)
             if summary.batteryFraction != nil { Text(verbatim: "%").textRole(.metric).foregroundStyle(DS.textSecondary) }
         }
         .foregroundStyle(isStale ? DS.textSecondary : DS.textPrimary)

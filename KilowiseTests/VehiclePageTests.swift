@@ -80,32 +80,28 @@ final class VehiclePageTests: XCTestCase {
 
     // MARK: - Charge chart
 
-    private func layout(level: Double, limit: Double, wide: Bool = false) throws -> ChargePageLayout {
-        let projection = try XCTUnwrap(ChargeProjection.make(
-            level: level, limit: limit, observedRate: 9, power: 7, usableCapacity: 78, hoursToFull: nil, now: now
-        ))
-        let chart = model(session([(0, level, 14)]), projection: projection)
-        return ChargePageLayout(viewport: 780, chart: chart, isWide: wide)
+    func testWaterlineUsesTheWholeBatteryEvenWithALowerLimit() {
+        let battery = ChargePageLayout(height: 600, fraction: 0.7, times: 90, readings: 260)
+        XCTAssertEqual(battery.waterline, 180, accuracy: 0.01)
+        XCTAssertEqual(battery.split, 180, accuracy: 0.01)
+        XCTAssertEqual(battery.height, 600)
     }
 
-    func testChargingPageGivesTheCurveTheSpaceFreedByMilestones() throws {
-        let early = try layout(level: 41, limit: 100)
-        let late = try layout(level: 70, limit: 90)
-        let nearLimit = try layout(level: 89, limit: 90)
-        XCTAssertGreaterThan(early.summaryMinHeight, 760)
-        // Leave room for the legend and padding as well as the plot.
-        XCTAssertLessThanOrEqual(late.summaryMinHeight + 48 + late.chartHeight, 780)
-        XCTAssertGreaterThan(nearLimit.chartHeight, late.chartHeight)
-        let before = try layout(level: 69, limit: 90)
-        XCTAssertGreaterThan(before.summaryMinHeight, late.summaryMinHeight)
-        XCTAssertLessThan(before.summaryMinHeight - late.summaryMinHeight, 10)
+    func testReadingsCanCrossTheWaterlineWithoutMovingIt() {
+        let low = ChargePageLayout(height: 500, fraction: 0.1, times: 120, readings: 260)
+        XCTAssertEqual(low.waterline, 450, accuracy: 0.01)
+        XCTAssertEqual(low.split, 240)
+        let high = ChargePageLayout(height: 500, fraction: 0.99, times: 40, readings: 260)
+        XCTAssertEqual(high.waterline, 5, accuracy: 0.01)
+        XCTAssertEqual(high.split, 40)
+        XCTAssertEqual(high.height, 500)
     }
 
-    func testChargingPageKeepsItsSummaryWhenTheCurveIsElsewhereOrMissing() throws {
-        let wide = try layout(level: 70, limit: 90, wide: true)
-        let singleReading = model(session([(0, 70, 14)]))
-        XCTAssertEqual(wide.summaryMinHeight, 780)
-        XCTAssertEqual(ChargePageLayout(viewport: 780, chart: singleReading, isWide: false).summaryMinHeight, 780)
+    func testBatteryOnlyNeedsToScrollIfItsContentsCannotFit() {
+        let tall = ChargePageLayout(height: 340, fraction: 0.41, times: 140, readings: 300)
+        XCTAssertEqual(tall.height, 440)
+        XCTAssertEqual(tall.split, 140)
+        XCTAssertEqual(tall.waterline, 259.6, accuracy: 0.01)
     }
 
     private func session(_ readings: [(minutes: Double, level: Double, energy: Double)]) -> LiveChargeSession {

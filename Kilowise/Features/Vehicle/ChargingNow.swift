@@ -1,25 +1,56 @@
 import SwiftUI
 
-/// A phone trades the space above the fill for more of the curve below it.
-/// Move a fraction of a row per percentage point so crossing a ten doesn't
-/// move the whole page at once. Six full rows leave the curve below the fold.
+/// The waterline always measures charge against 100%. Only the content
+/// boundary moves when the readings need more space than the fill affords.
 struct ChargePageLayout {
-    static let rowHeight: CGFloat = 64
-    let summaryMinHeight: CGFloat
-    let chartHeight: CGFloat
+    let height: CGFloat
+    let waterline: CGFloat
+    let split: CGFloat
 
-    init(viewport: CGFloat, chart: ChargeChartModel, isWide: Bool) {
-        let rows: Double
-        if !isWide, chart.isDrawable, let projection = chart.projection {
-            let remaining = max(0, projection.limit - projection.level)
-            rows = max(0, 6 - remaining / 10)
-        } else {
-            rows = 0
-        }
-        let reveal = min(viewport / 2, CGFloat(rows) * Self.rowHeight)
-        summaryMinHeight = viewport - reveal
-        // Once the legend, graph and estimate fit, grow the graph itself.
-        chartHeight = max(150, reveal - 96)
+    init(height: CGFloat, fraction: Double, times: CGFloat, readings: CGFloat) {
+        self.height = max(height, times + readings)
+        waterline = self.height * CGFloat(1 - min(max(fraction, 0), 1))
+        split = min(max(waterline, times), self.height - readings)
+    }
+}
+
+/// Give the timeline and the readings their measured minimums before
+/// sharing the rest. The enclosing scroll view handles oversized content.
+private struct BatteryLayout: Layout {
+    let fraction: Double?
+
+    private func measure(_ proposal: ProposedViewSize, _ views: Subviews) -> ChargePageLayout {
+        let minimum = ProposedViewSize(width: proposal.width, height: 0)
+        let height = proposal.height ?? 0
+        return ChargePageLayout(
+            height: height.isFinite ? height : 0, fraction: fraction ?? 0,
+            times: views[1].sizeThatFits(minimum).height,
+            readings: views[2].sizeThatFits(minimum).height
+        )
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        return CGSize(width: width, height: measure(proposal, subviews).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let layout = measure(ProposedViewSize(bounds.size), subviews)
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY + layout.waterline),
+            proposal: .init(width: bounds.width, height: layout.height - layout.waterline)
+        )
+        subviews[1].place(at: bounds.origin, proposal: .init(width: bounds.width, height: layout.split))
+        subviews[2].place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY + layout.split),
+            proposal: .init(width: bounds.width, height: layout.height - layout.split)
+        )
+        // A full-width rule is safe only between blocks, never through text.
+        let drawRule = fraction != nil && layout.split == layout.waterline
+        subviews[3].place(
+            at: CGPoint(x: bounds.midX, y: bounds.minY + layout.waterline), anchor: .center,
+            proposal: .init(width: drawRule ? bounds.width : 0, height: 2)
+        )
     }
 }
 
@@ -32,25 +63,23 @@ struct ChargingNow: View {
     /// A wide window has the times and the curve beside the page.
     let isWide: Bool
     let chart: ChargeChartModel
+    let compact: Bool
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
     private var summary: VehicleHeroSummary { VehicleHeroSummary(status: status) }
     private var tone: Tone { status.isFastCharging ? .fast : .charge }
 
     var body: some View {
-        VStack(spacing: 0) {
-            headline.padding(.horizontal, DS.pagePadding)
-            Group {
-                if !isWide, let projection = chart.projection, !projection.isComplete {
-                    ChargeMilestones(projection: projection)
-                        .padding(.horizontal, DS.pagePadding)
-                        .padding(.vertical, 20)
-                } else {
-                    Spacer(minLength: 28)
-                }
+        VStack(spacing: compact ? 6 : 14) {
+            headline
+                .padding(.horizontal, DS.pagePadding)
+                .fixedSize(horizontal: false, vertical: true)
+            BatteryLayout(fraction: summary.batteryFraction) {
+                water
+                timeline
+                readings
+                Rectangle().fill(tone.fill).accessibilityHidden(true)
             }
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            fill
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("charging-hero-card")
@@ -58,10 +87,11 @@ struct ChargingNow: View {
 
     private var headline: some View {
         let headline = ChargeHeadline(projection: chart.projection, locale: locale)
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: compact ? 3 : 8) {
             Headline(
                 lead: headline?.title ?? locale.appString("Charging now."),
-                detail: headline?.detail ?? locale.appString("Working out how long it will take.")
+                detail: headline?.detail ?? locale.appString("Working out how long it will take."),
+                role: compact ? .conclusion : .headline
             )
             .accessibilityIdentifier("charge-completion")
             if let hourAhead = headline?.hourAhead {
@@ -74,10 +104,38 @@ struct ChargingNow: View {
 
     // MARK: - The fill
 
-    private var fill: some View {
-        VStack(alignment: .leading, spacing: 18) {
+    private var water: some View {
+        tone.wash
+            .overlay(alignment: .top) {
+                if summary.batteryFraction != nil {
+                    HStack {
+                        Rectangle().frame(width: 14)
+                        Spacer()
+                        Rectangle().frame(width: 14)
+                    }
+                    .foregroundStyle(tone.fill)
+                    .frame(height: 2)
+                    .offset(y: -1)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    private var timeline: some View {
+        ZStack {
+            Color.clear
+            if !isWide, let projection = chart.projection, !projection.isComplete {
+                ChargeMilestones(projection: projection, inBattery: true)
+                    .padding(.horizontal, DS.pagePadding)
+                    .padding(.vertical, compact ? 3 : 8)
+            }
+        }
+    }
+
+    private var readings: some View {
+        VStack(alignment: .leading, spacing: compact ? 6 : 12) {
             AdaptiveRow(spacing: 12) {
-                BatteryFigure(summary: summary)
+                BatteryFigure(summary: summary, role: compact ? .reading : .hero)
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 3) {
                     HStack(spacing: 5) {
@@ -93,17 +151,16 @@ struct ChargingNow: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("charge-kind")
             }
-            figures
+            .fixedSize(horizontal: false, vertical: true)
+            if !isWide {
+                ChargeOutlook(status: status, chart: chart, height: nil)
+            }
+            if isWide || !chart.isDrawable { Spacer(minLength: 0) }
+            figures.fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, DS.pagePadding)
-        .padding(.top, 14)
-        .padding(.bottom, 18)
+        .padding(.vertical, compact ? 4 : 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // The times above give way on a short page, and not the figures, which
-        // would shrink to fit.
-        .fixedSize(horizontal: false, vertical: true)
-        .background(tone.wash)
-        .overlay(alignment: .top) { Rectangle().fill(tone.fill).frame(height: 3).accessibilityHidden(true) }
     }
 
     private var kind: String {
@@ -140,10 +197,10 @@ struct ChargeOutlook: View {
     @Environment(\.locale) private var locale
     let status: VehicleStatus
     let chart: ChargeChartModel
-    let height: CGFloat
+    let height: CGFloat?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: height == nil ? 4 : 12) {
             if chart.isDrawable { InteractiveChargeChart(model: chart, height: height) }
             if let projection = chart.projection, !projection.isComplete {
                 Text(ChargeMilestones.basis(
@@ -170,14 +227,39 @@ extension AppEnvironment {
     }
 }
 
-/// When each round number arrives, the highest on top: where the fill below is
-/// heading.
+/// A ladder of expected times, or a compact timetable when height is tight.
 struct ChargeMilestones: View {
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
     let projection: ChargeProjection
+    var inBattery = false
 
     var body: some View {
+        Group {
+            if inBattery {
+                ViewThatFits(in: .vertical) {
+                    rows
+                    compactTimes
+                }
+            } else {
+                rows
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("charge-milestones")
+    }
+
+    private var rows: some View {
         VStack(spacing: 0) {
+            if inBattery, projection.limit < 100 {
+                HStack(spacing: 14) {
+                    Text(verbatim: "100%").textRole(.caption).foregroundStyle(DS.textTertiary)
+                        .frame(minWidth: 44, alignment: .leading)
+                    Hairline()
+                }
+                .frame(minHeight: 22, maxHeight: .infinity)
+                .accessibilityHidden(true)
+            }
             ForEach(projection.milestones().reversed()) { milestone in
                 let isLimit = milestone.percent >= projection.limit
                 HStack(spacing: 14) {
@@ -200,12 +282,35 @@ struct ChargeMilestones: View {
                 .textRole(.body)
                 .lineLimit(1)
                 // As tall as the page can spare, and still a list on a small phone.
-                .frame(minHeight: 34, maxHeight: ChargePageLayout.rowHeight)
+                .frame(minHeight: inBattery ? 26 : 34, maxHeight: inBattery ? .infinity : 64)
                 .accessibilityElement(children: .combine)
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("charge-milestones")
+    }
+
+    private var compactTimes: some View {
+        let times = projection.milestones()
+        return TileLayout(minimumWidth: typeSize.isAccessibilitySize ? .infinity : 100, spacing: 4) {
+            ForEach(times) { milestone in
+                let isLimit = milestone.percent >= projection.limit
+                HStack(spacing: 4) {
+                    Text("\(Int(milestone.percent.rounded()))%")
+                    if isLimit {
+                        Line().stroke(DS.textSecondary, style: .init(dash: [3, 2])).frame(height: 1)
+                    } else {
+                        Hairline()
+                    }
+                    Text(milestone.date.appFormatted(date: .omitted, time: .shortened))
+                }
+                .padding(.horizontal, 3)
+                .textRole(times.count > 6 && !typeSize.isAccessibilitySize ? .micro : .caption)
+                .fontWeight(isLimit ? .bold : .medium)
+                .foregroundStyle(isLimit ? DS.textPrimary : DS.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 
     private struct Line: Shape {

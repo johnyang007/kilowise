@@ -160,26 +160,19 @@ struct VehicleNowView: View {
     private func column(_ size: CGSize, isWide: Bool) -> some View {
         ScrollView {
             if let status = environment.status, environment.isLiveCharging, !environment.isLiveDriving {
-                let chart = environment.chargeChart
-                let layout = ChargePageLayout(viewport: size.height, chart: chart, isWide: isWide)
+                let compact = size.height < 640
                 VStack(spacing: 0) {
-                    VStack(spacing: 0) {
-                        header
-                        ChargingNow(status: status, isWide: isWide, chart: chart)
-                    }
-                    .frame(minHeight: layout.summaryMinHeight, alignment: .top)
-                    chargeFooter(status, isWide: isWide, chart: chart, height: layout.chartHeight)
+                    header.padding(.bottom, compact ? 6 : 18)
+                    ChargingNow(status: status, isWide: isWide, chart: environment.chargeChart, compact: compact)
                 }
+                .frame(minHeight: size.height, alignment: .top)
             } else {
                 VStack(spacing: 0) {
-                    header
+                    header.padding(.bottom, 22)
                     page(isWide: isWide)
                 }
             }
         }
-        // On shorter pages there may still be more curve below the bar.
-        .scrollIndicatorsFlash(onAppear: environment.isLiveCharging)
-        .scrollIndicatorsFlash(trigger: environment.isLiveCharging)
         .refreshable { await refresh() }
     }
 
@@ -189,7 +182,6 @@ struct VehicleNowView: View {
             demoNote
         }
         .padding(.horizontal, DS.pagePadding)
-        .padding(.bottom, 22)
     }
 
     @ViewBuilder private func page(isWide: Bool) -> some View {
@@ -212,21 +204,6 @@ struct VehicleNowView: View {
                 .foregroundStyle(DS.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 240)
         }
-    }
-
-    /// The fill carries on under the bar and, scrolled up, down to the curve.
-    private func chargeFooter(_ status: VehicleStatus, isWide: Bool, chart: ChargeChartModel, height: CGFloat) -> some View {
-        let tone: Tone = status.isFastCharging ? .fast : .charge
-        return Group {
-            if isWide {
-                Color.clear.frame(height: 1)
-            } else {
-                ChargeOutlook(status: status, chart: chart, height: height)
-                    .padding(.horizontal, DS.pagePadding).padding(.vertical, 24)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .background(alignment: .top) { tone.wash.frame(height: 2_000) }
     }
 
     // MARK: - Beside the page

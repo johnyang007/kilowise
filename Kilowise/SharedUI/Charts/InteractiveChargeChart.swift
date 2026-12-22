@@ -122,7 +122,7 @@ struct ChargeChartModel: Equatable {
 struct InteractiveChargeChart: View {
     @Environment(\.locale) private var locale
     let model: ChargeChartModel
-    var height: CGFloat = 150
+    var height: CGFloat? = nil
     @State private var selected: Date?
 
     private var reading: ChargeChartModel.Reading? { selected.flatMap(model.reading) }
@@ -223,7 +223,7 @@ struct InteractiveChargeChart: View {
                     .foregroundStyle(DS.textTertiary)
             }
         }
-        .frame(height: height)
+        .frame(minHeight: height ?? 86, maxHeight: height ?? .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Charge forecast")
         .accessibilityValue(accessibilityValue)
