@@ -6,10 +6,15 @@ struct ChargePageLayout {
     let height: CGFloat
     let waterline: CGFloat
     let split: CGFloat
+    let fillHeight: CGFloat
 
-    init(height: CGFloat, fraction: Double, times: CGFloat, readings: CGFloat) {
+    init(height: CGFloat, fraction: Double, times: CGFloat, readings: CGFloat, bottomInset: CGFloat = 0) {
         self.height = max(height, times + readings)
-        waterline = self.height * CGFloat(1 - min(max(fraction, 0), 1))
+        // Only the colour reaches the bottom of the screen. The layout and
+        // its readings end above both the floating tabs and the home indicator.
+        let fullHeight = self.height + bottomInset
+        fillHeight = fullHeight * CGFloat(min(max(fraction, 0), 1))
+        waterline = fullHeight - fillHeight
         split = min(max(waterline, times), self.height - readings)
     }
 }
@@ -18,6 +23,7 @@ struct ChargePageLayout {
 /// sharing the rest. The enclosing scroll view handles oversized content.
 private struct BatteryLayout: Layout {
     let fraction: Double?
+    let bottomInset: CGFloat
 
     private func measure(_ proposal: ProposedViewSize, _ views: Subviews) -> ChargePageLayout {
         let minimum = ProposedViewSize(width: proposal.width, height: 0)
@@ -25,7 +31,8 @@ private struct BatteryLayout: Layout {
         return ChargePageLayout(
             height: height.isFinite ? height : 0, fraction: fraction ?? 0,
             times: views[1].sizeThatFits(minimum).height,
-            readings: views[2].sizeThatFits(minimum).height
+            readings: views[2].sizeThatFits(minimum).height,
+            bottomInset: bottomInset
         )
     }
 
@@ -38,7 +45,7 @@ private struct BatteryLayout: Layout {
         let layout = measure(ProposedViewSize(bounds.size), subviews)
         subviews[0].place(
             at: CGPoint(x: bounds.minX, y: bounds.minY + layout.waterline),
-            proposal: .init(width: bounds.width, height: layout.height - layout.waterline)
+            proposal: .init(width: bounds.width, height: layout.fillHeight)
         )
         subviews[1].place(at: bounds.origin, proposal: .init(width: bounds.width, height: layout.split))
         subviews[2].place(
@@ -54,6 +61,42 @@ private struct BatteryLayout: Layout {
     }
 }
 
+/// The fill is drawn behind the scroll view so that only the foreground
+/// clips at the tabs. Resolve the anchor again as oversized content scrolls.
+private struct ChargeFillBounds: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+extension View {
+    func chargeBackground(tone: Tone, bottomInset: CGFloat) -> some View {
+        backgroundPreferenceValue(ChargeFillBounds.self) { anchor in
+            GeometryReader { proxy in
+                if let anchor {
+                    let top = proxy[anchor].minY
+                    tone.wash
+                        .frame(height: max(0, proxy.size.height + bottomInset - top))
+                        .overlay(alignment: .top) {
+                            HStack {
+                                Rectangle().frame(width: 14)
+                                Spacer()
+                                Rectangle().frame(width: 14)
+                            }
+                            .foregroundStyle(tone.fill)
+                            .frame(height: 2)
+                            .offset(y: -1)
+                        }
+                        .offset(y: top)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 /// The car on a charger, which is a car somebody has walked away from: so it
 /// leads with when to come back, and fills up from the bottom of the page.
 struct ChargingNow: View {
@@ -64,6 +107,7 @@ struct ChargingNow: View {
     let isWide: Bool
     let chart: ChargeChartModel
     let compact: Bool
+    let bottomInset: CGFloat
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
     private var summary: VehicleHeroSummary { VehicleHeroSummary(status: status) }
@@ -74,8 +118,10 @@ struct ChargingNow: View {
             headline
                 .padding(.horizontal, DS.pagePadding)
                 .fixedSize(horizontal: false, vertical: true)
-            BatteryLayout(fraction: summary.batteryFraction) {
-                water
+            BatteryLayout(fraction: summary.batteryFraction, bottomInset: bottomInset) {
+                Color.clear.anchorPreference(key: ChargeFillBounds.self, value: .bounds) { bounds in
+                    summary.batteryFraction == nil ? nil : bounds
+                }
                 timeline
                 readings
                 Rectangle().fill(tone.fill).accessibilityHidden(true)
@@ -103,23 +149,6 @@ struct ChargingNow: View {
     }
 
     // MARK: - The fill
-
-    private var water: some View {
-        tone.wash
-            .overlay(alignment: .top) {
-                if summary.batteryFraction != nil {
-                    HStack {
-                        Rectangle().frame(width: 14)
-                        Spacer()
-                        Rectangle().frame(width: 14)
-                    }
-                    .foregroundStyle(tone.fill)
-                    .frame(height: 2)
-                    .offset(y: -1)
-                }
-            }
-            .accessibilityHidden(true)
-    }
 
     private var timeline: some View {
         ZStack {
@@ -159,7 +188,8 @@ struct ChargingNow: View {
             figures.fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, DS.pagePadding)
-        .padding(.vertical, compact ? 4 : 10)
+        .padding(.top, compact ? 4 : 10)
+        .padding(.bottom, compact ? 6 : 16)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -290,7 +320,7 @@ struct ChargeMilestones: View {
 
     private var compactTimes: some View {
         let times = projection.milestones()
-        return TileLayout(minimumWidth: typeSize.isAccessibilitySize ? .infinity : 100, spacing: 4) {
+        return TileLayout(minimumWidth: typeSize.isAccessibilitySize ? .infinity : 100, spacing: 3) {
             ForEach(times) { milestone in
                 let isLimit = milestone.percent >= projection.limit
                 HStack(spacing: 4) {

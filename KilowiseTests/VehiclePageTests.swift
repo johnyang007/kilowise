@@ -87,6 +87,17 @@ final class VehiclePageTests: XCTestCase {
         XCTAssertEqual(battery.height, 600)
     }
 
+    func testOnlyTheFillExtendsUnderTheTabsAndHomeIndicator() {
+        let battery = ChargePageLayout(height: 500, fraction: 0.7, times: 90, readings: 260, bottomInset: 110)
+        XCTAssertEqual(battery.height, 500)
+        XCTAssertEqual(battery.waterline, 183, accuracy: 0.01)
+        XCTAssertEqual(battery.waterline + battery.fillHeight, 610, accuracy: 0.01)
+        XCTAssertLessThanOrEqual(battery.split + 260, battery.height)
+        let low = ChargePageLayout(height: 500, fraction: 0.09, times: 90, readings: 260, bottomInset: 110)
+        XCTAssertEqual(low.fillHeight, 54.9, accuracy: 0.01)
+        XCTAssertEqual(low.split, 240)
+    }
+
     func testReadingsCanCrossTheWaterlineWithoutMovingIt() {
         let low = ChargePageLayout(height: 500, fraction: 0.1, times: 120, readings: 260)
         XCTAssertEqual(low.waterline, 450, accuracy: 0.01)

@@ -21,7 +21,7 @@ final class LiveChargingUITests: XCTestCase {
         let figures = expect("live-charge-figures", in: app).frame
         XCTAssertGreaterThan(plot.height, 70)
         XCTAssertLessThanOrEqual(plot.maxY, figures.minY)
-        XCTAssertLessThanOrEqual(figures.maxY, bar.minY)
+        XCTAssertLessThanOrEqual(figures.maxY + 10, bar.minY)
     }
 
     /// A chart is one accessibility element, so what it draws is only reachable

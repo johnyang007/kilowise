@@ -106,8 +106,8 @@ struct MainTabView: View {
         .ignoresSafeArea(.keyboard)
     }
 
-    /// The wide vehicle page has a map behind the bar.
-    private var hidesFade: Bool { shell.page == .vehicle && isWide }
+    /// The map and the charge fill continue behind the floating tabs.
+    private var hidesFade: Bool { shell.page == .vehicle && (isWide || environment.isLiveCharging) }
 
     /// Another car, a place or a date, another period: whichever the page on
     /// screen is most often asked for.

@@ -55,9 +55,9 @@ struct VehicleNowView: View {
             GeometryReader { proxy in
                 Group {
                     if proxy.size.width >= DS.wideLayoutWidth {
-                        wide(proxy.size)
+                        wide(proxy)
                     } else {
-                        narrow(proxy.size, topInset: proxy.safeAreaInsets.top)
+                        narrow(proxy)
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
@@ -112,7 +112,9 @@ struct VehicleNowView: View {
 
     // MARK: - Layouts
 
-    @ViewBuilder private func narrow(_ size: CGSize, topInset: CGFloat) -> some View {
+    @ViewBuilder private func narrow(_ proxy: GeometryProxy) -> some View {
+        let size = proxy.size
+        let topInset = proxy.safeAreaInsets.top
         if let status = environment.status, environment.isLiveDriving {
             VStack(spacing: -Self.sheetOverlap) {
                 DrivingMap(
@@ -145,31 +147,43 @@ struct VehicleNowView: View {
             }
             .transition(.opacity)
         } else {
-            column(size, isWide: false)
+            column(proxy, isWide: false)
         }
     }
 
     /// The page on the left, and on the right whatever of it is worth the room.
-    private func wide(_ size: CGSize) -> some View {
+    private func wide(_ proxy: GeometryProxy) -> some View {
         HStack(spacing: 0) {
-            column(size, isWide: true).frame(width: min(470, size.width * 0.48))
+            column(proxy, isWide: true).frame(width: min(470, proxy.size.width * 0.48))
             side.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func column(_ size: CGSize, isWide: Bool) -> some View {
-        ScrollView {
+    private func column(_ proxy: GeometryProxy, isWide: Bool) -> some View {
+        Group {
             if let status = environment.status, environment.isLiveCharging, !environment.isLiveDriving {
-                let compact = size.height < 640
-                VStack(spacing: 0) {
-                    header.padding(.bottom, compact ? 6 : 18)
-                    ChargingNow(status: status, isWide: isWide, chart: environment.chargeChart, compact: compact)
+                let compact = proxy.size.height < 640
+                ScrollView {
+                    VStack(spacing: 0) {
+                        header.padding(.bottom, compact ? 6 : 18)
+                        ChargingNow(
+                            status: status, isWide: isWide, chart: environment.chargeChart,
+                            compact: compact, bottomInset: proxy.safeAreaInsets.bottom
+                        )
+                    }
+                    .frame(minHeight: proxy.size.height, alignment: .top)
                 }
-                .frame(minHeight: size.height, alignment: .top)
+                .clipped()
+                .chargeBackground(
+                    tone: status.isFastCharging ? .fast : .charge,
+                    bottomInset: proxy.safeAreaInsets.bottom
+                )
             } else {
-                VStack(spacing: 0) {
-                    header.padding(.bottom, 22)
-                    page(isWide: isWide)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        header.padding(.bottom, 22)
+                        page(isWide: isWide)
+                    }
                 }
             }
         }
