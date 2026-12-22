@@ -1,11 +1,16 @@
 name: Build iOS IPA
 
 on:
-  workflow_dispatch: # 允许在网页上手动点击运行
+  workflow_dispatch:
+    inputs:
+      use_intel:
+        description: 使用 Intel 构建机（ARM 构建机排队过久时可选）
+        type: boolean
+        default: false
 
 jobs:
   build:
-    runs-on: macos-latest # 使用云端最新 macOS 环境（自带 Xcode 16+）
+    runs-on: ${{ inputs.use_intel && 'macos-26-intel' || 'macos-latest' }}
 
     steps:
       - name: Checkout code

@@ -86,7 +86,7 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 
 本项目不上架 App Store，用 GitHub Actions 打包后自行签名安装。
 
-1. 在仓库的 **Actions → Build iOS IPA → Run workflow** 手动运行，或执行 `gh workflow run main.yml --ref main`。
+1. 在仓库的 **Actions → Build iOS IPA → Run workflow** 手动运行，或执行 `gh workflow run main.yml --ref main`。默认构建机排队过久时，可勾选「使用 Intel 构建机」，或在命令后加 `-f use_intel=true`。
 2. 运行完成后下载产物 `Kilowise-<版本号>-ipa`，解压得到 `Kilowise-<版本号>.ipa`。
 3. 这个 IPA 只带 ad-hoc 签名：在 Apple 芯片的 Mac 上可直接拖进 PlayCover 安装；装 iPhone 需用 Sideloadly、AltStore 等工具以你自己的 Apple ID 重新签名。
 
