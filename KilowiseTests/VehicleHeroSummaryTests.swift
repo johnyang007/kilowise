@@ -78,15 +78,9 @@ final class VehicleHeroSummaryTests: XCTestCase {
         XCTAssertEqual(summary(status(), placeName: "El Camino Real").placeText, "El Camino Real")
     }
 
-    /// The reported bug: the hero kept showing a home address for a car that was
-    /// nowhere near home.
-    ///
-    /// TeslaMate names a place only when a *drive* ended inside a geofence the
-    /// owner had drawn, so the server's answer is the last named place the car
-    /// visited rather than where it is — and for a car that parks anywhere else,
-    /// that is a home address displayed indefinitely. The geocoded coordinate is
-    /// about now, so it is the only source.
-    func testTheServersGeofenceIsIgnoredEntirely() {
+    /// The summary shows the name it is given. Whether the geofence in the status
+    /// can be trusted is decided once, in `AppEnvironment.placeAlias`.
+    func testThePlaceIsTheOneTheCallerResolved() {
         XCTAssertEqual(
             summary(status(state: "online", shift: "P", speed: 0, geofence: "Home"), placeName: "1 Elm Street").placeText,
             "1 Elm Street"
@@ -97,7 +91,7 @@ final class VehicleHeroSummaryTests: XCTestCase {
         // Hidden rather than guessed at: "somewhere near home, probably" is not
         // something this line is allowed to say.
         let parked = summary(status(state: "online", shift: "P", speed: 0, geofence: "Home"))
-        XCTAssertNil(parked.placeText, "A geofence is not a fallback")
+        XCTAssertNil(parked.placeText, "The raw geofence is not a fallback here")
         XCTAssertEqual(parked.stateNoun, "Parked")
     }
 

@@ -277,7 +277,8 @@ struct VehicleNowView: View {
         guard let status = environment.status else { return nil }
         if environment.isLiveCharging {
             let kind = locale.appString(status.isFastCharging ? "DC fast charging" : "AC charging")
-            let place = history.stop?.matching(status.carGeodata?.location)?.name
+            let place = environment.placeAlias
+                ?? history.stop?.matching(status.carGeodata?.location)?.name
                 ?? environment.livePlace.name?.components(separatedBy: ", ").first
             return [place, kind].compactMap { $0 }.joined(separator: " · ")
         }

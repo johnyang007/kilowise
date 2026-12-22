@@ -37,18 +37,12 @@ struct VehicleHeroSummary: Equatable {
     /// server says nothing.
     let shiftState: String?
 
-    /// - Parameter placeName: where the car is, resolved on the device from its
-    ///   coordinate. A geofence still wins when there is one: "Home" is what the
-    ///   owner called the place, and no geocoder will improve on that.
+    /// - Parameter placeName: where the car is, as `AppEnvironment.placeName` has
+    ///   it: the owner's own name for the place, or else its geocoded address.
     init(status: VehicleStatus?, placeName: String? = nil) {
-        // Resolved on this device from the coordinate, and from nothing else.
-        //
-        // The server's geofence was the first choice here and it was wrong more
-        // often than it was right: TeslaMate names a place only when a *drive*
-        // ended inside one an owner had drawn, so a car parked anywhere else kept
-        // reporting the last named place it had visited — a home address, shown
-        // for days, for a car that was nowhere near it. A geocoded coordinate is
-        // about where the car is now, which is the only thing this line claims.
+        // Only what the caller resolved. The geofence in `status` can be the last
+        // drive's rather than the car's own, and telling the two apart takes more
+        // than one reading — see `AppEnvironment.placeAlias`.
         let location = placeName?.nilIfEmpty
         let state = status?.state?.lowercased()
         let shift = status?.drivingDetails?.shiftState?.uppercased()

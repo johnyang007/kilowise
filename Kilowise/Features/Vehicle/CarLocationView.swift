@@ -57,7 +57,7 @@ struct CarLocationView: View {
     private var panel: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 4) {
-                Text(environment.livePlace.name ?? locale.appString("Vehicle location"))
+                Text(environment.placeName ?? locale.appString("Vehicle location"))
                     .textRole(.title)
                     .foregroundStyle(DS.textPrimary)
                 if let readAt {

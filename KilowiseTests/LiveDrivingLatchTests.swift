@@ -261,9 +261,51 @@ final class LivePlaceResolutionTests: XCTestCase {
         }
     }
 
-    func testADrivingCarIsNamedByItsOwnPositionAndNotByAGeofence() async {
-        // The reported bug, in live mode: the card said "Home" for a car that was
-        // driving somewhere else entirely.
+    private let spot = CoordinateDTO(latitude: 37.4062, longitude: -122.0723)
+
+    func testTheOwnersNameComesBeforeTheAddressAndGoesWhenTheCarLeaves() async {
+        let atHome = reading(state: "online", shift: "P", speed: 0, geofence: "家", coordinate: spot)
+        environment.applyLiveReadingForTesting(atHome)
+        await settle()
+        environment.showStatusForTesting(atHome)
+        XCTAssertEqual(environment.placeName, "家")
+
+        environment.showStatusForTesting(reading(state: "driving", shift: "D", speed: 30, coordinate: spot))
+        XCTAssertNil(environment.placeAlias)
+        XCTAssertEqual(environment.placeName, "37.4062, -122.0723")
+    }
+
+    func testAMovingCarIsNamedByAGeofenceOnlyFromALiveSource() {
+        let driving = reading(state: "driving", shift: "D", speed: 30, geofence: "家", coordinate: spot)
+        environment.showStatusForTesting(driving)
+        XCTAssertEqual(environment.placeAlias, "家")
+
+        // Without one, the server's geofence is where the last drive ended.
+        environment.showStatusForTesting(driving, isLiveSourceConnected: false)
+        XCTAssertNil(environment.placeAlias)
+
+        let parked = reading(state: "online", shift: "P", speed: 0, geofence: "家", coordinate: spot)
+        environment.showStatusForTesting(parked, isLiveSourceConnected: false)
+        XCTAssertEqual(environment.placeAlias, "家")
+    }
+
+    func testASleepingCarKeepsTheNameOfThePlaceItWentToSleepIn() {
+        environment.lastLiveStatus = reading(state: "online", shift: "P", speed: 0, geofence: "家", coordinate: spot)
+        environment.showStatusForTesting(reading(state: "asleep", shift: nil, speed: nil, coordinate: nil))
+        XCTAssertEqual(environment.placeAlias, "家")
+
+        // It reports a position and no geofence: it is somewhere unnamed.
+        environment.showStatusForTesting(reading(state: "asleep", shift: nil, speed: nil, coordinate: spot))
+        XCTAssertNil(environment.placeAlias)
+    }
+
+    func testAnUnnamedServerPlaceIsNotAnAlias() {
+        environment.showStatusForTesting(reading(state: "online", shift: "P", speed: 0, geofence: "", coordinate: spot))
+        XCTAssertNil(environment.placeAlias)
+    }
+
+    func testTheGeocodedNameComesFromThePositionWhateverTheGeofenceSays() async {
+        // The address is looked up regardless, so it is ready when the car leaves.
         let onTheRoad = CoordinateDTO(latitude: 37.4062, longitude: -122.0723)
         environment.applyLiveReadingForTesting(
             reading(state: "driving", shift: "D", speed: 55, geofence: "Home", coordinate: onTheRoad)

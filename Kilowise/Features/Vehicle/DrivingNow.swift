@@ -8,7 +8,7 @@ struct DrivingNow: View {
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
     private var summary: VehicleHeroSummary {
-        VehicleHeroSummary(status: status, placeName: environment.livePlace.name)
+        VehicleHeroSummary(status: status, placeName: environment.placeName)
     }
 
     var body: some View {
@@ -131,7 +131,7 @@ struct DrivingMap: View {
 
     /// "Stopped · Crystal Drive" at a red light, the road otherwise.
     private var place: String {
-        let summary = VehicleHeroSummary(status: status, placeName: environment.livePlace.name)
+        let summary = VehicleHeroSummary(status: status, placeName: environment.placeName)
         guard summary.isStoppedInDrive || summary.stateNoun != "Driving" else {
             return summary.placeText ?? locale.appString("Driving")
         }

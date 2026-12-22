@@ -166,11 +166,8 @@ final class AppEnvironment {
     /// Where the car is, in words.
     ///
     /// Resolved on the device from the coordinate the server reports, because no
-    /// server reports an address for a car between drives — TeslaMate names a
-    /// place only when the car is standing inside a geofence the owner drew. The
-    /// alternative the app used to live with was the geofence of the last drive
-    /// that happened to end in one, which is an address from days ago presented
-    /// as where the car is now.
+    /// server reports an address for a car between drives. Views show `placeName`,
+    /// which puts the owner's own name for the place first.
     private(set) var livePlace = LivePlaceName()
     /// Fallback names for history drives and charges whose server record arrived
     /// without an address (e.g. in-progress sessions or servers without geocoding).
@@ -1378,6 +1375,12 @@ final class AppEnvironment {
     func applyLiveReadingForTesting(_ status: VehicleStatus, now: Date = .now) {
         recordLive(status, now: now)
     }
+
+    /// Puts a reading on screen as if the server had, or had not, its live source.
+    func showStatusForTesting(_ status: VehicleStatus, isLiveSourceConnected: Bool = true) {
+        self.isLiveSourceConnected = isLiveSourceConnected
+        self.status = status
+    }
     #endif
 
     /// How long a charge survives readings that neither confirm nor deny it.
@@ -1549,6 +1552,23 @@ final class AppEnvironment {
             precision: status.isDriving && !status.isStoppedInDrive ? .street : .address
         )
     }
+
+    /// What the owner calls the place the car is in: the TeslaMate geofence around
+    /// it, or nil outside all of them.
+    var placeAlias: String? {
+        guard let status else { return nil }
+        // Without a live source the server answers with the geofence the last drive
+        // ended in. That is still right for a parked car, and wrong for one that
+        // has since driven off.
+        guard !status.isDriving || isLiveSourceConnected else { return nil }
+        if let alias = status.carGeodata?.geofence?.nilIfEmpty { return alias }
+        // A sleeping car may report no position at all. It is where it last was.
+        guard !status.isDriving, status.carGeodata?.location?.reported == nil else { return nil }
+        return lastLiveStatus?.carGeodata?.geofence?.nilIfEmpty
+    }
+
+    /// Where the car is, in words: the owner's name for it, or else the address.
+    var placeName: String? { placeAlias ?? livePlace.name }
 
     /// Cached client-side fallback name for a history coordinate. Pure read;
     /// observes `placeAddresses.revision` so SwiftUI updates as lookups finish.

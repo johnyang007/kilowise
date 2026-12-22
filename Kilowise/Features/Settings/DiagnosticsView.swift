@@ -84,7 +84,7 @@ struct DiagnosticsView: View {
             LabeledContent("Gear", value: environment.status?.drivingDetails?.shiftState ?? "—")
             LabeledContent("Driving (latched)", value: environment.isLiveDriving ? "Yes" : "No")
             LabeledContent("Position", value: Self.describe(environment.liveCoordinate))
-            LabeledContent("Place", value: environment.livePlace.name ?? "Not resolved")
+            LabeledContent("Place", value: environment.placeName ?? "Not resolved")
             LabeledContent("Self-driving", value: environment.status?.selfDrivingMode?.label ?? "Not reported")
             LabeledContent("Route points", value: environment.liveMapRoute.coordinates.count.formatted())
             LabeledContent("Buffer samples", value: environment.liveTelemetry.samples.count.formatted())

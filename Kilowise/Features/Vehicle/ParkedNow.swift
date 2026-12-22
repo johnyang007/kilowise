@@ -370,7 +370,7 @@ extension AppEnvironment {
     /// "Home · stopped 14:32", "Last position · Home", or just the address.
     func placeText(history: NowHistory, coordinate: CoordinateDTO, locale: Locale) -> String {
         let stop = history.stop?.matching(coordinate)
-        let place = stop?.name ?? livePlace.name ?? locale.appString("Vehicle location")
+        let place = placeAlias ?? stop?.name ?? livePlace.name ?? locale.appString("Vehicle location")
         if nowConclusion.isStale { return locale.appFormat("Last position · %@", place) }
         guard let stop else { return place }
         let time = stop.at.appFormatted(date: .omitted, time: .shortened)

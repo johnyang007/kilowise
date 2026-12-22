@@ -103,7 +103,7 @@ struct LiveMapScreen: View {
             HStack(spacing: 8) {
                 LiveIndicator(isStreaming: environment.hasLiveVehicleData)
                     .layoutPriority(1)
-                if let place = environment.livePlace.name {
+                if let place = environment.placeName {
                     Text(place)
                         .textRole(.caption)
                         .foregroundStyle(DS.textSecondary)
