@@ -55,6 +55,11 @@ struct BatteryBar: View {
                     .clipShape(.capsule)
                     .opacity(level == nil ? 0 : 1)
                     .animation(reduceMotion ? nil : DS.numberAnimation, value: filled)
+            }
+            .frame(height: height)
+            // An overlay, not a layer of the stack: the notch is taller than the
+            // bar, and inside the stack it would stretch the bar to its height.
+            .overlay(alignment: .leading) {
                 if let limit, limit > 0, limit < 1 {
                     Capsule()
                         .fill(DS.textPrimary)
@@ -62,7 +67,6 @@ struct BatteryBar: View {
                         .offset(x: width * limit - 1)
                 }
             }
-            .frame(height: height)
             .frame(maxHeight: .infinity)
         }
         .frame(height: height + 8)
