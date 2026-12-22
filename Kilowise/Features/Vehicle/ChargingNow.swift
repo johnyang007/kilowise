@@ -1,5 +1,28 @@
 import SwiftUI
 
+/// A phone trades the space above the fill for more of the curve below it.
+/// Move a fraction of a row per percentage point so crossing a ten doesn't
+/// move the whole page at once. Six full rows leave the curve below the fold.
+struct ChargePageLayout {
+    static let rowHeight: CGFloat = 64
+    let summaryMinHeight: CGFloat
+    let chartHeight: CGFloat
+
+    init(viewport: CGFloat, chart: ChargeChartModel, isWide: Bool) {
+        let rows: Double
+        if !isWide, chart.isDrawable, let projection = chart.projection {
+            let remaining = max(0, projection.limit - projection.level)
+            rows = max(0, 6 - remaining / 10)
+        } else {
+            rows = 0
+        }
+        let reveal = min(viewport / 2, CGFloat(rows) * Self.rowHeight)
+        summaryMinHeight = viewport - reveal
+        // Once the legend, graph and estimate fit, grow the graph itself.
+        chartHeight = max(150, reveal - 96)
+    }
+}
+
 /// The car on a charger, which is a car somebody has walked away from: so it
 /// leads with when to come back, and fills up from the bottom of the page.
 struct ChargingNow: View {
@@ -8,17 +31,17 @@ struct ChargingNow: View {
     let status: VehicleStatus
     /// A wide window has the times and the curve beside the page.
     let isWide: Bool
+    let chart: ChargeChartModel
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
     private var summary: VehicleHeroSummary { VehicleHeroSummary(status: status) }
     private var tone: Tone { status.isFastCharging ? .fast : .charge }
-    private var projection: ChargeProjection? { environment.chargeProjection }
 
     var body: some View {
         VStack(spacing: 0) {
             headline.padding(.horizontal, DS.pagePadding)
             Group {
-                if !isWide, let projection, !projection.isComplete {
+                if !isWide, let projection = chart.projection, !projection.isComplete {
                     ChargeMilestones(projection: projection)
                         .padding(.horizontal, DS.pagePadding)
                         .padding(.vertical, 20)
@@ -34,7 +57,7 @@ struct ChargingNow: View {
     }
 
     private var headline: some View {
-        let headline = ChargeHeadline(projection: projection, locale: locale)
+        let headline = ChargeHeadline(projection: chart.projection, locale: locale)
         return VStack(alignment: .leading, spacing: 8) {
             Headline(
                 lead: headline?.title ?? locale.appString("Charging now."),
@@ -84,12 +107,11 @@ struct ChargingNow: View {
     }
 
     private var kind: String {
-        if projection?.isTapering == true { return "Slowing as it fills" }
+        if chart.projection?.isTapering == true { return "Slowing as it fills" }
         return status.isFastCharging ? "DC fast charging" : "AC charging"
     }
 
     private var figures: some View {
-        let chart = environment.chargeChart
         let elapsed = chart.began.map { max(Int(chart.now.timeIntervalSince($0) / 60), 1) }
         let start = chart.inferred.first?.percent
         return AdaptiveRow(spacing: 10) {
@@ -115,16 +137,15 @@ struct ChargingNow: View {
 
 /// The charge as a curve, and how good a guess the rest of it is.
 struct ChargeOutlook: View {
-    @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
     let status: VehicleStatus
-    var height: CGFloat = 150
+    let chart: ChargeChartModel
+    let height: CGFloat
 
     var body: some View {
-        let chart = environment.chargeChart
         VStack(alignment: .leading, spacing: 12) {
             if chart.isDrawable { InteractiveChargeChart(model: chart, height: height) }
-            if let projection = environment.chargeProjection, !projection.isComplete {
+            if let projection = chart.projection, !projection.isComplete {
                 Text(ChargeMilestones.basis(
                     projection, carHoursToFull: status.chargingDetails?.reportedTimeToFull, locale: locale
                 ))
@@ -179,7 +200,7 @@ struct ChargeMilestones: View {
                 .textRole(.body)
                 .lineLimit(1)
                 // As tall as the page can spare, and still a list on a small phone.
-                .frame(minHeight: 34, maxHeight: 64)
+                .frame(minHeight: 34, maxHeight: ChargePageLayout.rowHeight)
                 .accessibilityElement(children: .combine)
             }
         }

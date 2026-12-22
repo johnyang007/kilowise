@@ -25,7 +25,8 @@ struct ChargeChartModel: Equatable {
     let inferred: [Point]
     let forecast: [Point]
     let began: Date?
-    let limit: Double?
+    let projection: ChargeProjection?
+    var limit: Double? { projection?.limit }
     let now: Date
 
     init(
@@ -69,7 +70,7 @@ struct ChargeChartModel: Equatable {
         self.inferred = inferred
         self.began = began
         self.now = start
-        limit = projection?.limit
+        self.projection = projection
         forecast = (projection?.isComplete == false ? projection : nil)?.curve(through: 6 * 3_600).map {
             Point(id: 10_000 + $0.id, date: $0.date, percent: $0.percent, power: $0.power)
         } ?? []

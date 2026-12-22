@@ -159,34 +159,43 @@ struct VehicleNowView: View {
 
     private func column(_ size: CGSize, isWide: Bool) -> some View {
         ScrollView {
-            VStack(spacing: 0) {
+            if let status = environment.status, environment.isLiveCharging, !environment.isLiveDriving {
+                let chart = environment.chargeChart
+                let layout = ChargePageLayout(viewport: size.height, chart: chart, isWide: isWide)
                 VStack(spacing: 0) {
                     VStack(spacing: 0) {
-                        VehicleHeader(caption: caption)
-                        demoNote
+                        header
+                        ChargingNow(status: status, isWide: isWide, chart: chart)
                     }
-                    .padding(.horizontal, DS.pagePadding)
-                    .padding(.bottom, 22)
-                    page(isWide: isWide)
+                    .frame(minHeight: layout.summaryMinHeight, alignment: .top)
+                    chargeFooter(status, isWide: isWide, chart: chart, height: layout.chartHeight)
                 }
-                .frame(minHeight: environment.isLiveCharging ? size.height : nil, alignment: .top)
-                if let status = environment.status, environment.isLiveCharging {
-                    chargeFooter(status, isWide: isWide)
+            } else {
+                VStack(spacing: 0) {
+                    header
+                    page(isWide: isWide)
                 }
             }
         }
-        // The curve starts behind the bar, so this is what says there is more.
+        // On shorter pages there may still be more curve below the bar.
         .scrollIndicatorsFlash(onAppear: environment.isLiveCharging)
         .scrollIndicatorsFlash(trigger: environment.isLiveCharging)
         .refreshable { await refresh() }
+    }
+
+    private var header: some View {
+        VStack(spacing: 0) {
+            VehicleHeader(caption: caption)
+            demoNote
+        }
+        .padding(.horizontal, DS.pagePadding)
+        .padding(.bottom, 22)
     }
 
     @ViewBuilder private func page(isWide: Bool) -> some View {
         if let status = environment.status {
             if environment.isLiveDriving {
                 DrivingNow(status: status)
-            } else if environment.isLiveCharging {
-                ChargingNow(status: status, isWide: isWide)
             } else {
                 ParkedNow(
                     status: status, history: history, isWide: isWide,
@@ -206,13 +215,14 @@ struct VehicleNowView: View {
     }
 
     /// The fill carries on under the bar and, scrolled up, down to the curve.
-    private func chargeFooter(_ status: VehicleStatus, isWide: Bool) -> some View {
+    private func chargeFooter(_ status: VehicleStatus, isWide: Bool, chart: ChargeChartModel, height: CGFloat) -> some View {
         let tone: Tone = status.isFastCharging ? .fast : .charge
         return Group {
             if isWide {
                 Color.clear.frame(height: 1)
             } else {
-                ChargeOutlook(status: status).padding(.horizontal, DS.pagePadding).padding(.vertical, 24)
+                ChargeOutlook(status: status, chart: chart, height: height)
+                    .padding(.horizontal, DS.pagePadding).padding(.vertical, 24)
             }
         }
         .frame(maxWidth: .infinity)
@@ -225,12 +235,13 @@ struct VehicleNowView: View {
         if let status = environment.status, environment.isLiveDriving {
             DrivingMap(status: status) { cover = .liveMap }.ignoresSafeArea()
         } else if let status = environment.status, environment.isLiveCharging {
+            let chart = environment.chargeChart
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    if let projection = environment.chargeProjection, !projection.isComplete {
+                    if let projection = chart.projection, !projection.isComplete {
                         ChargeMilestones(projection: projection)
                     }
-                    ChargeOutlook(status: status, height: 320)
+                    ChargeOutlook(status: status, chart: chart, height: 320)
                 }
                 .padding(32)
             }

@@ -80,6 +80,34 @@ final class VehiclePageTests: XCTestCase {
 
     // MARK: - Charge chart
 
+    private func layout(level: Double, limit: Double, wide: Bool = false) throws -> ChargePageLayout {
+        let projection = try XCTUnwrap(ChargeProjection.make(
+            level: level, limit: limit, observedRate: 9, power: 7, usableCapacity: 78, hoursToFull: nil, now: now
+        ))
+        let chart = model(session([(0, level, 14)]), projection: projection)
+        return ChargePageLayout(viewport: 780, chart: chart, isWide: wide)
+    }
+
+    func testChargingPageGivesTheCurveTheSpaceFreedByMilestones() throws {
+        let early = try layout(level: 41, limit: 100)
+        let late = try layout(level: 70, limit: 90)
+        let nearLimit = try layout(level: 89, limit: 90)
+        XCTAssertGreaterThan(early.summaryMinHeight, 760)
+        // Leave room for the legend and padding as well as the plot.
+        XCTAssertLessThanOrEqual(late.summaryMinHeight + 48 + late.chartHeight, 780)
+        XCTAssertGreaterThan(nearLimit.chartHeight, late.chartHeight)
+        let before = try layout(level: 69, limit: 90)
+        XCTAssertGreaterThan(before.summaryMinHeight, late.summaryMinHeight)
+        XCTAssertLessThan(before.summaryMinHeight - late.summaryMinHeight, 10)
+    }
+
+    func testChargingPageKeepsItsSummaryWhenTheCurveIsElsewhereOrMissing() throws {
+        let wide = try layout(level: 70, limit: 90, wide: true)
+        let singleReading = model(session([(0, 70, 14)]))
+        XCTAssertEqual(wide.summaryMinHeight, 780)
+        XCTAssertEqual(ChargePageLayout(viewport: 780, chart: singleReading, isWide: false).summaryMinHeight, 780)
+    }
+
     private func session(_ readings: [(minutes: Double, level: Double, energy: Double)]) -> LiveChargeSession {
         var session = LiveChargeSession()
         for reading in readings {
