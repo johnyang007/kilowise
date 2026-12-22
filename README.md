@@ -29,15 +29,15 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 
 ## 三个标签页
 
-下图为[交互设计稿](docs/design/ui-redesign/index.html)，均使用虚构数据。
+截图来自 App 的演示模式，均为虚构数据。
 
 ### 此刻
 
 <p align="center">
-  <img src="docs/design/ui-redesign/png/Main.png" width="200" alt="停车：电量、续航、锁车、空调、位置和胎压">
-  <img src="docs/design/ui-redesign/png/NowCharging.png" width="200" alt="充电：到达上限的时间，实测与预测曲线">
-  <img src="docs/design/ui-redesign/png/NowDriving.png" width="200" alt="行驶：速度、功率和已走路线">
-  <img src="docs/design/ui-redesign/png/LiveMap.png" width="200" alt="全屏实时地图">
+  <img src="docs/images/parked.png" width="200" alt="停车：电量、续航、锁车、空调、位置和胎压">
+  <img src="docs/images/charging.png" width="200" alt="充电：到达上限的时间，实测与预测曲线">
+  <img src="docs/images/driving.png" width="200" alt="行驶：速度、功率和已走路线">
+  <img src="docs/images/live-map.png" width="200" alt="全屏实时地图">
 </p>
 
 先看一句状态结论，再看车辆读数。
@@ -51,21 +51,21 @@ Kilowise 是 [Tessalytics for iOS](https://github.com/echo-cool/tessalytics-ios)
 ### 时间线
 
 <p align="center">
-  <img src="docs/design/ui-redesign/png/Timeline.png" width="200" alt="按天分组的行程列表">
-  <img src="docs/design/ui-redesign/png/DriveDetail.png" width="200" alt="单次行程：路线、数据和图表">
-  <img src="docs/design/ui-redesign/png/Search.png" width="200" alt="搜索与筛选">
-  <img src="docs/design/ui-redesign/png/ChargeDetail.png" width="200" alt="单次充电：功率和电量随时间变化">
+  <img src="docs/images/drives.png" width="200" alt="按天分组的行程和充电列表">
+  <img src="docs/images/drive-detail.png" width="200" alt="单次行程：路线、数据和图表">
+  <img src="docs/images/search.png" width="200" alt="搜索与筛选">
+  <img src="docs/images/charge-detail.png" width="200" alt="单次充电：功率和电量随时间变化">
 </p>
 
-行程和充电按天混排。线条越靠右，电量越高，虚线表示停放。点底部放大镜搜索地点或筛选记录。行程详情把路线固定在曲线上方，拖动曲线可同步查看车辆位置。分享按钮会生成一张摘要图。
+行程和充电按天混排。行程带路线缩略图，充电带充电曲线缩略图，中间标出停放时长。点底部放大镜搜索地点或筛选记录。行程详情把路线固定在曲线上方，拖动曲线可同步查看车辆位置。分享按钮会生成一张摘要图。
 
 ### 洞察
 
 <p align="center">
-  <img src="docs/design/ui-redesign/png/Insights.png" width="200" alt="洞察：足迹、电池健康、充电和驾驶">
-  <img src="docs/design/ui-redesign/png/Footprint.png" width="200" alt="全屏足迹地图">
-  <img src="docs/design/ui-redesign/png/Battery.png" width="200" alt="电池健康">
-  <img src="docs/design/ui-redesign/png/Ledger.png" width="200" alt="充电账本">
+  <img src="docs/images/insights.png" width="200" alt="洞察：足迹、电池健康、充电和驾驶">
+  <img src="docs/images/footprint.png" width="200" alt="全屏足迹地图">
+  <img src="docs/images/battery.png" width="200" alt="电池健康">
+  <img src="docs/images/ledger.png" width="200" alt="充电账本">
 </p>
 
 点底部时段按钮选择最近 30 天、今年或过去一年。历史充足时，可查看上期对比和首次到访的地点。「今年」对比去年同期。费用差只统计有价格记录的充电。
