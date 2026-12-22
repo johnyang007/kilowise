@@ -3,6 +3,11 @@ name: Screenshots
 # Takes the README pictures from demo mode. Runs only by hand.
 on:
   workflow_dispatch:
+    inputs:
+      use_intel:
+        description: 使用 Intel 构建机（ARM 构建机排队过久时可选）
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -10,8 +15,8 @@ permissions:
 jobs:
   capture:
     name: ${{ matrix.family }}
-    runs-on: macos-latest
-    timeout-minutes: 60
+    runs-on: ${{ inputs.use_intel && 'macos-26-intel' || 'macos-latest' }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
