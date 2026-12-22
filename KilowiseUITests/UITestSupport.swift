@@ -39,12 +39,13 @@ extension XCTestCase {
         expect("activity-search", in: app)
     }
 
-    func choosePeriod(_ title: String, in app: XCUIApplication) {
+    /// `shown` is the title as the app writes it, when it is not running in English.
+    func choosePeriod(_ title: String, shown: String? = nil, in app: XCUIApplication) {
         let menu = expect("insights-period", in: app)
         menu.tap()
         let period = ["This year": "year", "30 days": "month", "Past year": "pastYear"][title]!
         expect("period-\(period)", in: app).tap()
-        XCTAssertTrue(waitUntil { (menu.value as? String)?.contains(title) == true })
+        XCTAssertTrue(waitUntil { (menu.value as? String)?.contains(shown ?? title) == true })
     }
 
     func launchInsights(_ arguments: String..., file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {

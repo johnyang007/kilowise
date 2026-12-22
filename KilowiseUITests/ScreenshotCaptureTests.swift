@@ -23,19 +23,27 @@ final class ScreenshotCaptureTests: XCTestCase {
         return url
     }
 
+    /// The demo as the README shows it: in Chinese, like the text around the
+    /// pictures, and light whatever the simulator is set to.
+    private func open(_ screen: String, _ arguments: String...) -> XCUIApplication {
+        let app = launch(["-ui-demo", "-appLanguage", "zh-Hans", "-app-appearance", "light"] + arguments)
+        expect(screen, in: app, timeout: 30)
+        return app
+    }
+
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     func testTheVehiclePage() throws {
         let directory = try directory()
-        var app = launchDemo()
+        var app = open("vehicle-now-screen")
         expect("parked-hero-card", in: app)
         try capture("parked", in: directory)
 
-        app = launchDemo("-ui-demo-charging")
+        app = open("vehicle-now-screen", "-ui-demo-charging")
         expect("charge-forecast-chart", in: app)
         try capture("charging", in: directory)
 
-        app = launchDemo("-ui-demo-driving")
+        app = open("vehicle-now-screen", "-ui-demo-driving")
         expect("hero-live-map", in: app)
         try capture("driving", in: directory, settling: 6)
 
@@ -46,7 +54,7 @@ final class ScreenshotCaptureTests: XCTestCase {
 
     func testTheLists() throws {
         let directory = try directory()
-        let app = launchActivity()
+        let app = open("activity-search", "-ui-activity")
         chooseScope("all", in: app)
         XCTAssertTrue(first("drive-card-", in: app).waitForExistence(timeout: 10))
         try capture("drives", in: directory, settling: 5)
@@ -58,7 +66,11 @@ final class ScreenshotCaptureTests: XCTestCase {
 
         chooseScope("charges", in: app)
         XCTAssertTrue(first("charge-card-", in: app).waitForExistence(timeout: 10))
-        try capture("charges", in: directory)
+        expect("activity-search", in: app).tap()
+        expect("activity-search-field", in: app)
+        try capture("search", in: directory)
+        expect("activity-search-done", in: app).tap()
+        expect("activity-search", in: app)
 
         if !isPad { first("charge-card-", in: app).tap() }
         XCTAssertTrue(first("telemetry-chart-", in: app).waitForExistence(timeout: 15))
@@ -67,8 +79,8 @@ final class ScreenshotCaptureTests: XCTestCase {
 
     func testTheInsights() throws {
         let directory = try directory()
-        var app = launchInsights()
-        choosePeriod("This year", in: app)
+        var app = open("insights-screen", "-ui-insights")
+        choosePeriod("This year", shown: "今年", in: app)
         try capture("insights", in: directory, settling: 8)
 
         expect("footprint-card", in: app).tap()
@@ -84,8 +96,8 @@ final class ScreenshotCaptureTests: XCTestCase {
         // Launched again rather than sent back: an iPad on its side keeps the
         // sidebar open, and the first button in a navigation bar is then the one
         // that hides the sidebar, not the one that goes back.
-        app = launchInsights()
-        choosePeriod("This year", in: app)
+        app = open("insights-screen", "-ui-insights")
+        choosePeriod("This year", shown: "今年", in: app)
         scroll(to: "charging-ledger-card", in: app).tap()
         expect("charging-ledger-screen", in: app)
         try capture("ledger", in: directory)
