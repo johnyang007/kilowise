@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       use_intel:
-        description: 使用 Intel 构建机（ARM 构建机排队过久时可选）
+        description: 使用 Intel 构建机（默认，排队较短；取消勾选则用 ARM）
         type: boolean
-        default: false
+        default: true
 
 jobs:
   build:
