@@ -38,10 +38,32 @@ jobs:
             id: unit
             family: iPhone
             only: -only-testing:KilowiseTests
-          - name: UI tests (iPhone)
-            id: ui-iphone
+          - name: UI tests (iPhone · Vehicle & Live)
+            id: ui-iphone-vehicle
             family: iPhone
-            only: -only-testing:KilowiseUITests -skip-testing:KilowiseUITests/WideLayoutUITests
+            only: >-
+              -only-testing:KilowiseUITests/VehicleUITests
+              -only-testing:KilowiseUITests/LiveChargingUITests
+              -only-testing:KilowiseUITests/LiveDrivingUITests
+          - name: UI tests (iPhone · Activity & Insights)
+            id: ui-iphone-activity
+            family: iPhone
+            only: >-
+              -only-testing:KilowiseUITests/ActivityUITests
+              -only-testing:KilowiseUITests/InsightsUITests
+              -only-testing:KilowiseUITests/FootprintUITests
+          - name: UI tests (iPhone · Settings & A11y)
+            id: ui-iphone-settings
+            family: iPhone
+            only: >-
+              -only-testing:KilowiseUITests
+              -skip-testing:KilowiseUITests/WideLayoutUITests
+              -skip-testing:KilowiseUITests/VehicleUITests
+              -skip-testing:KilowiseUITests/LiveChargingUITests
+              -skip-testing:KilowiseUITests/LiveDrivingUITests
+              -skip-testing:KilowiseUITests/ActivityUITests
+              -skip-testing:KilowiseUITests/InsightsUITests
+              -skip-testing:KilowiseUITests/FootprintUITests
           - name: UI tests (iPad)
             id: ui-ipad
             family: iPad
@@ -76,17 +98,23 @@ jobs:
 
       - name: Test
         run: |
+          set +e
           log="$RUNNER_TEMP/${{ matrix.id }}.log"
-          status=0
           xcodebuild test \
             -project Kilowise.xcodeproj \
             -scheme Kilowise \
             -destination "id=${{ steps.simulator.outputs.udid }}" \
             -resultBundlePath "$RUNNER_TEMP/${{ matrix.id }}.xcresult" \
             ${{ matrix.only }} \
-            CODE_SIGNING_ALLOWED=NO > "$log" 2>&1 || status=$?
-          grep -E "error:|Test Case .*(passed|failed|skipped)|Executed|Testing failed|\*\* TEST" "$log" || tail -50 "$log"
-          exit $status
+            CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee "$log" \
+            | grep --line-buffered -E "error:|Test Case .*(passed|failed|skipped)|Executed|Testing failed|\*\* TEST"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ] && ! grep -qE "error:|Test Case .*(passed|failed|skipped)|Testing failed|\*\* TEST" "$log"; then
+            tail -50 "$log"
+          fi
+          exit "$status"
 
       - name: Pick out what the failures looked like
         if: failure()
