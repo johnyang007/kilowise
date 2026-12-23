@@ -35,23 +35,38 @@ struct ColumnChart: View {
         return columns.first { $0.start == start }
     }
 
-    /// Up to the last column, and never fewer than six of them: one month alone
-    /// would be drawn as a slab the width of the card. The spare room goes before
-    /// the first, where there was nothing, and not into the future.
+    /// Up to the last column, with enough lead-in so one or two columns are not
+    /// drawn as wide slabs. The spare room goes before the first, never into the future.
     nonisolated static func domain(_ starts: [Date], unit: Calendar.Component, calendar: Calendar) -> ClosedRange<Date>? {
         guard let first = starts.min(), let last = starts.max(),
-              let end = calendar.date(byAdding: unit, value: 1, to: last),
-              let earliest = calendar.date(byAdding: unit, value: -6, to: end) else { return nil }
+              let end = calendar.date(byAdding: unit, value: 1, to: last) else { return nil }
+        let minimumColumns = starts.count == 1 ? 6 : min(max(starts.count + 1, 4), 6)
+        guard let earliest = calendar.date(byAdding: unit, value: -minimumColumns, to: end) else { return nil }
         return min(first, earliest)...end
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(caption)
-                .textRole(.micro)
-                .foregroundStyle(reading == nil ? DS.textSecondary : DS.textPrimary)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if reading != nil {
+                Text(caption)
+                    .textRole(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(DS.textPrimary)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(locale.appString(title))
+                        .foregroundStyle(DS.textSecondary)
+                    Spacer(minLength: 8)
+                    Text(summary)
+                        .foregroundStyle(DS.textPrimary)
+                        .fontWeight(.semibold)
+                }
+                .textRole(.caption)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            }
             chart.padding(.top, 6)
             if let parts = columns.first?.parts, parts.count > 1 { ChartKey(items: parts.map { ($0.name, $0.tone) }) }
         }
@@ -101,7 +116,10 @@ struct ColumnChart: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 5)) { _ in
+            let axisValues: AxisMarkValues = (unit == .month && span <= 220 * 86_400)
+                ? .stride(by: .month)
+                : .automatic(desiredCount: 5)
+            AxisMarks(values: axisValues) { _ in
                 AxisValueLabel(
                     format: (unit == .month
                         ? (span > year ? Date.FormatStyle.dateTime.month(.abbreviated).year(.twoDigits) : .dateTime.month(.abbreviated))

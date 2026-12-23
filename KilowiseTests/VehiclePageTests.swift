@@ -187,6 +187,9 @@ final class VehiclePageTests: XCTestCase {
         XCTAssertEqual(MiniSparkline.points([5, 10], includesZero: true).map(\.y), [0.5, 0])
         XCTAssertEqual(MiniSparkline.points([4, 4], includesZero: false).map(\.y), [0.5, 0.5])
         XCTAssertTrue(MiniSparkline.points([4], includesZero: false).isEmpty)
+        let dampened = MiniSparkline.points([75.0, 74.7], includesZero: false, minimumSpan: 6).map(\.y)
+        XCTAssertEqual(dampened[0], 0.475, accuracy: 0.001)
+        XCTAssertEqual(dampened[1], 0.525, accuracy: 0.001)
     }
 
     @MainActor

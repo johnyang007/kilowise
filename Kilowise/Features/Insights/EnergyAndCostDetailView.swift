@@ -117,7 +117,9 @@ struct DrivingEfficiencyCard: View {
             Headline(lead: snapshot.consumption(locale, units: units), role: .metric)
             if let old = snapshot.comparison, let previous = old.previousDrives.efficiency, let current = snapshot.drives.efficiency {
                 if let change = old.temperatureChange {
-                    Text(locale.appFormat("Average temperature change: %@", ValueFormatting.number(change, unit: (units ?? .metricDefaults).temperatureSymbol)))
+                    let formatted = ValueFormatting.number(change, unit: (units ?? .metricDefaults).temperatureSymbol)
+                    let signed = change > 0 ? "+\(formatted)" : formatted
+                    Text(locale.appFormat("Average temperature change: %@", signed))
                         .textRole(.caption).foregroundStyle(DS.textSecondary)
                 }
                 ComparisonBars(period: snapshot.period, current: current, previous: previous, tone: .live) {
@@ -170,8 +172,10 @@ private func name(of column: InsightsColumn, in period: InsightsPeriod, locale: 
 struct ChargingLedgerView: View {
     private enum Measure: String, CaseIterable { case cost, energy }
 
+    @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
     let model: InsightsModel
+    @Binding var period: InsightsPeriod
     @State private var chosen: Measure?
 
     var body: some View {
@@ -179,17 +183,50 @@ struct ChargingLedgerView: View {
             if let snapshot = model.snapshot, snapshot.charges.count > 0 {
                 page(snapshot)
             } else {
-                VStack {
+                VStack(spacing: 12) {
                     EmptyState(
                         title: "No charges in this period",
                         message: "Choose a longer period to see more.",
                         symbol: "bolt.slash"
                     )
+                    InsightsPeriodMenu(period: $period) {
+                        HStack(spacing: 6) {
+                            Text(locale.appString(period.title))
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2.weight(.bold))
+                                .accessibilityHidden(true)
+                        }
+                        .textRole(.body)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Tone.live.text)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                        .background(Tone.live.wash, in: .capsule)
+                        .contentShape(.capsule)
+                    }
+                    .accessibilityIdentifier("empty-period-picker")
                 }
             }
         }
+        .refreshable { await environment.refreshHistory() }
         .navigationTitle("Charging ledger")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                InsightsPeriodMenu(period: $period) {
+                    HStack(spacing: 4) {
+                        Text(locale.appString(period.title))
+                            .textRole(.caption)
+                            .fontWeight(.semibold)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(Tone.live.text)
+                }
+                .accessibilityIdentifier("detail-period-menu")
+            }
+        }
         .accessibilityIdentifier("charging-ledger-screen")
     }
 
@@ -215,6 +252,7 @@ struct ChargingLedgerView: View {
                 title: "Average price",
                 value: hasCost
                     ? totals.pricePerKWh.map { locale.appFormat("%@/kWh", ValueFormatting.currency($0)) } ?? "—" : "—",
+                detail: hasCost && totals.pricePerKWh != nil ? "Per kWh drawn" : nil,
                 isInset: false
             )
         }
@@ -248,7 +286,7 @@ struct ChargingLedgerView: View {
                 let totals = column.charges
                 let fast = totals.energyAdded * (totals.fastShare ?? 0)
                 return .init(start: column.start, parts: measure == .cost
-                    ? [.init(name: "Cost", tone: .live, value: totals.cost ?? 0)]
+                    ? [.init(name: "Cost", tone: .charge, value: totals.cost ?? 0)]
                     : [
                         .init(name: ChargeKind.slow.title, tone: ChargeKind.slow.tone, value: totals.energyAdded - fast),
                         .init(name: ChargeKind.fast.title, tone: ChargeKind.fast.tone, value: fast)
@@ -290,9 +328,11 @@ struct ChargingLedgerView: View {
 /// there. A pin per session would say only where the car stopped.
 private struct ChargingMapCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
     let sites: [ChargingSite]
     @State private var isShowingMap = false
     @State private var fullScreenPosition = MapCameraPosition.automatic
+    @State private var selectedSite: ChargingSite?
 
     var body: some View {
         PlainSection("Charging places", subtitle: "Sized by the energy added there") {
@@ -314,10 +354,11 @@ private struct ChargingMapCard: View {
 
     private var preview: some View {
         Button {
+            selectedSite = nil
             fullScreenPosition = overview(.fullScreen)
             isShowingMap = true
         } label: {
-            map(position: .constant(overview(.preview)), interactionModes: [])
+            map(position: .constant(overview(.preview)), interactionModes: [], interactive: false)
                 .allowsHitTesting(false)
                 .frame(height: 340)
                 .overlay(alignment: .topTrailing) {
@@ -334,9 +375,12 @@ private struct ChargingMapCard: View {
     }
 
     private var fullScreenMap: some View {
-        map(position: $fullScreenPosition, interactionModes: [.pan, .zoom])
+        map(position: $fullScreenPosition, interactionModes: [.pan, .zoom], interactive: true)
             .ignoresSafeArea()
-            .onChange(of: sites) { fullScreenPosition = overview(.fullScreen) }
+            .onChange(of: sites) {
+                selectedSite = nil
+                fullScreenPosition = overview(.fullScreen)
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack {
                     FloatingControl(title: "Close the map", symbol: "xmark") { isShowingMap = false }
@@ -344,6 +388,7 @@ private struct ChargingMapCard: View {
                     Spacer()
                     FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
                         Haptics.impact()
+                        selectedSite = nil
                         withAnimation(reduceMotion ? nil : DS.stateAnimation) { fullScreenPosition = overview(.fullScreen) }
                     }
                     .accessibilityIdentifier("charging-map-reset")
@@ -351,18 +396,66 @@ private struct ChargingMapCard: View {
                 .padding(.horizontal, DS.pagePadding)
                 .padding(.vertical, 8)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let site = selectedSite {
+                    GlassCard(spacing: 8) {
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(site.name).textRole(.title).foregroundStyle(DS.textPrimary)
+                                Text(reading(site)).textRole(.caption).foregroundStyle(DS.textSecondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Button { selectedSite = nil } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(DS.textTertiary)
+                                    .frame(width: 44, height: 44, alignment: .topTrailing)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Clear the selection")
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+                    .readableColumn()
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("charging-map-selection")
+                }
+            }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("charging-map-screen")
     }
 
-    private func map(position: Binding<MapCameraPosition>, interactionModes: MapInteractionModes) -> some View {
+    private func map(
+        position: Binding<MapCameraPosition>,
+        interactionModes: MapInteractionModes,
+        interactive: Bool
+    ) -> some View {
         Map(position: position, interactionModes: interactionModes) {
             ForEach(sites) { site in
+                let isSelected = interactive && selectedSite?.id == site.id
                 Annotation(site.name, coordinate: site.mapCoordinate) {
-                    SiteBubble(share: site.share)
-                        .accessibilityElement()
+                    if interactive {
+                        Button {
+                            Haptics.selection()
+                            withAnimation(reduceMotion ? nil : DS.stateAnimation) {
+                                selectedSite = site
+                            }
+                        } label: {
+                            SiteBubble(share: site.share, isSelected: isSelected)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
                         .accessibilityLabel(site.name)
                         .accessibilityValue(reading(site))
+                    } else {
+                        SiteBubble(share: site.share, isSelected: false)
+                            .accessibilityElement()
+                            .accessibilityLabel(site.name)
+                            .accessibilityValue(reading(site))
+                    }
                 }
                 .annotationTitles(.hidden)
             }
@@ -383,13 +476,14 @@ private extension ChargingSite {
 
 private struct SiteBubble: View {
     let share: Double
+    var isSelected = false
 
     var body: some View {
         // By area, so a place with twice the energy looks twice the size.
         let size = min(max(sqrt(share) * 72, 14), 60)
         Circle()
-            .fill(Tone.charge.fill.opacity(0.35))
-            .overlay { Circle().strokeBorder(Tone.charge.fill, lineWidth: 1.5) }
+            .fill(Tone.charge.fill.opacity(isSelected ? 0.55 : 0.35))
+            .overlay { Circle().strokeBorder(Tone.charge.fill, lineWidth: isSelected ? 2.5 : 1.5) }
             .frame(width: size, height: size)
     }
 }
@@ -402,6 +496,7 @@ struct DrivingEfficiencyView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
     let model: InsightsModel
+    @Binding var period: InsightsPeriod
     @State private var measure = Measure.distance
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
@@ -411,17 +506,50 @@ struct DrivingEfficiencyView: View {
             if let snapshot = model.snapshot, snapshot.drives.count > 0 {
                 page(snapshot)
             } else {
-                VStack {
+                VStack(spacing: 12) {
                     EmptyState(
                         title: "No drives in this period",
                         message: "Choose a longer period to see more.",
                         symbol: "road.lanes"
                     )
+                    InsightsPeriodMenu(period: $period) {
+                        HStack(spacing: 6) {
+                            Text(locale.appString(period.title))
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2.weight(.bold))
+                                .accessibilityHidden(true)
+                        }
+                        .textRole(.body)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Tone.live.text)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                        .background(Tone.live.wash, in: .capsule)
+                        .contentShape(.capsule)
+                    }
+                    .accessibilityIdentifier("empty-period-picker")
                 }
             }
         }
+        .refreshable { await environment.refreshHistory() }
         .navigationTitle("Driving and consumption")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                InsightsPeriodMenu(period: $period) {
+                    HStack(spacing: 4) {
+                        Text(locale.appString(period.title))
+                            .textRole(.caption)
+                            .fontWeight(.semibold)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(Tone.live.text)
+                }
+                .accessibilityIdentifier("detail-period-menu")
+            }
+        }
         .accessibilityIdentifier("driving-efficiency-screen")
     }
 
@@ -463,7 +591,7 @@ struct DrivingEfficiencyView: View {
                 ? units.displayDistance(column.drives.distance) : units.displayEfficiency(column.drives.efficiency)
             guard let value, value > 0 else { return nil }
             return .init(start: column.start, parts: [
-                .init(name: isDistance ? "Distance" : "Consumption", tone: isDistance ? .live : .charge, value: value)
+                .init(name: isDistance ? "Distance" : "Consumption", tone: .live, value: value)
             ])
         }
         let symbol = isDistance ? units.lengthSymbol : units.efficiencySymbol

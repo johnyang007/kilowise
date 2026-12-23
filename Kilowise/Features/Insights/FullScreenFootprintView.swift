@@ -9,8 +9,8 @@ struct FullScreenFootprintView: View {
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("footprint-base-map") private var baseMap = FootprintBaseMap.automatic
-    let snapshot: InsightsSnapshot
-    let footprint: Footprint?
+    let model: InsightsModel
+    @Binding var period: InsightsPeriod
     /// The appearance of the screen that opened the map. Read there, because the
     /// scheme set here would otherwise answer for it and never change again.
     let appearance: ColorScheme
@@ -18,6 +18,12 @@ struct FullScreenFootprintView: View {
     @State private var camera: FootprintCamera?
     @State private var selection: VisitedPlace.ID?
     @State private var shared: ShareArtifact?
+
+    private var snapshot: InsightsSnapshot {
+        model.snapshot ?? InsightsSnapshot(period: period, drives: [], charges: [], units: environment.statusUnits ?? .metricDefaults)
+    }
+
+    private var footprint: Footprint? { model.footprint }
 
     private var segments: [[CoordinateDTO]] {
         if case .ready(let segments) = footprint { return segments }
@@ -46,6 +52,15 @@ struct FullScreenFootprintView: View {
                     selection: $selection
                 )
                 .ignoresSafeArea(.container)
+                LinearGradient(
+                    colors: [DS.canvas.opacity(0.65), DS.canvas.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: insets.top + 24)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
                 if isWide {
                     sidePanel.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 } else {
@@ -63,6 +78,7 @@ struct FullScreenFootprintView: View {
         .sheet(item: $shared) { ShareSheet(artifact: $0) }
         .onAppear { camera = overview }
         .onChange(of: footprint) { if selection == nil { camera = overview } }
+        .onChange(of: period) { selection = nil }
         .onChange(of: selection) { _, place in if place != nil { focus() } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("footprint-screen")
@@ -93,6 +109,25 @@ struct FullScreenFootprintView: View {
             FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
                 .accessibilityIdentifier("footprint-close")
             Spacer(minLength: 0)
+            InsightsPeriodMenu(period: $period) {
+                HStack(spacing: 5) {
+                    Text(locale.appString(period.title))
+                        .textRole(.caption)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(DS.textSecondary)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(DS.textPrimary)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(.regularMaterial, in: .capsule)
+                .overlay { Capsule().strokeBorder(DS.hairline, lineWidth: 1) }
+                .contentShape(.capsule)
+            }
+            .accessibilityIdentifier("footprint-period")
             Menu {
                 Picker("Map style", selection: $baseMap) {
                     ForEach(FootprintBaseMap.allCases) {
@@ -142,7 +177,10 @@ struct FullScreenFootprintView: View {
             canSend: environment.canSendToCar,
             isComplete: detent == .full,
             select: { selection = $0 },
-            send: send
+            send: send,
+            expand: {
+                withAnimation(reduceMotion ? nil : DS.stateAnimation) { detent = .full }
+            }
         )
     }
 
@@ -152,7 +190,7 @@ struct FullScreenFootprintView: View {
                 header
                 FootprintPlaceList(
                     places: snapshot.places, newPlaces: snapshot.comparison?.newPlaces ?? [], selected: selected, origin: origin, units: environment.statusUnits,
-                    canSend: environment.canSendToCar, isComplete: true, select: { selection = $0 }, send: send
+                    canSend: environment.canSendToCar, isComplete: true, select: { selection = $0 }, send: send, expand: nil
                 )
             }
             .padding(DS.pagePadding)
@@ -199,6 +237,7 @@ private struct FootprintPlaceList: View {
     let isComplete: Bool
     let select: (VisitedPlace.ID?) -> Void
     let send: (VisitedPlace) -> Void
+    let expand: (() -> Void)?
     @State private var order = DestinationOrder.mostVisited
     @State private var search = ""
 
@@ -221,10 +260,33 @@ private struct FootprintPlaceList: View {
                 if isComplete {
                     controls
                 } else {
-                    Text("Most visited")
-                        .textRole(.caption)
-                        .foregroundStyle(DS.textSecondary)
-                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 8) {
+                        Text("Most visited")
+                            .textRole(.caption)
+                            .foregroundStyle(DS.textSecondary)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                        if let expand {
+                            Button(action: expand) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "magnifyingglass")
+                                        .font(.caption2.weight(.semibold))
+                                        .accessibilityHidden(true)
+                                    Text("Search places")
+                                        .textRole(.micro)
+                                        .fontWeight(.semibold)
+                                }
+                                .foregroundStyle(Tone.live.text)
+                                .padding(.horizontal, 10)
+                                .frame(minHeight: 32)
+                                .background(Tone.live.wash, in: .capsule)
+                                .frame(minHeight: 44)
+                                .contentShape(.capsule)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("footprint-expand-search")
+                        }
+                    }
                 }
                 rows
             }

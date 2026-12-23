@@ -46,8 +46,8 @@ struct InsightsHomeView: View {
             .navigationDestination(for: InsightsRoute.self) { route in
                 switch route {
                 case .battery: BatteryHealthDetailView(model: model)
-                case .charging: ChargingLedgerView(model: model)
-                case .driving: DrivingEfficiencyView(model: model)
+                case .charging: ChargingLedgerView(model: model, period: $period)
+                case .driving: DrivingEfficiencyView(model: model, period: $period)
                 }
             }
             .appRoutes()
@@ -67,8 +67,8 @@ struct InsightsHomeView: View {
             await model.loadFootprint(environment: environment, period: period)
         }
         .fullScreenCover(isPresented: $isShowingFootprint) {
-            if let snapshot = model.snapshot {
-                FullScreenFootprintView(snapshot: snapshot, footprint: model.footprint, appearance: colorScheme)
+            if model.snapshot != nil {
+                FullScreenFootprintView(model: model, period: $period, appearance: colorScheme)
             }
         }
     }
@@ -154,6 +154,30 @@ struct InsightsHomeView: View {
         }
         .buttonStyle(TapOnlyButtonStyle())
         .accessibilityIdentifier("driving-efficiency-card")
+    }
+}
+
+/// Shared period picker menu for Insights subpages and full-screen footprint.
+struct InsightsPeriodMenu<Label: View>: View {
+    @Environment(\.locale) private var locale
+    @Binding var period: InsightsPeriod
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        Menu {
+            ForEach(InsightsPeriod.allCases, id: \.self) { item in
+                Button { period = item } label: {
+                    if item == period {
+                        SwiftUI.Label(locale.appString(item.title), systemImage: "checkmark")
+                    } else {
+                        Text(locale.appString(item.title))
+                    }
+                }
+                .accessibilityIdentifier("period-\(item.rawValue)")
+            }
+        } label: { label }
+            .accessibilityLabel("Period")
+            .accessibilityValue(locale.appString(period.title))
     }
 }
 

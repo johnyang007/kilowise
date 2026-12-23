@@ -14,7 +14,11 @@ struct BatteryHealthCard: View {
                 AdaptiveRow {
                     BatteryHealthFigure(percent: percent)
                     if trend.medians.count > 2 {
-                        MiniSparkline(values: trend.medians.map(\.capacity), tone: .charge)
+                        MiniSparkline(
+                            values: trend.medians.map(\.capacity),
+                            tone: .charge,
+                            minimumSpan: max((health?.capacityNew ?? 60) * 0.08, 4)
+                        )
                             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
                     }
                 }
@@ -175,8 +179,9 @@ struct BatteryHealthDetailView: View {
     }
 
     private var specification: some View {
-        NavigationLink { VehicleSpecificationView() } label: {
-            VStack {
+        VStack(alignment: .leading, spacing: 14) {
+            Hairline()
+            NavigationLink { VehicleSpecificationView() } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Correct the factory figures").textRole(.title).foregroundStyle(DS.textPrimary)
@@ -189,9 +194,9 @@ struct BatteryHealthDetailView: View {
                     DisclosureChevron()
                 }
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("battery-specification")
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("battery-specification")
     }
 }
 
