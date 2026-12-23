@@ -152,17 +152,33 @@ struct VehicleHeader: View {
     var caption: String?
     /// Over a map, where each half needs a surface of its own to be read on.
     var isFloating = false
+    /// Shortcut to tyres when the page does not already show a tyre row.
+    var onOpenTyres: (() -> Void)? = nil
 
     var body: some View {
         // Redrawn on a clock as well as on readings, or "4 min ago" would stay
         // there for as long as nothing arrived.
         TimelineView(.periodic(from: .now, by: 30)) { timeline in
             let items = VehicleSwitcherItem.items(in: environment, locale: locale)
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
                 if let selected = items.first(where: \.isSelected) ?? items.first {
                     name(selected, count: items.count, now: timeline.date)
                 }
                 Spacer(minLength: 0)
+                if let onOpenTyres {
+                    Button(action: onOpenTyres) {
+                        Image(systemName: "tirepressure")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(isFloating ? DS.textPrimary : DS.textSecondary)
+                            .frame(width: 44, height: 44)
+                            .background { if isFloating { Color.clear.modifier(ShellSurface(shape: .circle)) } }
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Tyres")
+                    .accessibilityHint("Opens the tyre pressures")
+                    .accessibilityIdentifier("charging-tyres-button")
+                }
                 SettingsButton(isFloating: isFloating)
             }
             .frame(minHeight: 52)

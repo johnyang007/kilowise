@@ -133,7 +133,6 @@ struct VehicleNowView: View {
                     .padding(.top, 26)
                     .padding(.bottom, 12)
                 }
-                .scrollBounceBehavior(.basedOnSize)
                 .refreshable { await refresh() }
                 .background {
                     UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
@@ -200,7 +199,12 @@ struct VehicleNowView: View {
 
     private var header: some View {
         VStack(spacing: 0) {
-            VehicleHeader(caption: caption)
+            VehicleHeader(
+                caption: caption,
+                onOpenTyres: environment.isLiveCharging && environment.tyreSnapshot != nil
+                    ? { shell.open(AppRoute.tyres) }
+                    : nil
+            )
             demoNote
         }
         .padding(.horizontal, DS.pagePadding)

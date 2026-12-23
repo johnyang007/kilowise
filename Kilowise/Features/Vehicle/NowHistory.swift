@@ -131,18 +131,30 @@ struct NowHistory: Equatable {
 struct ActivityLine: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let activity: LatestActivity
     /// A clock time in front rather than a symbol, under a heading that is
     /// already the day.
     var showsTime = false
 
     var body: some View {
-        AdaptiveRow(spacing: 14) {
-            HStack(spacing: 14) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        layout {
+            HStack(alignment: .center, spacing: 12) {
                 if showsTime {
-                    Text(start?.appFormatted(date: .omitted, time: .shortened) ?? "—")
-                        .textRole(.caption)
-                        .foregroundStyle(DS.textSecondary)
+                    VStack(spacing: 3) {
+                        Image(systemName: symbol)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(tone.text)
+                            .accessibilityHidden(true)
+                        Text(start?.appFormatted(date: .omitted, time: .shortened) ?? "—")
+                            .textRole(.micro)
+                            .foregroundStyle(DS.textSecondary)
+                            .lineLimit(1)
+                    }
+                    .frame(minWidth: 38)
                 } else {
                     Image(systemName: symbol)
                         .font(.system(size: 18, weight: .medium))
@@ -157,7 +169,11 @@ struct ActivityLine: View {
                 .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(amount).textRole(.metric).foregroundStyle(DS.textPrimary).padding(.top, 8)
+            HStack(spacing: 6) {
+                Text(amount).textRole(.metric).foregroundStyle(DS.textPrimary)
+                DisclosureChevron()
+            }
+            .layoutPriority(1)
         }
         .padding(.vertical, 14)
         .frame(minHeight: 68)

@@ -119,6 +119,12 @@ struct DrivingMap: View {
                     )
                 }
             }
+            .overlay(alignment: .bottomTrailing) {
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right")
+                    .padding(.trailing, 12)
+                    .padding(.bottom, coveredBottom + 12)
+                    .allowsHitTesting(false)
+            }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

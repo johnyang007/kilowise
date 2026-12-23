@@ -79,14 +79,10 @@ extension View {
                     tone.wash
                         .frame(height: max(0, proxy.size.height + bottomInset - top))
                         .overlay(alignment: .top) {
-                            HStack {
-                                Rectangle().frame(width: 14)
-                                Spacer()
-                                Rectangle().frame(width: 14)
-                            }
-                            .foregroundStyle(tone.fill)
-                            .frame(height: 2)
-                            .offset(y: -1)
+                            Rectangle()
+                                .fill(tone.fill.opacity(0.35))
+                                .frame(height: 1.5)
+                                .offset(y: -0.75)
                         }
                         .offset(y: top)
                 }

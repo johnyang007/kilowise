@@ -95,6 +95,7 @@
 "Consumption fell %@." = "Consommation en baisse de %@.";
 "Consumption rose %@." = "Consommation en hausse de %@.";
 "Drives and charges appear here after your server records them. The first sync includes past activity." = "Les trajets et les recharges enregistrés par le serveur apparaissent ici. La première synchronisation inclut l’historique.";
+"Drive ended" = "Trajet terminé";
 "Driving on %@." = "En route sur %@.";
 "Drove %@ today." = "%@ parcourus aujourd’hui.";
 "Drove %@." = "%@ parcourus.";

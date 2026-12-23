@@ -95,14 +95,15 @@
 "Consumption fell %@." = "单位里程能耗降低了 %@。";
 "Consumption rose %@." = "单位里程能耗增加了 %@。";
 "Drives and charges appear here after your server records them. The first sync includes past activity." = "服务器记录到行程或充电后，会按天出现在这里。首次同步也会下载历史记录。";
-"Driving on %@." = "正沿%@行驶。";
+"Drive ended" = "行程已结束";
+"Driving on %@." = "正沿 %@ 行驶。";
 "Drove %@ today." = "今天开了 %@。";
 "Drove %@." = "行驶了 %@。";
 "Drove farther and spent less." = "开得更远，花得更少。";
 "east" = "东";
 "Fast charges: %1$@, previously %2$@." = "快充 %1$@ 次，上期 %2$@ 次。";
 "Full at %@." = "%@ 充满。";
-"Heading %1$@ on %2$@." = "正沿%2$@向%1$@行驶。";
+"Heading %1$@ on %2$@." = "正沿 %2$@ 向%1$@行驶。";
 "Heading %@." = "正向%@行驶。";
 "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this." = "信号恢复后会自动更新。地库、偏远路段或车辆断网都可能造成离线。";
 "Last position · %@" = "最后位置 · %@";
@@ -555,7 +556,7 @@
 "Still collecting history" = "仍在收集历史数据";
 "Stopped" = "已停住";
 "Stopped for the moment." = "暂时停车。";
-"Stopped on %@." = "暂时停在%@。";
+"Stopped on %@." = "暂时停在 %@。";
 "Stops at the limit" = "到上限停止";
 "Stream" = "数据流";
 "Stream error" = "推流错误";

@@ -95,6 +95,7 @@
 "Consumption fell %@." = "電力消費率が%@減りました。";
 "Consumption rose %@." = "電力消費率が%@増えました。";
 "Drives and charges appear here after your server records them. The first sync includes past activity." = "サーバーが記録した走行と充電がここに表示されます。初回同期では過去の記録も取得します。";
+"Drive ended" = "走行が終了しました";
 "Driving on %@." = "%@を走行中です。";
 "Drove %@ today." = "今日は%@走行しました。";
 "Drove %@." = "%@走行しました。";

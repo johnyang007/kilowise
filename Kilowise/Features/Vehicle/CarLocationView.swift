@@ -9,6 +9,7 @@ struct CarLocationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let coordinate: CoordinateDTO
     @State private var camera: MapCameraPosition
+    @State private var copiedLocation = false
 
     init(coordinate: CoordinateDTO) {
         self.coordinate = coordinate
@@ -30,7 +31,7 @@ struct CarLocationView: View {
     var body: some View {
         Map(position: $camera) {
             Annotation(environment.selectedVehicle?.name?.nilIfEmpty ?? "Tesla", coordinate: coordinate.mapCoordinate) {
-                VehicleMarker()
+                VehicleMarker(tone: environment.nowConclusion.isStale ? .neutral : .live)
             }
             UserAnnotation()
         }
@@ -67,15 +68,38 @@ struct CarLocationView: View {
                         .foregroundStyle(DS.textSecondary)
                 }
             }
-            Button(action: openDirections) {
-                Label("Directions in Maps", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+            AdaptiveRow(spacing: 10) {
+                Button(action: openDirections) {
+                    Label("Directions in Maps", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                }
+                .buttonStyle(.prominent)
+                .accessibilityIdentifier("car-location-directions")
+                Button(action: copyLocation) {
+                    Label(
+                        locale.appString(copiedLocation ? "Copied" : "Copy"),
+                        systemImage: copiedLocation ? "checkmark" : "doc.on.doc"
+                    )
+                }
+                .buttonStyle(.quiet)
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("car-location-copy")
             }
-            .buttonStyle(.prominent)
-            .accessibilityIdentifier("car-location-directions")
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
         .readableColumn()
+    }
+
+    private func copyLocation() {
+        let coords = String(format: "%.5f, %.5f", coordinate.latitude, coordinate.longitude)
+        let text = [environment.placeName?.nilIfEmpty, coords].compactMap { $0 }.joined(separator: "\n")
+        UIPasteboard.general.string = text
+        Haptics.impact()
+        copiedLocation = true
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            copiedLocation = false
+        }
     }
 
     private func openDirections() {

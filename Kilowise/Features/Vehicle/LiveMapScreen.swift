@@ -20,6 +20,9 @@ struct LiveMapScreen: View {
     /// Off as soon as the map is dragged: a camera that snaps back to the car
     /// every second makes the map impossible to look ahead on.
     @State private var followsCar = true
+    @State private var readoutHeight: CGFloat = 0
+    @State private var isShowingChartSettings = false
+    @State private var driveEnded = false
 
     private var status: VehicleStatus? { environment.status }
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
@@ -32,12 +35,33 @@ struct LiveMapScreen: View {
             case .instruments: LiveInstruments(status: status, units: units)
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) { header }
-        .safeAreaInset(edge: .bottom, spacing: 0) { if mode == .map { readout } }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 8) {
+                header
+                if driveEnded { driveEndedBanner }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if mode == .map {
+                readout
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { readoutHeight = $0 }
+            }
+        }
+        .sheet(isPresented: $isShowingChartSettings) {
+            NavigationStack {
+                LiveChartSettingsView()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { DismissButton() } }
+            }
+        }
         .onAppear { environment.setLiveMapActive(true) }
         .onDisappear { environment.setLiveMapActive(false) }
-        .onChange(of: environment.isLiveDriving) {
-            if !environment.isLiveDriving { dismiss() }
+        .onChange(of: environment.isLiveDriving) { wasDriving, isDriving in
+            if wasDriving, !isDriving {
+                Haptics.impact()
+                driveEnded = true
+            } else if isDriving {
+                driveEnded = false
+            }
         }
         // Contained rather than named outright: an identifier on a view wrapping
         // controls is inherited by all of them, and the close button ends up
@@ -53,7 +77,9 @@ struct LiveMapScreen: View {
                 heading: status?.drivingDetails?.heading,
                 route: environment.liveMapRoute,
                 isInteractive: true,
-                followsCar: followsCar
+                followsCar: followsCar,
+                coveredTop: 64,
+                coveredBottom: readoutHeight + 16
             )
             .ignoresSafeArea()
             // A drag is the only reliable statement that the reader wants to look
@@ -87,18 +113,54 @@ struct LiveMapScreen: View {
             }
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("live-screen-mode")
-            FloatingControl(
-                title: "Follow the vehicle",
-                symbol: followsCar ? "location.fill" : "location",
-                isOn: followsCar
-            ) { followsCar = true }
-                .disabled(followsCar)
-                .opacity(mode == .map ? 1 : 0)
-                .accessibilityHidden(mode != .map)
-                .accessibilityIdentifier("live-map-follow")
+            if mode == .map {
+                FloatingControl(
+                    title: "Follow the vehicle",
+                    symbol: followsCar ? "location.fill" : "location",
+                    isOn: followsCar
+                ) { followsCar = true }
+                    .disabled(followsCar)
+                    .accessibilityIdentifier("live-map-follow")
+            } else {
+                FloatingControl(title: "Live charts", symbol: "slider.horizontal.3") {
+                    isShowingChartSettings = true
+                }
+                .accessibilityIdentifier("live-chart-settings-button")
+            }
         }
         .padding(.horizontal, DS.pagePadding)
         .padding(.vertical, 8)
+    }
+
+    private var driveEndedBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "flag.checkered")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Tone.charge.text)
+                .accessibilityHidden(true)
+            Text("Drive ended")
+                .textRole(.body)
+                .fontWeight(.semibold)
+                .foregroundStyle(DS.textPrimary)
+            Spacer(minLength: 0)
+            Button("Close") { dismiss() }
+                .textRole(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(Tone.live.text)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 34)
+                .background(Tone.live.wash, in: .capsule)
+                .contentShape(.capsule)
+                .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: .capsule)
+        .overlay { Capsule().strokeBorder(DS.hairline, lineWidth: 1) }
+        .padding(.horizontal, DS.pagePadding)
+        .readableColumn()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("live-drive-ended")
     }
 
     /// On a material rather than a solid card: the road under it is still worth a
@@ -166,8 +228,8 @@ private struct LiveInstruments: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: DS.cardSpacing) {
-                GlassCard(spacing: 14) {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 14) {
                     AdaptiveRow {
                         LiveIndicator(isStreaming: environment.hasLiveVehicleData)
                         Spacer(minLength: 0)
@@ -177,11 +239,12 @@ private struct LiveInstruments: View {
                     SpeedFigure(speed: status?.liveSpeed, units: units).frame(maxWidth: .infinity)
                     PowerBar(power: status?.livePower)
                 }
-                GlassCard { LiveMetricGrid(metrics: metrics) }
+                Hairline()
+                LiveMetricGrid(metrics: metrics)
                 charts
             }
             .padding(.horizontal, DS.pagePadding)
-            .padding(.vertical, 8)
+            .padding(.vertical, 12)
             .readableColumn()
         }
         .accessibilityIdentifier("live-instruments")
@@ -197,7 +260,7 @@ private struct LiveInstruments: View {
         let samples = environment.liveTelemetry.plotted(within: preferences.window)
         ForEach(preferences.metrics) { metric in
             let series = metric.series(from: samples, units: units)
-            SectionCard(metric.title, subtitle: locale.appFormat("Last %@ min", "\(preferences.windowMinutes)")) {
+            PlainSection(metric.title, subtitle: locale.appFormat("Last %@ min", "\(preferences.windowMinutes)")) {
                 if series.isDrawable {
                     TelemetryLineChart(series: series, height: 140, identifier: "live-chart-\(metric.rawValue)")
                 } else {

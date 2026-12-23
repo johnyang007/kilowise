@@ -95,6 +95,7 @@
 "Consumption fell %@." = "Consumption fell %@.";
 "Consumption rose %@." = "Consumption rose %@.";
 "Drives and charges appear here after your server records them. The first sync includes past activity." = "Drives and charges appear here after your server records them. The first sync includes past activity.";
+"Drive ended" = "Drive ended";
 "Driving on %@." = "Driving on %@.";
 "Drove %@ today." = "Drove %@ today.";
 "Drove %@." = "Drove %@.";
