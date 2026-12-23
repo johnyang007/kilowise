@@ -562,7 +562,7 @@
 "Streaming" = "Diffusion";
 "Superseded" = "Remplacées";
 "Swipe up or down to switch vehicles." = "Balayez vers le haut ou le bas pour changer de véhicule.";
-"Swiping sideways on Now switches cars too." = "Balayer latéralement sur Maintenant change aussi de voiture.";
+"Swiping sideways on the car name on Now switches cars too." = "Balayer latéralement sur le nom de la voiture dans Maintenant change aussi de voiture.";
 "Switch vehicle" = "Changer de véhicule";
 "System" = "Système";
 "Take your first drive." = "Faites votre premier trajet.";

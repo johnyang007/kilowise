@@ -166,7 +166,7 @@ struct ChargingNow: View {
             AdaptiveRow(spacing: 12) {
                 BatteryFigure(summary: summary, role: compact ? .reading : .hero)
                 Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 3) {
+                RowEnd {
                     HStack(spacing: 5) {
                         Image(systemName: "bolt").font(.subheadline.weight(.semibold)).accessibilityHidden(true)
                         Text(ValueFormatting.number(status.chargingDetails?.reportedPower, unit: "kW", digits: 0))
@@ -176,7 +176,6 @@ struct ChargingNow: View {
                     .foregroundStyle(tone.text)
                     Text(locale.appString(kind)).textRole(.caption).foregroundStyle(DS.textSecondary)
                 }
-                .multilineTextAlignment(.trailing)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("charge-kind")
             }

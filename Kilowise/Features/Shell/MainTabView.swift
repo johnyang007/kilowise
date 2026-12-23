@@ -85,7 +85,7 @@ struct MainTabView: View {
     @ViewBuilder private func bar(page: Binding<Page>) -> some View {
         ZStack(alignment: .bottom) {
             if shell.showsBar {
-                ShellBar(page: page, isWide: isWide) { action }
+                ShellBar(page: page, isWide: isWide, onReselect: { shell.requestScrollToTop($0) }) { action }
                     .padding(.horizontal, ShellMetrics.margin)
                     .frame(maxWidth: isWide ? .infinity : 520, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
@@ -124,7 +124,7 @@ struct MainTabView: View {
         case .activity:
             Button {
                 withAnimation(reduceMotion ? nil : DS.stateAnimation) { shell.isSearching = true }
-            } label: { ShellActionLabel(symbol: "magnifyingglass") }
+            } label: { ShellActionLabel(symbol: "magnifyingglass", isActive: shell.hasActiveActivityFilter) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Search and filter")
                 .accessibilityIdentifier("activity-search")
@@ -140,7 +140,7 @@ struct MainTabView: View {
                     }
                     .accessibilityIdentifier("period-\(item.rawValue)")
                 }
-            } label: { ShellActionLabel(text: locale.appString(period.title)) }
+            } label: { ShellActionLabel(text: locale.appString(period.title), showsChevron: true) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Period")
                 .accessibilityValue(locale.appString(period.title))
@@ -154,14 +154,23 @@ struct MainTabView: View {
 struct RootPage<Content: View>: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(ShellModel.self) private var shell
+    @Environment(\.presentSettings) private var presentSettings
     let page: MainTabView.Page
     /// False for a page that draws up to the top edge itself.
     var shadesStatusBar = true
+    /// False for split views that apply the bar inset only to the column beneath the bar.
+    var appliesBarInset = true
     @ViewBuilder let content: Content
 
-    init(_ page: MainTabView.Page, shadesStatusBar: Bool = true, @ViewBuilder content: () -> Content) {
+    init(
+        _ page: MainTabView.Page,
+        shadesStatusBar: Bool = true,
+        appliesBarInset: Bool = true,
+        @ViewBuilder content: () -> Content
+    ) {
         self.page = page
         self.shadesStatusBar = shadesStatusBar
+        self.appliesBarInset = appliesBarInset
         self.content = content()
     }
 
@@ -169,17 +178,41 @@ struct RootPage<Content: View>: View {
         NavigationStack(path: shell.path(page)) {
             Group {
                 if environment.vehicles.isEmpty {
-                    EmptyState(
-                        title: "No vehicles",
-                        message: "No synchronized vehicles are available for this server.",
-                        symbol: "car.side"
-                    )
-                    .frame(maxHeight: .infinity)
+                    VStack(spacing: 0) {
+                        HStack {
+                            Spacer(minLength: 0)
+                            SettingsButton()
+                        }
+                        .frame(minHeight: 52)
+                        .padding(.horizontal, DS.pagePadding)
+                        Spacer(minLength: 0)
+                        EmptyState(
+                            title: "No vehicles",
+                            message: "No synchronized vehicles are available for this server.",
+                            symbol: "car.side"
+                        )
+                        HStack(spacing: 12) {
+                            Button("Settings") { presentSettings() }
+                                .buttonStyle(.bordered)
+                                .accessibilityIdentifier("no-vehicles-settings")
+                            Button("Try again") { environment.requestStatusRefresh() }
+                                .buttonStyle(.bordered)
+                                .accessibilityIdentifier("no-vehicles-retry")
+                        }
+                        .padding(.top, 12)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     content
                 }
             }
-            .safeAreaPadding(.bottom, page == .activity && shell.isSearching ? 0 : ShellMetrics.barInset)
+            .safeAreaPadding(
+                .bottom,
+                (environment.vehicles.isEmpty || (appliesBarInset && !(page == .activity && shell.isSearching)))
+                    ? ShellMetrics.barInset
+                    : 0
+            )
             .overlay(alignment: .top) {
                 // What scrolls up must not be read through the clock.
                 if shadesStatusBar {

@@ -8,6 +8,7 @@ import SwiftUI
 /// earns it — a coordinate is a place, and the road taken to get there is what
 /// makes the place mean something.
 struct LiveLocationMap: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let coordinate: CLLocationCoordinate2D
     var heading: Double?
     /// The route, already stabilised. Passed as the whole value rather than as a
@@ -105,7 +106,7 @@ struct LiveLocationMap: View {
         // wobble: every animation was cut off by the next reading's.
         guard LiveMapCamera.shouldMove(from: framing, to: next) else { return }
         framing = next
-        withAnimation(.easeInOut(duration: 0.6)) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.6)) {
             camera = .region(
                 MKCoordinateRegion(
                     center: CLLocationCoordinate2D(latitude: next.centerLatitude, longitude: next.centerLongitude),

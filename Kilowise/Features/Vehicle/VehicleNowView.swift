@@ -179,10 +179,18 @@ struct VehicleNowView: View {
                     bottomInset: proxy.safeAreaInsets.bottom
                 )
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        header.padding(.bottom, 22)
-                        page(isWide: isWide)
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            Color.clear.frame(height: 0).id("vehicle-top")
+                            header.padding(.bottom, 22)
+                            page(isWide: isWide)
+                        }
+                    }
+                    .onChange(of: shell.scrollToTopCount[.vehicle]) { _, _ in
+                        withAnimation(reduceMotion ? nil : DS.stateAnimation) {
+                            scrollProxy.scrollTo("vehicle-top", anchor: .top)
+                        }
                     }
                 }
             }
@@ -310,6 +318,7 @@ struct VehicleNowView: View {
 
 /// The map that fills the rest of a wide window.
 private struct BesideMap: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let coordinate: CoordinateDTO
     let text: String
     let isStale: Bool
@@ -337,7 +346,7 @@ private struct BesideMap: View {
         }
         .overlay(alignment: .bottomTrailing) {
             FloatingControl(title: "Show the vehicle", symbol: "location") {
-                withAnimation { camera = home }
+                withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = home }
             }
             .padding(20)
         }

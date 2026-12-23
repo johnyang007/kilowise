@@ -415,7 +415,16 @@ struct DriveTimeline: Sendable {
             )
         ].filter { !$0.samples.isEmpty }
         // Reuse these when the cursor changes rather than scanning all six logs.
-        summaries = Dictionary(uniqueKeysWithValues: series.map { ($0.id, $0.summary) }).compactMapValues { $0 }
+        var computed = Dictionary(uniqueKeysWithValues: series.map { ($0.id, $0.summary) }).compactMapValues { $0 }
+        // Reconcile the speed lane with the drive's authoritative summary figures so the
+        // average and top speed never contradict the summary tiles on the same screen.
+        if let speedSummary = computed["speed"] {
+            let figures = DriveFigures(drive)
+            let average = units.displaySpeed(figures.averageSpeed) ?? speedSummary.average
+            let peak = max(speedSummary.maximum, units.displaySpeed(drive.speedMax) ?? speedSummary.maximum)
+            computed["speed"] = TelemetrySeries.Summary(minimum: speedSummary.minimum, average: average, maximum: peak)
+        }
+        summaries = computed
     }
 
     func fraction(of date: Date) -> Double {
@@ -501,10 +510,18 @@ private struct DriveTimelineChart: View {
                 }
                 if let first = timeline.moments.first, let last = timeline.moments.last {
                     HStack {
-                        Button(first.time) { selection = first }
+                        Button(action: { selection = first }) {
+                            Text(verbatim: first.axisTime)
+                                .frame(minHeight: 44)
+                                .contentShape(.rect)
+                        }
                         if last.date != first.date {
                             Spacer(minLength: 6)
-                            Button(last.time) { selection = last }
+                            Button(action: { selection = last }) {
+                                Text(verbatim: last.axisTime)
+                                    .frame(minHeight: 44)
+                                    .contentShape(.rect)
+                            }
                         }
                     }
                     .buttonStyle(.plain)
@@ -514,9 +531,9 @@ private struct DriveTimelineChart: View {
                     .minimumScaleFactor(0.7)
                     .padding(.leading, stacked ? 0 : labelWidth - 24)
                     .padding(.trailing, stacked ? 0 : rangeWidth - 24)
-                    .padding(.vertical, 6)
                 }
             }
+            .sensoryFeedback(.selection, trigger: selection?.index) { old, new in old != nil && new != nil }
         }
     }
 
@@ -663,6 +680,7 @@ private struct ChartScrub: UIGestureRecognizerRepresentable {
 
 private extension DriveTimeline.Moment {
     var time: String { date.appFormatted(date: .omitted, time: .standard) }
+    var axisTime: String { date.appFormatted(date: .omitted, time: .shortened) }
 }
 
 /// The route in the page: a picture of the map that opens the full one.

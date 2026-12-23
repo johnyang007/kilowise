@@ -12,6 +12,7 @@ import SwiftUI
 /// something is happening. There is no percentage, because the API reports no
 /// total and a bar with an invented denominator would be a second untruth.
 struct PreparingView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let progress: AppEnvironment.PreparationProgress
     let serverName: String?
     /// Lets the owner leave before the sync finishes.
@@ -79,7 +80,7 @@ struct PreparingView: View {
         }
         .task {
             try? await Task.sleep(for: Self.skipAfter)
-            withAnimation { canSkip = true }
+            withAnimation(reduceMotion ? nil : DS.stateAnimation) { canSkip = true }
         }
         .accessibilityIdentifier("preparing-screen")
         .accessibilityElement(children: .contain)

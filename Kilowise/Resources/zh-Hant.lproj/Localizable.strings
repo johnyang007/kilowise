@@ -562,7 +562,7 @@
 "Streaming" = "推流中";
 "Superseded" = "歷史版本";
 "Swipe up or down to switch vehicles." = "上下輕掃切換車輛。";
-"Swiping sideways on Now switches cars too." = "在「此刻」左右滑動也能換車。";
+"Swiping sideways on the car name on Now switches cars too." = "在「此刻」頂部車名處左右滑動也能換車。";
 "Switch vehicle" = "切換車輛";
 "System" = "系統";
 "Take your first drive." = "開一段路就有了。";

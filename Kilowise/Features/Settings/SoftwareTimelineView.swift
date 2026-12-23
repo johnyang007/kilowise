@@ -168,7 +168,7 @@ private struct SoftwareVersionRow: View {
                 Text(installed).textRole(.caption).foregroundStyle(DS.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 4) {
+            RowEnd {
                 Text(period.durationDescription()).textRole(.body).foregroundStyle(DS.textPrimary)
                 if period.isCurrent { StatusPill(text: "Running now", symbol: "checkmark", tone: .live) }
             }

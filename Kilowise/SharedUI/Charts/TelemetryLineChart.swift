@@ -157,8 +157,8 @@ struct TelemetryLineChart: View {
             }
         }
         .chartXSelection(value: $selected)
-        // A date is wide and centred under its tick, so the last one needs room.
-        .chartXScale(range: .plotDimension(endPadding: isCalendar ? 14 : 0))
+        // A date or timestamp is wide and centred under its tick, so the last one needs room.
+        .chartXScale(range: .plotDimension(endPadding: isCalendar ? 16 : 20))
         .chartValueDomain(series.baseline == .focused ? focusedChartDomain(for: series.drawn.map(\.value) + [reference].compactMap { $0 }) : nil)
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in

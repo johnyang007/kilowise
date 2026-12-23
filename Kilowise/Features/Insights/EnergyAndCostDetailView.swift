@@ -548,6 +548,7 @@ private struct TemperatureChart: View {
                 .accessibilityLabel(locale.appString("Consumption by outside temperature"))
                 .accessibilityValue(caption)
                 .accessibilityIdentifier("temperature-chart")
+                .sensoryFeedback(.selection, trigger: reading?.label) { old, new in old != nil && new != nil }
             }
         }
     }

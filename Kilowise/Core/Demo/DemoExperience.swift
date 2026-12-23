@@ -875,15 +875,25 @@ enum DemoExperience {
             startCoordinate: startCoordinate,
             endCoordinate: endCoordinate
         )
+        let peakSpeed = summary.speedMax ?? 60
+        let avgSpeed = summary.speedAvg ?? 35
+        let speedFactors = [0.0, 0.78, 1.08, 1.0, 1.02, 0.72, 0.0]
         let points = (0..<7).map { index in
             let progress = Double(index) / 6
             let curve = sin(progress * .pi) * 0.012 * (sample.id.isMultiple(of: 2) ? 1 : -1)
+            let sampleSpeed: Double = if index == 0 || index == 6 {
+                0
+            } else if index == 3 {
+                peakSpeed
+            } else {
+                min(peakSpeed * 0.92, max(12, avgSpeed * speedFactors[index]))
+            }
             return DrivePointDTO(
                 detailId: sample.id * 100 + index,
                 date: FlexibleDate(sample.date.addingTimeInterval(Double(duration * 60) * progress)),
                 latitude: startCoordinate.latitude + (endCoordinate.latitude - startCoordinate.latitude) * progress + curve,
                 longitude: startCoordinate.longitude + (endCoordinate.longitude - startCoordinate.longitude) * progress - curve * 0.4,
-                speed: index == 0 || index == 6 ? 0 : 24 + Double((index * 9 + abs(sample.id)) % 38),
+                speed: sampleSpeed,
                 power: index == 0 || index == 6 ? 0 : 12 + Double(index * 8),
                 odometer: odometerStart + distance * progress,
                 batteryLevel: startLevel - Int((progress * Double(startLevel - endLevel)).rounded()),

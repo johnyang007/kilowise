@@ -9,6 +9,7 @@ struct ActivityTabView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @SceneStorage("timeline-scope") private var section = Section.all
     @Environment(ShellModel.self) private var shell
     @State private var drives: [DriveEntry] = []
@@ -34,11 +35,12 @@ struct ActivityTabView: View {
     }
 
     var body: some View {
-        RootPage(.activity) {
+        RootPage(.activity, appliesBarInset: false) {
             WidthReader { isWide in
                 let selected = isWide ? timeline.entries.first { $0.id == selection } ?? timeline.entries.first : nil
                 HStack(spacing: 0) {
                     column(selected: selected, isWide: isWide)
+                        .safeAreaPadding(.bottom, shell.isSearching ? 0 : ShellMetrics.barInset)
                         .frame(maxWidth: isWide ? 390 : .infinity)
                     if isWide {
                         Rectangle().fill(DS.hairline).frame(width: 1).ignoresSafeArea()
@@ -52,6 +54,7 @@ struct ActivityTabView: View {
         .onChange(of: filter) { rebuild() }
         .onChange(of: section) { rebuild() }
         .onChange(of: units) { rebuild() }
+        .onChange(of: filtered, initial: true) { _, active in shell.hasActiveActivityFilter = active }
         .onChange(of: shell.isSearching) { isSearchFocused = shell.isSearching }
         .sheet(isPresented: $isFiltering) {
             ActivityFilterSheet(
@@ -121,32 +124,42 @@ struct ActivityTabView: View {
             if environment.isOffline, !timeline.entries.isEmpty {
                 OfflineBanner().padding(.horizontal, DS.pagePadding)
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if filtered && !shell.isSearching {
-                        Button("Clear filters") { clear() }
-                            .frame(minHeight: 44)
-                            .accessibilityIdentifier("activity-clear-active")
-                    }
-                    if state == .list {
-                        HStack(alignment: .top) {
-                            totals
-                            SettingsButton()
-                        }
-                        ForEach(timeline.days) { day in
-                            dayTitle(day)
-                            ForEach(day.entries) { row in
-                                TimelineRow(row: row, selected: selected?.id == row.id) {
-                                    isSearchFocused = false
-                                    if isWide { selection = row.id } else { shell.open(row.event.route) }
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        Color.clear.frame(height: 0).id("activity-top")
+                        if state == .list {
+                            HStack(alignment: .top) {
+                                totals
+                                SettingsButton()
+                            }
+                            if filtered && !shell.isSearching {
+                                activeFilterBar
+                            }
+                            ForEach(timeline.days) { day in
+                                dayTitle(day)
+                                ForEach(day.entries) { row in
+                                    TimelineRow(row: row, selected: selected?.id == row.id) {
+                                        isSearchFocused = false
+                                        if isWide { selection = row.id } else { shell.open(row.event.route) }
+                                    }
                                 }
                             }
-                        }
-                    } else { placeholder(state) }
+                        } else { placeholder(state) }
+                    }
+                    .padding(.horizontal, DS.pagePadding)
+                    .padding(.bottom, 16)
+                    .readableColumn()
                 }
-                .padding(.horizontal, DS.pagePadding)
-                .padding(.bottom, 16)
-                .readableColumn()
+                .refreshable { await environment.refreshHistory() }
+                .scrollDismissesKeyboard(.immediately)
+                .swipeToChangeSegment($section)
+                .accessibilityIdentifier(section == .charges ? "charge-history-screen" : "drive-history-screen")
+                .onChange(of: shell.scrollToTopCount[.activity]) { _, _ in
+                    withAnimation(reduceMotion ? nil : DS.stateAnimation) {
+                        scrollProxy.scrollTo("activity-top", anchor: .top)
+                    }
+                }
             }
             .id(section)
             .task(id: WarmKey(firstKey: warmDrives.first?.cacheKey, count: warmDrives.count, isDark: isDark)) {
@@ -161,10 +174,6 @@ struct ActivityTabView: View {
                     }
                 await RouteSnapshotCache.shared.warmMemory(keys: keys)
             }
-            .refreshable { await environment.refreshHistory() }
-            .scrollDismissesKeyboard(.immediately)
-            .swipeToChangeSegment($section)
-            .accessibilityIdentifier(section == .charges ? "charge-history-screen" : "drive-history-screen")
             if shell.isSearching { controls }
         }
     }
@@ -173,6 +182,101 @@ struct ActivityTabView: View {
         filter = ActivityFilter()
         section = .all
         isSearchFocused = false
+    }
+
+    private var activeFilterBar: some View {
+        let trimmedSearch = filter.search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                if section != .all {
+                    filterChip(locale.appString(section == .drives ? "Drives" : "Charging")) {
+                        section = .all
+                    }
+                }
+                if !trimmedSearch.isEmpty {
+                    filterChip(trimmedSearch) { filter.search = "" }
+                }
+                if let place = filter.place {
+                    filterChip(place) { filter.place = nil }
+                }
+                if let dateText = activeDateFilterText {
+                    filterChip(dateText) {
+                        filter.from = nil
+                        filter.through = nil
+                    }
+                }
+                if let distanceText = activeDistanceFilterText {
+                    filterChip(distanceText) {
+                        filter.minimumDistance = nil
+                        filter.maximumDistance = nil
+                    }
+                }
+                if let kind = filter.chargeKind {
+                    filterChip(locale.appString(kind == .fast ? "Fast" : "AC")) {
+                        filter.chargeKind = nil
+                    }
+                }
+                Button { clear() } label: {
+                    Text("Clear filters")
+                        .textRole(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Tone.live.text)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 34)
+                        .background(Tone.live.wash, in: .capsule)
+                        .frame(minHeight: 44)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("activity-clear-active")
+            }
+        }
+        .scrollIndicators(.hidden)
+        .padding(.top, 6)
+    }
+
+    private func filterChip(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Text(verbatim: title)
+                    .textRole(.caption)
+                    .foregroundStyle(DS.textPrimary)
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(DS.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 11)
+            .frame(minHeight: 34)
+            .background(DS.elevated, in: .capsule)
+            .overlay { Capsule().strokeBorder(DS.hairline, lineWidth: 1) }
+            .frame(minHeight: 44)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityHint("Clear filters")
+    }
+
+    private var activeDateFilterText: String? {
+        let format = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(locale)
+        switch (filter.from, filter.through) {
+        case let (from?, through?): return "\(from.formatted(format)) – \(through.formatted(format))"
+        case let (from?, nil): return "≥ \(from.formatted(format))"
+        case let (nil, through?): return "≤ \(through.formatted(format))"
+        case (nil, nil): return nil
+        }
+    }
+
+    private var activeDistanceFilterText: String? {
+        let unit = units.lengthSymbol
+        let fmt = { (v: Double) in v.formatted(.number.precision(.fractionLength(0...1))) }
+        switch (filter.minimumDistance, filter.maximumDistance) {
+        case let (min?, max?): return "\(fmt(min))–\(fmt(max)) \(unit)"
+        case let (min?, nil): return "≥ \(fmt(min)) \(unit)"
+        case let (nil, max?): return "≤ \(fmt(max)) \(unit)"
+        case (nil, nil): return nil
+        }
     }
 
     private var totals: some View {

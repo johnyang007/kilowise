@@ -6,6 +6,7 @@ struct CarLocationView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let coordinate: CoordinateDTO
     @State private var camera: MapCameraPosition
 
@@ -42,7 +43,7 @@ struct CarLocationView: View {
                 Spacer()
                 FloatingControl(title: "Show the vehicle", symbol: "location.fill") {
                     Haptics.impact()
-                    withAnimation { camera = Self.position(coordinate) }
+                    withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = Self.position(coordinate) }
                 }
                 .accessibilityIdentifier("car-location-recenter")
             }

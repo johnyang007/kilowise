@@ -10,6 +10,7 @@ struct InsightsHomeView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ShellModel.self) private var shell
     @Binding var period: InsightsPeriod
     @State private var day = Calendar.current.startOfDay(for: .now)
@@ -19,19 +20,27 @@ struct InsightsHomeView: View {
     var body: some View {
         RootPage(.insights) {
             WidthReader { isWide in
-                ScrollView {
-                    VStack(spacing: DS.cardSpacing) {
-                        if environment.isOffline { OfflineBanner() }
-                        content(isWide: isWide)
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        VStack(spacing: DS.cardSpacing) {
+                            Color.clear.frame(height: 0).id("insights-top")
+                            if environment.isOffline { OfflineBanner() }
+                            content(isWide: isWide)
+                        }
+                        .padding(.horizontal, DS.pagePadding)
+                        .padding(.bottom, 16)
+                        .readableColumn(isWide ? DS.wideReadableWidth : DS.readableWidth)
                     }
-                    .padding(.horizontal, DS.pagePadding)
-                    .padding(.bottom, 16)
-                    .readableColumn(isWide ? DS.wideReadableWidth : DS.readableWidth)
-                }
-                .pageEdges(readableWidth: isWide ? DS.wideReadableWidth : DS.readableWidth)
-                .refreshable {
-                    await environment.refreshStatus()
-                    await environment.refreshHistory()
+                    .pageEdges(readableWidth: isWide ? DS.wideReadableWidth : DS.readableWidth)
+                    .refreshable {
+                        await environment.refreshStatus()
+                        await environment.refreshHistory()
+                    }
+                    .onChange(of: shell.scrollToTopCount[.insights]) { _, _ in
+                        withAnimation(reduceMotion ? nil : DS.stateAnimation) {
+                            scrollProxy.scrollTo("insights-top", anchor: .top)
+                        }
+                    }
                 }
             }
             .navigationDestination(for: InsightsRoute.self) { route in

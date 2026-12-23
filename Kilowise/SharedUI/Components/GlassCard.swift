@@ -161,6 +161,7 @@ struct RowEnd<Content: View>: View {
 
     var body: some View {
         VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) { content }
+            .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
     }
 }
 

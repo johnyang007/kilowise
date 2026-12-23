@@ -200,6 +200,20 @@ final class ActivityDetailsTests: XCTestCase {
         XCTAssertEqual(restored.reading(in: speed)?.value, 40)
     }
 
+    func testDriveTimelineReconcilesSpeedSummaryWithAuthoritativeFigures() throws {
+        let detail = try drive("""
+        {"drive_id":1,"speed_avg":54,"speed_max":92,"drive_details":[
+        {"detail_id":1,"date":"2026-01-01T10:00:00Z","latitude":1,"longitude":1,"speed":0},
+        {"detail_id":2,"date":"2026-01-01T10:01:00Z","latitude":1,"longitude":1,"speed":60},
+        {"detail_id":3,"date":"2026-01-01T10:02:00Z","latitude":1,"longitude":1,"speed":0}]}
+        """)
+        let timeline = DriveTimeline(detail, units: .metricDefaults)
+        let summary = try XCTUnwrap(timeline.summaries["speed"])
+        XCTAssertEqual(summary.minimum, 0)
+        XCTAssertEqual(summary.average, 54)
+        XCTAssertEqual(summary.maximum, 92)
+    }
+
     func testDriveScrubLocksDirectionAndClampsToRouteEndpoints() {
         var slide = DriveTimeline.Drag()
         slide.move(by: CGSize(width: 15, height: 3), fraction: 0.25)

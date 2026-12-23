@@ -31,7 +31,7 @@ The bottom bar holds Now, Timeline and Insights. The adjacent button switches ve
 
 Start each page with a conclusion. Use Headline, PlainSection, Figure and Hairline to separate readings. Settings uses native list sections with transparent rows, page margins and thin dividers on the page canvas. See the [screen designs](design/ui-redesign/index.html).
 
-Swipe across the header of Now to change cars, or tap the name for the list. While charging or driving, Now shows an open door, trunk or frunk and a flagged tyre under the headline. Charging also covers open windows and an unlocked car. Swipe across Timeline to switch between all events, drives and charges. Time runs upwards on each day’s battery line. Right means more charge. A dashed line connects adjacent records during parking. Filtering hides parking intervals. Dragging a drive chart moves the cursor on the fixed map.
+Swipe across the header of Now to change cars, or tap the name for the list. While charging or driving, Now shows an open door, trunk or frunk and a flagged tyre under the headline. Charging also covers open windows and an unlocked car. Swipe across Timeline to switch between all events, drives and charges. Timeline groups drives and charges by day with route/power thumbnails and parked-duration separators between adjacent events; filtering hides parking intervals. Dragging a drive chart moves the cursor on the fixed map.
 
 ## Specification
 
@@ -45,7 +45,7 @@ Swipe across the header of Now to change cars, or tap the name for the list. Whi
 | `surfacePrimary` | `#121316` | `#FFFFFF` | 主卡片表面 |
 | `surfaceElevated` | `#1B1D22` | `#EEF1F5` | 嵌套胶囊、次级区块、悬浮面板 |
 | `surfaceTrack` | `#252830` | `#E2E8F0` | 进度条底槽、未选中的图表柱 |
-| `hairline` | `rgba(255,255,255,0.08)` | `rgba(15,23,42,0.08)` | 1px 细腻卡片描边与分割线 |
+| `hairline` | `rgba(255,255,255,0.12)` | `rgba(15,23,42,0.10)` | 1px 细腻卡片描边与分割线 |
 | `textPrimary` | `#F8FAFC` | `#0F172A` | 主数字、核心标题 |
 | `textSecondary` | `#94A3B8` | `#475569` | 次级标签、时间、单位 |
 | `textTertiary` | `#8491A5` | `#586779` | 分组标题、坐标轴刻度 |

@@ -275,9 +275,13 @@ private struct FootprintPlaceList: View {
                     .accessibilityIdentifier("footprint-search")
                 if !search.isEmpty {
                     Button { search = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(DS.textTertiary)
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(DS.textTertiary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .padding(.trailing, -10)
                     .accessibilityLabel("Clear search")
                 }
             }

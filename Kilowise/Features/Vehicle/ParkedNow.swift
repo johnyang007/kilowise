@@ -83,7 +83,7 @@ struct ParkedNow: View {
                 }
                 .textRole(.caption)
                 .foregroundStyle(DS.textSecondary)
-                .multilineTextAlignment(.trailing)
+                .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("vehicle-range")

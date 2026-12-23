@@ -366,7 +366,7 @@ struct VehiclePickerSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Headline(lead: title(items), role: .conclusion)
-                    Text("Swiping sideways on Now switches cars too.")
+                    Text("Swiping sideways on the car name on Now switches cars too.")
                         .textRole(.caption)
                         .foregroundStyle(DS.textSecondary)
                         .padding(.top, 4)

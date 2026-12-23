@@ -9,6 +9,8 @@ final class ShellModel {
     var paths: [MainTabView.Page: NavigationPath] = [:]
     var isChoosingVehicle = false
     var isSearching = false
+    var hasActiveActivityFilter = false
+    var scrollToTopCount: [MainTabView.Page: Int] = [:]
 
     init(page: MainTabView.Page = .vehicle) { self.page = page }
 
@@ -18,8 +20,21 @@ final class ShellModel {
     /// Pushes onto the page on screen.
     func open(_ route: some Hashable) { paths[page, default: NavigationPath()].append(route) }
 
+    func requestScrollToTop(_ page: MainTabView.Page) { scrollToTopCount[page, default: 0] += 1 }
+
     func path(_ page: MainTabView.Page) -> Binding<NavigationPath> {
         Binding { self.paths[page] ?? NavigationPath() } set: { self.paths[page] = $0 }
+    }
+}
+
+private struct ShellBarIsInlineKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var shellBarIsInline: Bool {
+        get { self[ShellBarIsInlineKey.self] }
+        set { self[ShellBarIsInlineKey.self] = newValue }
     }
 }
 
@@ -32,6 +47,7 @@ struct ShellBar<Action: View>: View {
     @Namespace private var namespace
     @Binding var page: MainTabView.Page
     let isWide: Bool
+    var onReselect: (MainTabView.Page) -> Void = { _ in }
     @ViewBuilder let action: Action
 
     /// Icon over name on a phone held upright. Side by side where height is
@@ -49,6 +65,7 @@ struct ShellBar<Action: View>: View {
             .accessibilityIdentifier("shell-tabs")
             if !isWide { Spacer(minLength: 0) }
             action
+                .environment(\.shellBarIsInline, isInline)
         }
         // Past this a tab bar cannot grow without covering the page. Holding a
         // tab shows it large instead, which is what the system's own does.
@@ -58,8 +75,11 @@ struct ShellBar<Action: View>: View {
     private func tab(_ tab: MainTabView.Page) -> some View {
         let isSelected = tab == page
         return Button {
-            guard tab != page else { return }
             Haptics.selection()
+            guard tab != page else {
+                onReselect(tab)
+                return
+            }
             withAnimation(reduceMotion ? nil : DS.stateAnimation) { page = tab }
         } label: {
             let layout = isInline
@@ -96,21 +116,41 @@ struct ShellBar<Action: View>: View {
 
 /// The face of the button beside the tabs: a symbol, or a word or two.
 struct ShellActionLabel: View {
+    @Environment(\.shellBarIsInline) private var isInline
     var symbol: String?
     var text: String?
+    var showsChevron = false
+    var isActive = false
+
+    private var minimumSize: CGFloat { isInline ? 52 : 60 }
 
     var body: some View {
         Group {
             if let text {
-                Text(text).textRole(.caption).fontWeight(.bold).lineLimit(2).minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.center).padding(.horizontal, 10).frame(maxWidth: 96)
+                HStack(spacing: 4) {
+                    Text(text).textRole(.caption).fontWeight(.bold).lineLimit(2).minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center)
+                    if showsChevron {
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(DS.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .padding(.horizontal, showsChevron ? 12 : 10)
+                .frame(maxWidth: showsChevron ? 116 : 96)
             } else if let symbol {
                 Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
             }
         }
-        .foregroundStyle(DS.textPrimary)
-        .frame(minWidth: 60, minHeight: 60)
+        .foregroundStyle(isActive ? Tone.live.text : DS.textPrimary)
+        .frame(minWidth: minimumSize, minHeight: minimumSize)
         .modifier(ShellSurface(shape: .capsule))
+        .overlay {
+            if isActive {
+                Capsule().fill(Tone.live.wash).allowsHitTesting(false)
+            }
+        }
         .contentShape(.capsule)
     }
 }

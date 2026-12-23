@@ -562,7 +562,7 @@
 "Streaming" = "受信中";
 "Superseded" = "以前のバージョン";
 "Swipe up or down to switch vehicles." = "上下にスワイプすると車両が切り替わります。";
-"Swiping sideways on Now switches cars too." = "「いま」で左右にスワイプしても切り替わります。";
+"Swiping sideways on the car name on Now switches cars too." = "「いま」上部の車名を左右にスワイプしても切り替えられます。";
 "Switch vehicle" = "車両を切り替える";
 "System" = "システム";
 "Take your first drive." = "最初のドライブに出かけましょう。";

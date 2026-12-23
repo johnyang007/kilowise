@@ -336,6 +336,7 @@ private struct CapacityChart: View {
         .accessibilityLabel("Battery capacity by distance driven")
         .accessibilityValue(caption)
         .accessibilityIdentifier("capacity-by-mileage-chart")
+        .sensoryFeedback(.selection, trigger: reading?.id) { old, new in old != nil && new != nil }
     }
 }
 
@@ -412,6 +413,7 @@ private struct StandbyChart: View {
                 .accessibilityLabel("Standby drain")
                 .accessibilityValue(caption)
                 .accessibilityIdentifier("standby-drain-chart")
+                .sensoryFeedback(.selection, trigger: reading?.id) { old, new in old != nil && new != nil }
             }
         }
     }

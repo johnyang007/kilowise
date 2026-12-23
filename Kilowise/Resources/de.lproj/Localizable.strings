@@ -562,7 +562,7 @@
 "Streaming" = "Überträgt";
 "Superseded" = "Ersetzt";
 "Swipe up or down to switch vehicles." = "Nach oben oder unten wischen, um das Fahrzeug zu wechseln.";
-"Swiping sideways on Now switches cars too." = "Seitliches Wischen auf „Jetzt“ wechselt ebenfalls das Auto.";
+"Swiping sideways on the car name on Now switches cars too." = "Seitliches Wischen über den Fahrzeugnamen auf „Jetzt“ wechselt ebenfalls das Auto.";
 "Switch vehicle" = "Fahrzeug wechseln";
 "System" = "System";
 "Take your first drive." = "Zeit für die erste Fahrt.";

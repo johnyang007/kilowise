@@ -45,11 +45,10 @@ struct DrivingNow: View {
         AdaptiveRow(spacing: 8) {
             SpeedFigure(speed: status.liveSpeed, units: units, role: .speed)
             Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 2) {
+            RowEnd {
                 Text(level ?? "—").textRole(.metric).foregroundStyle(DS.textPrimary)
                 Text(locale.appFormat("%@ of range", range)).textRole(.caption).foregroundStyle(DS.textSecondary)
             }
-            .multilineTextAlignment(.trailing)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Battery")
             .accessibilityValue("\(level ?? locale.appString("Unavailable")), \(range)")
