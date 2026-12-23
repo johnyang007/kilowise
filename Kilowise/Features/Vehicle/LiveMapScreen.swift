@@ -77,7 +77,14 @@ struct LiveMapScreen: View {
             }
             .pickerStyle(.segmented)
             .frame(maxWidth: 320)
-            .background(.regularMaterial, in: .rect(cornerRadius: 9, style: .continuous))
+            .background {
+                // Match the native segmented control so the material stays inside its corners.
+                if #available(iOS 26.0, *) {
+                    Capsule().fill(.regularMaterial)
+                } else {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.regularMaterial)
+                }
+            }
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("live-screen-mode")
             FloatingControl(
