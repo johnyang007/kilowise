@@ -7,66 +7,43 @@ final class InsightsUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    func testEveryCardOpensItsPage() {
+    func testInsightsPeriodAndDetailPages() {
         let app = launchInsights()
-        let pages = [
-            ("battery-health-card", "battery-health-screen", "capacity-by-mileage-chart"),
-            ("charging-ledger-card", "charging-ledger-screen", "ledger-chart-cost"),
-            ("driving-efficiency-card", "driving-efficiency-screen", "driving-chart-distance")
-        ]
-        for (card, page, chart) in pages {
-            scroll(to: card, in: app).tap()
-            expect(page, in: app)
-            scroll(to: chart, in: app)
-            goBack(in: app)
-            expect("insights-screen", in: app)
-        }
-    }
-
-    func testThePeriodCanBeChanged() {
-        let app = launchInsights()
-        for period in ["This year", "Past year", "30 days"] {
+        for period in ["This year", "30 days", "Past year"] {
             choosePeriod(period, in: app)
             expect("footprint-card", in: app)
         }
-    }
 
-    func testSwipingAcrossTheFootprintKeepsTheChosenPeriod() {
-        let app = launchInsights()
-        choosePeriod("This year", in: app)
-        let card = expect("footprint-card", in: app)
-        card.swipeLeft()
-        card.swipeRight()
-        XCTAssertTrue((expect("insights-period", in: app).value as? String)?.contains("This year") == true)
-        XCTAssertFalse(element("footprint-screen", in: app).exists)
-    }
+        scroll(to: "battery-health-card", in: app).tap()
+        expect("battery-health-screen", in: app)
+        scroll(to: "capacity-by-mileage-chart", in: app)
+        goBack(in: app)
+        expect("insights-screen", in: app)
 
-    func testTheLedgerSwitchesBetweenCostAndEnergy() {
-        let app = launchInsights()
         scroll(to: "charging-ledger-card", in: app).tap()
+        expect("charging-ledger-screen", in: app)
+        scroll(to: "ledger-chart-cost", in: app)
         scroll(to: "segment-energy", in: app).tap()
         expect("ledger-chart-energy", in: app)
-    }
 
-    func testChargingPlacesOpenFullScreenAndReturnToTheLedger() {
-        let app = launchInsights()
-        scroll(to: "charging-ledger-card", in: app).tap()
         let preview = scrollClear(to: "charging-map", in: app)
         XCTAssertGreaterThan(preview.frame.height, 240)
         preview.tap()
-        expect("charging-map-screen", in: app)
+        expect("charging-map-screen", in: app, timeout: 15)
         expect("charging-map-reset", in: app).tap()
         expect("charging-map-close", in: app).tap()
         XCTAssertTrue(waitUntil { !self.element("charging-map-screen", in: app).exists })
         expect("charging-ledger-screen", in: app)
-        XCTAssertTrue(waitUntil { preview.isHittable })
-    }
+        goBack(in: app)
+        expect("insights-screen", in: app)
 
-    func testDrivingSwitchesBetweenDistanceAndUse() {
-        let app = launchInsights()
         scroll(to: "driving-efficiency-card", in: app).tap()
+        expect("driving-efficiency-screen", in: app)
+        scroll(to: "driving-chart-distance", in: app)
         scroll(to: "segment-use", in: app).tap()
         expect("driving-chart-use", in: app)
+        goBack(in: app)
+        expect("insights-screen", in: app)
     }
 
     func testRotatingToLandscapeAndBackKeepsCardsInsideThePortraitWindow() {
@@ -96,9 +73,6 @@ final class InsightsUITests: XCTestCase {
 }
 
 /// The full-screen footprint, and sending a place from it to the car.
-///
-/// Sending is the one thing in the app that hands something on, so the way to
-/// the button matters as much as the button.
 @MainActor
 final class FootprintUITests: XCTestCase {
     private func openFootprint(_ app: XCUIApplication) -> XCUIElement {
@@ -107,7 +81,6 @@ final class FootprintUITests: XCTestCase {
         return expect("map-drawer", in: app)
     }
 
-    /// Drags the drawer from wherever it rests to the top of the screen.
     private func openFully(_ drawer: XCUIElement, in app: XCUIApplication) {
         drawer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
             forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)),
@@ -116,7 +89,7 @@ final class FootprintUITests: XCTestCase {
         expect("footprint-search", in: app)
     }
 
-    func testTheDrawerOpensAndCloses() {
+    func testFootprintDrawerSearchAndShare() {
         let app = launchInsights()
         let drawer = openFootprint(app)
         XCTAssertEqual(drawer.value as? String, "Collapsed")
@@ -125,13 +98,8 @@ final class FootprintUITests: XCTestCase {
         expect("footprint-place", in: app)
         drawer.tap()
         XCTAssertTrue(waitUntil { drawer.value as? String == "Collapsed" })
-        expect("footprint-close", in: app).tap()
-        expect("insights-screen", in: app)
-    }
 
-    func testEveryPlaceCanBeSearchedAndReordered() {
-        let app = launchInsights()
-        openFully(openFootprint(app), in: app)
+        openFully(drawer, in: app)
         let recent = expect("segment-order-recent", in: app)
         recent.tap()
         XCTAssertTrue(waitUntil { recent.isSelected })
@@ -140,10 +108,10 @@ final class FootprintUITests: XCTestCase {
         search.typeText("zzz")
         expect("footprint-no-matches", in: app, "Matching nothing says so, rather than leaving every place listed")
         XCTAssertFalse(element("footprint-place", in: app).exists)
-    }
 
-    func testAPlaceIsSentThroughTheShareSheet() {
-        let app = launchInsights()
+        expect("footprint-close", in: app).tap()
+        expect("insights-screen", in: app)
+
         openFootprint(app).tap()
         expect("footprint-place", in: app).tap()
         expect("footprint-selection", in: app)

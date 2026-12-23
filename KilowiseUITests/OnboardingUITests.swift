@@ -2,15 +2,7 @@ import XCTest
 
 @MainActor
 final class OnboardingUITests: XCTestCase {
-    func testTheFirstScreenOffersAServerAndTheDemo() {
-        let app = launch(["-ui-onboarding"])
-        expect("connection-url", in: app, timeout: 20)
-        expect("explore-demo", in: app).tap()
-        expect("vehicle-now-screen", in: app, timeout: 20, "The demo needs no server")
-        expect("demo-banner", in: app, "And says that it is a demo")
-    }
-
-    func testSavingRequiresVerification() {
+    func testOnboardingValidationAndDemo() {
         let app = launch(["-ui-onboarding"])
         let url = expect("connection-url", in: app, timeout: 20)
         let test = expect("test-connection", in: app)
@@ -19,6 +11,10 @@ final class OnboardingUITests: XCTestCase {
         url.typeText("https://example.com")
         XCTAssertTrue(waitUntil { test.isEnabled })
         XCTAssertFalse(element("save-profile", in: app).isEnabled)
+
+        expect("explore-demo", in: app).tap()
+        expect("vehicle-now-screen", in: app, timeout: 20, "The demo needs no server")
+        expect("demo-banner", in: app, "And says that it is a demo")
     }
 
     /// The seconds between adding a server and its history arriving.

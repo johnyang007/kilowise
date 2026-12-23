@@ -29,7 +29,7 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ inputs.use_intel && 'macos-26-intel' || 'macos-latest' }}
-    timeout-minutes: 90
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -37,36 +37,30 @@ jobs:
           - name: Unit tests
             id: unit
             family: iPhone
+            target: KilowiseTests
             only: -only-testing:KilowiseTests
-          - name: UI tests (iPhone · Vehicle & Live)
-            id: ui-iphone-vehicle
+          - name: UI tests (iPhone · Core)
+            id: ui-iphone-core
             family: iPhone
+            target: KilowiseUITests
             only: >-
-              -only-testing:KilowiseUITests/VehicleUITests
-              -only-testing:KilowiseUITests/LiveChargingUITests
-              -only-testing:KilowiseUITests/LiveDrivingUITests
+              -only-testing:KilowiseUITests
+              -skip-testing:KilowiseUITests/WideLayoutUITests
+              -skip-testing:KilowiseUITests/ActivityUITests
+              -skip-testing:KilowiseUITests/InsightsUITests
+              -skip-testing:KilowiseUITests/FootprintUITests
           - name: UI tests (iPhone · Activity & Insights)
             id: ui-iphone-activity
             family: iPhone
+            target: KilowiseUITests
             only: >-
               -only-testing:KilowiseUITests/ActivityUITests
               -only-testing:KilowiseUITests/InsightsUITests
               -only-testing:KilowiseUITests/FootprintUITests
-          - name: UI tests (iPhone · Settings & A11y)
-            id: ui-iphone-settings
-            family: iPhone
-            only: >-
-              -only-testing:KilowiseUITests
-              -skip-testing:KilowiseUITests/WideLayoutUITests
-              -skip-testing:KilowiseUITests/VehicleUITests
-              -skip-testing:KilowiseUITests/LiveChargingUITests
-              -skip-testing:KilowiseUITests/LiveDrivingUITests
-              -skip-testing:KilowiseUITests/ActivityUITests
-              -skip-testing:KilowiseUITests/InsightsUITests
-              -skip-testing:KilowiseUITests/FootprintUITests
           - name: UI tests (iPad)
             id: ui-ipad
             family: iPad
+            target: KilowiseUITests
             only: -only-testing:KilowiseUITests/WideLayoutUITests
     steps:
       - uses: actions/checkout@v4
@@ -85,25 +79,42 @@ jobs:
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
           git diff --exit-code -- Kilowise.xcodeproj
 
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/spm
+          key: spm-${{ runner.os }}-${{ hashFiles('project.yml') }}
+
       - name: Pick a simulator
         id: simulator
         run: |
           xcodebuild -version
           python3 scripts/pick-simulator.py "${{ matrix.family }}" >> "$GITHUB_OUTPUT"
 
-      # A simulator that is still starting made the first test take over three
-      # minutes, and once longer than a query is allowed.
-      - name: Start it
-        run: xcrun simctl bootstatus "${{ steps.simulator.outputs.udid }}" -b
+      # Boot the simulator while compiling so both finish together instead of waiting
+      # five minutes before xcodebuild even starts.
+      - name: Build and boot simulator
+        run: |
+          xcrun simctl boot "${{ steps.simulator.outputs.udid }}" || true
+          xcodebuild build-for-testing \
+            -project Kilowise.xcodeproj \
+            -scheme Kilowise \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" \
+            -only-testing:${{ matrix.target }} \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
+          xcrun simctl bootstatus "${{ steps.simulator.outputs.udid }}" -b
 
       - name: Test
         run: |
           set +e
           log="$RUNNER_TEMP/${{ matrix.id }}.log"
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project Kilowise.xcodeproj \
             -scheme Kilowise \
             -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/${{ matrix.id }}.xcresult" \
             ${{ matrix.only }} \
             CODE_SIGNING_ALLOWED=NO 2>&1 \

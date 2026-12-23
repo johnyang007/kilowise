@@ -375,56 +375,56 @@ private struct ChargingMapCard: View {
     }
 
     private var fullScreenMap: some View {
-        map(position: $fullScreenPosition, interactionModes: [.pan, .zoom], interactive: true)
-            .ignoresSafeArea()
-            .onChange(of: sites) {
-                selectedSite = nil
-                fullScreenPosition = overview(.fullScreen)
-            }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                HStack {
-                    FloatingControl(title: "Close the map", symbol: "xmark") { isShowingMap = false }
-                        .accessibilityIdentifier("charging-map-close")
-                    Spacer()
-                    FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
-                        Haptics.impact()
-                        selectedSite = nil
-                        withAnimation(reduceMotion ? nil : DS.stateAnimation) { fullScreenPosition = overview(.fullScreen) }
-                    }
-                    .accessibilityIdentifier("charging-map-reset")
-                }
-                .padding(.horizontal, DS.pagePadding)
-                .padding(.vertical, 8)
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let site = selectedSite {
-                    GlassCard(spacing: 8) {
-                        HStack(alignment: .top, spacing: 8) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(site.name).textRole(.title).foregroundStyle(DS.textPrimary)
-                                Text(reading(site)).textRole(.caption).foregroundStyle(DS.textSecondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            Button { selectedSite = nil } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .font(.title3)
-                                    .foregroundStyle(DS.textTertiary)
-                                    .frame(width: 44, height: 44, alignment: .topTrailing)
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Clear the selection")
+        ZStack(alignment: .bottom) {
+            map(position: $fullScreenPosition, interactionModes: [.pan, .zoom], interactive: true)
+                .ignoresSafeArea()
+            if let site = selectedSite {
+                GlassCard(spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(site.name).textRole(.title).foregroundStyle(DS.textPrimary)
+                            Text(reading(site)).textRole(.caption).foregroundStyle(DS.textSecondary)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Button { selectedSite = nil } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(DS.textTertiary)
+                                .frame(width: 44, height: 44, alignment: .topTrailing)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Clear the selection")
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
-                    .readableColumn()
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("charging-map-selection")
                 }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+                .readableColumn()
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("charging-map-selection")
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("charging-map-screen")
+        }
+        .onChange(of: sites) {
+            selectedSite = nil
+            fullScreenPosition = overview(.fullScreen)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                FloatingControl(title: "Close the map", symbol: "xmark") { isShowingMap = false }
+                    .accessibilityIdentifier("charging-map-close")
+                Spacer()
+                FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
+                    Haptics.impact()
+                    selectedSite = nil
+                    withAnimation(reduceMotion ? nil : DS.stateAnimation) { fullScreenPosition = overview(.fullScreen) }
+                }
+                .accessibilityIdentifier("charging-map-reset")
+            }
+            .padding(.horizontal, DS.pagePadding)
+            .padding(.vertical, 8)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("charging-map-screen")
     }
 
     private func map(
