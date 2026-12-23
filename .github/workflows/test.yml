@@ -5,6 +5,11 @@ name: Tests
 # only workflow in regular use.
 on:
   workflow_dispatch:
+    inputs:
+      use_intel:
+        description: 使用 Intel 构建机（默认，排队较短；取消勾选则用 ARM）
+        type: boolean
+        default: true
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -23,7 +28,7 @@ jobs:
 
   test:
     name: ${{ matrix.name }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.use_intel && 'macos-26-intel' || 'macos-latest' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
