@@ -67,6 +67,7 @@
 "AC charging" = "Charge CA";
 "Add air before you drive." = "Regonflez avant de rouler.";
 "Added %1$@%% in %2$@." = "Gain de %1$@ %% en %2$@.";
+"Added %1$@ in %2$@." = "%1$@ ajoutés en %2$@.";
 "Added %@." = "%@ ajoutés.";
 "All is well." = "Tout va bien.";
 "Asking the car…" = "Lecture des données du véhicule…";
@@ -460,6 +461,7 @@
 "Permission" = "Autorisation";
 "Place" = "Lieu";
 "Plugged in" = "Branchée";
+"Plugged in for %@." = "Branchée pendant %@.";
 "Plugged in, not charging." = "Branchée, sans recharge.";
 "Position" = "Position";
 "Power" = "Puissance";

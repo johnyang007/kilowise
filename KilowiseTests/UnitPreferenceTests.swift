@@ -118,4 +118,10 @@ final class UnitConversionReachesTheScreenTests: XCTestCase {
             ValueFormatting.distance(range, units: imperialCar.with(preference: .automatic), digits: 0), "238 mi"
         )
     }
+
+    func testElevationConvertsFromMetresToFeetForImperial() {
+        XCTAssertEqual(ValueFormatting.elevation(100, units: .metricDefaults), "100 m")
+        XCTAssertEqual(ValueFormatting.elevation(100, units: imperialCar), "328 ft")
+        XCTAssertEqual(ValueFormatting.elevation(100, units: imperialCar.with(preference: .metric)), "100 m")
+    }
 }

@@ -36,7 +36,7 @@ enum LiveMetrics {
             distance(totals, units),
             energyUsed(totals),
             outsideTemperature(status, units),
-            elevation(status)
+            elevation(status, units)
         ]
     }
 
@@ -56,7 +56,7 @@ enum LiveMetrics {
             energyUsed(totals),
             consumption(totals, units),
             outsideTemperature(status, units),
-            elevation(status),
+            elevation(status, units),
             heading(status)
         ]
     }
@@ -171,11 +171,11 @@ enum LiveMetrics {
         )
     }
 
-    static func elevation(_ status: VehicleStatus?) -> LiveMetric {
+    static func elevation(_ status: VehicleStatus?, _ units: UnitsDTO = .metricDefaults) -> LiveMetric {
         LiveMetric(
             id: "elevation",
             value: status?.drivingDetails?.elevation
-                .map { "\($0.formatted(.number.precision(.fractionLength(0)))) m" } ?? "—",
+                .map { ValueFormatting.elevation($0, units: units, digits: 0) } ?? "—",
             label: "elevation",
             symbol: "mountain.2.fill",
             tone: .neutral

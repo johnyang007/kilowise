@@ -152,8 +152,8 @@ struct DriveDetailView: View {
         if preview == nil, figures.climbed != nil || figures.outsideTemperature != nil {
             PlainSection("Conditions") {
                 if let climbed = figures.climbed, let descended = figures.descended {
-                    DetailRow(title: "Climbed", value: ValueFormatting.number(climbed, unit: "m", digits: 0))
-                    DetailRow(title: "Descended", value: ValueFormatting.number(descended, unit: "m", digits: 0))
+                    DetailRow(title: "Climbed", value: ValueFormatting.elevation(climbed, units: units))
+                    DetailRow(title: "Descended", value: ValueFormatting.elevation(descended, units: units))
                 }
                 if let outside = figures.outsideTemperature {
                     DetailRow(title: "Outside temperature", value: ValueFormatting.temperature(outside, units: units))
@@ -398,8 +398,8 @@ struct DriveTimeline: Sendable {
             ),
             TelemetrySeries(id: "power", title: "Power", unit: "kW", tone: .fast, readings: readings(\.power)),
             TelemetrySeries(
-                id: "elevation", title: "Elevation", unit: "m", tone: .neutral, baseline: .focused,
-                readings: readings(\.elevation)
+                id: "elevation", title: "Elevation", unit: units.elevationSymbol, tone: .neutral, baseline: .focused,
+                readings: readings { units.displayElevation($0.elevation) }
             ),
             TelemetrySeries(
                 id: "battery", title: "Battery level", unit: "%", tone: .charge, baseline: .focused,

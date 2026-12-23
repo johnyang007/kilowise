@@ -67,6 +67,7 @@
 "AC charging" = "AC-Laden";
 "Add air before you drive." = "Vor der Fahrt Luft nachfüllen.";
 "Added %1$@%% in %2$@." = "In %2$@ um %1$@ %% geladen.";
+"Added %1$@ in %2$@." = "%1$@ in %2$@ geladen.";
 "Added %@." = "%@ geladen.";
 "All is well." = "Alles in Ordnung.";
 "Asking the car…" = "Fahrzeugdaten werden abgerufen…";
@@ -460,6 +461,7 @@
 "Permission" = "Berechtigung";
 "Place" = "Ort";
 "Plugged in" = "Angesteckt";
+"Plugged in for %@." = "Seit %@ angesteckt.";
 "Plugged in, not charging." = "Angeschlossen, lädt nicht.";
 "Position" = "Position";
 "Power" = "Leistung";

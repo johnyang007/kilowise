@@ -67,6 +67,7 @@
 "AC charging" = "交流充電";
 "Add air before you drive." = "上路前先補氣。";
 "Added %1$@%% in %2$@." = "%2$@充了 %1$@%%。";
+"Added %1$@ in %2$@." = "%2$@充入 %1$@。";
 "Added %@." = "充入了 %@。";
 "All is well." = "一切正常。";
 "Asking the car…" = "正在讀取車輛資料…";
@@ -460,6 +461,7 @@
 "Permission" = "許可權";
 "Place" = "地點";
 "Plugged in" = "已插槍";
+"Plugged in for %@." = "已插槍 %@。";
 "Plugged in, not charging." = "已插槍，沒有充電。";
 "Position" = "位置";
 "Power" = "功率";

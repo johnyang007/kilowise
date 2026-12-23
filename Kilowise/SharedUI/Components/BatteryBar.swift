@@ -6,6 +6,8 @@ struct BatteryBar: View {
     @Environment(\.scenePhase) private var scenePhase
     /// 0...1. Nil draws an empty track: an unknown level is not an empty one.
     let level: Double?
+    /// 0...1. When set below `level`, highlights the gained span in full colour.
+    var startLevel: Double?
     var limit: Double?
     var tone: Tone = .neutral
     /// Runs a band of light along the filled part while energy is going in.
@@ -18,6 +20,7 @@ struct BatteryBar: View {
 
     init(
         level: Double?,
+        startLevel: Double? = nil,
         limit: Double? = nil,
         tone: Tone = .neutral,
         isFlowing: Bool = false,
@@ -25,6 +28,7 @@ struct BatteryBar: View {
         height: CGFloat = 10
     ) {
         self.level = level
+        self.startLevel = startLevel
         self.limit = limit
         self.tone = tone
         self.isFlowing = isFlowing
@@ -44,17 +48,35 @@ struct BatteryBar: View {
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
-            let filled = width * min(max(level ?? 0, 0), 1)
+            let endFraction = min(max(level ?? 0, 0), 1)
+            let filled = width * endFraction
+            let startFraction = startLevel.map { min(max($0, 0), endFraction) }
             ZStack(alignment: .leading) {
                 Capsule().fill(DS.track)
-                Capsule()
-                    .fill(isStale ? DS.track : tone.fill)
-                    .frame(width: max(filled, level == nil ? 0 : height))
-                    .overlay { if isStale { Stripes().fill(DS.textTertiary) } }
-                    .overlay { if flows { sheen(width: filled) } }
+                if let startFraction, !isStale, level != nil {
+                    let startWidth = width * startFraction
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(tone.fill.opacity(0.28))
+                        if filled > startWidth {
+                            Rectangle()
+                                .fill(tone.fill)
+                                .frame(width: max(filled - startWidth, height / 2))
+                                .offset(x: startWidth)
+                        }
+                    }
+                    .frame(width: max(filled, height))
                     .clipShape(.capsule)
-                    .opacity(level == nil ? 0 : 1)
                     .animation(reduceMotion ? nil : DS.numberAnimation, value: filled)
+                } else {
+                    Capsule()
+                        .fill(isStale ? DS.track : tone.fill)
+                        .frame(width: max(filled, level == nil ? 0 : height))
+                        .overlay { if isStale { Stripes().fill(DS.textTertiary) } }
+                        .overlay { if flows { sheen(width: filled) } }
+                        .clipShape(.capsule)
+                        .opacity(level == nil ? 0 : 1)
+                        .animation(reduceMotion ? nil : DS.numberAnimation, value: filled)
+                }
             }
             .frame(height: height)
             // An overlay, not a layer of the stack: the notch is taller than the

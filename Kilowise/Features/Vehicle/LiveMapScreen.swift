@@ -279,7 +279,7 @@ extension LiveChartMetric {
         case .speed: (unit, tone) = (units.speedSymbol, .live)
         case .power: (unit, tone) = ("kW", .fast)
         case .batteryLevel: (unit, tone) = ("%", .charge)
-        case .elevation: (unit, tone) = ("m", .neutral)
+        case .elevation: (unit, tone) = (units.elevationSymbol, .neutral)
         }
         return TelemetrySeries(
             id: rawValue,
@@ -288,7 +288,12 @@ extension LiveChartMetric {
             tone: tone,
             baseline: self == .speed || self == .power ? .zero : .focused,
             readings: samples.map { sample in
-                (sample.date, self == .speed ? units.displaySpeed(reading(of: sample)) : reading(of: sample))
+                let value: Double? = switch self {
+                case .speed: units.displaySpeed(reading(of: sample))
+                case .elevation: units.displayElevation(reading(of: sample))
+                default: reading(of: sample)
+                }
+                return (sample.date, value)
             }
         )
     }

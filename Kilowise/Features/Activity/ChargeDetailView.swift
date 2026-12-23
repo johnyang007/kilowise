@@ -12,6 +12,7 @@ struct ChargeDetailView: View {
     var isEmbedded = false
     @State private var detail: ChargeDetailDTO?
     @State private var charts: [TelemetrySeries] = []
+    @State private var selectedChartDate: Date?
     @State private var errorMessage: String?
     @State private var shared: SummaryCardContent?
     @State private var summaryAddress: String?
@@ -30,6 +31,7 @@ struct ChargeDetailView: View {
                 LoadingPanel(title: "Loading charging session")
             }
         }
+        .refreshable { await load() }
         .navigationTitle("Charge")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -57,7 +59,23 @@ struct ChargeDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             if let start = figures.startLevel, let end = figures.endLevel, end > start, let minutes = detail.durationMin {
                 Headline(lead: locale.appFormat("Added %1$@%% in %2$@.", String(end - start), ValueFormatting.duration(minutes: minutes)))
-                BatteryBar(level: Double(end) / 100, tone: figures.kind.tone)
+                BatteryBar(level: Double(end) / 100, startLevel: Double(start) / 100, tone: figures.kind.tone)
+                if let rangeText = levels(start, end) {
+                    Text(rangeText).textRole(.caption).foregroundStyle(DS.textSecondary)
+                }
+            } else if let added = detail.chargeEnergyAdded, added > 0, let minutes = detail.durationMin {
+                Headline(lead: locale.appFormat("Added %1$@ in %2$@.", ValueFormatting.energy(added), ValueFormatting.duration(minutes: minutes)))
+                if let end = figures.endLevel {
+                    BatteryBar(level: Double(end) / 100, startLevel: figures.startLevel.map { Double($0) / 100 }, tone: figures.kind.tone)
+                    if let rangeText = levels(figures.startLevel, end) {
+                        Text(rangeText).textRole(.caption).foregroundStyle(DS.textSecondary)
+                    }
+                }
+            } else if let minutes = detail.durationMin {
+                Headline(lead: locale.appFormat("Plugged in for %@.", ValueFormatting.duration(minutes: minutes)))
+                if let end = figures.endLevel {
+                    BatteryBar(level: Double(end) / 100, tone: figures.kind.tone)
+                }
             }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -75,14 +93,6 @@ struct ChargeDetailView: View {
                 StatusPill(text: figures.kind.title, symbol: figures.kind.symbol, tone: figures.kind.tone)
                 if detail.endDate?.value == nil { StatusPill(text: "In progress", tone: .live) }
             }
-        }
-        PlainSection("Over the session") {
-            if charts.contains(where: \.isDrawable) {
-                ForEach(charts.filter(\.isDrawable)) { series in
-                    Text(locale.appString(series.title)).textRole(.title)
-                    TelemetryLineChart(series: series)
-                }
-            } else { ChartNeedsMoreHistory(needs: "a few more readings") }
         }
         TileGrid {
             MetricTile(
@@ -109,6 +119,14 @@ struct ChargeDetailView: View {
                 detail: figures.pricePerKWh.map { locale.appFormat("%@/kWh", ValueFormatting.currency($0)) },
                 isInset: false
             )
+        }
+        PlainSection("Over the session") {
+            if charts.contains(where: \.isDrawable) {
+                ForEach(charts.filter(\.isDrawable)) { series in
+                    Text(locale.appString(series.title)).textRole(.title)
+                    TelemetryLineChart(series: series, selection: $selectedChartDate)
+                }
+            } else { ChartNeedsMoreHistory(needs: "a few more readings") }
         }
         PlainSection("Charger") {
             DetailRow(title: "Duration", value: ValueFormatting.duration(minutes: detail.durationMin))

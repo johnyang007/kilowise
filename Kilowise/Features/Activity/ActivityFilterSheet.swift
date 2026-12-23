@@ -8,6 +8,7 @@ struct ActivityFilterSheet: View {
     let section: ActivityTabView.Section
     let places: [String]
     let units: UnitsDTO
+    @FocusState private var isDistanceFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -45,14 +46,32 @@ struct ActivityFilterSheet: View {
                 }
                 Section {
                     Button("Clear filters") {
+                        isDistanceFocused = false
                         filter = ActivityFilter(search: filter.search)
                     }
                     .disabled(filter == ActivityFilter(search: filter.search))
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { DismissButton() } }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { DismissButton() }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { isDistanceFocused = false }
+                }
+            }
+            .onChange(of: filter.from) { _, newFrom in
+                if let newFrom, let through = filter.through, newFrom > through {
+                    filter.through = newFrom
+                }
+            }
+            .onChange(of: filter.through) { _, newThrough in
+                if let newThrough, let from = filter.from, newThrough < from {
+                    filter.from = newThrough
+                }
+            }
         }
         .presentationDetents([.medium, .large])
     }
@@ -78,6 +97,7 @@ struct ActivityFilterSheet: View {
             Spacer(minLength: 12)
             TextField("Any", value: value, format: .number)
                 .keyboardType(.decimalPad)
+                .focused($isDistanceFocused)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 100)
                 .accessibilityLabel(locale.appString(title))

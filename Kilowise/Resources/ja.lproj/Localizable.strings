@@ -67,6 +67,7 @@
 "AC charging" = "AC 充電";
 "Add air before you drive." = "走る前に空気を入れてください。";
 "Added %1$@%% in %2$@." = "%2$@で%1$@%%充電しました。";
+"Added %1$@ in %2$@." = "%2$@で%1$@充電しました。";
 "Added %@." = "%@充電しました。";
 "All is well." = "すべて正常です。";
 "Asking the car…" = "車両データを取得中…";
@@ -460,6 +461,7 @@
 "Permission" = "権限";
 "Place" = "場所";
 "Plugged in" = "接続済み";
+"Plugged in for %@." = "%@接続していました。";
 "Plugged in, not charging." = "接続中ですが充電していません。";
 "Position" = "位置";
 "Power" = "電力";

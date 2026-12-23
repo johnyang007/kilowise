@@ -21,6 +21,11 @@ enum ValueFormatting {
         return number(units.displaySpeed(value), unit: units.speedSymbol, digits: digits)
     }
 
+    static func elevation(_ value: Double?, units: UnitsDTO?, digits: Int = 0) -> String {
+        let units = units ?? .metricDefaults
+        return number(units.displayElevation(value), unit: units.elevationSymbol, digits: digits)
+    }
+
     static func temperature(_ value: Double?, units: UnitsDTO?, digits: Int = 1) -> String {
         let units = units ?? .metricDefaults
         // Converted first: the server sends values in the car's units, and the

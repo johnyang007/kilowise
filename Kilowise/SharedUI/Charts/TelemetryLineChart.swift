@@ -88,9 +88,13 @@ struct TelemetryLineChart: View {
     var reference: Double?
     /// Readings weeks apart, labelled by day rather than by the minute.
     var isCalendar = false
-    @State private var selected: Date?
+    /// Shared cursor across sibling charts on the same time axis.
+    var selection: Binding<Date?>?
+    @State private var internalSelected: Date?
 
-    private var reading: ChartSample? { selected.flatMap(series.sample(nearest:)) }
+    private var selectedDate: Date? { selection?.wrappedValue ?? internalSelected }
+    private var selectionBinding: Binding<Date?> { selection ?? $internalSelected }
+    private var reading: ChartSample? { selectedDate.flatMap(series.sample(nearest:)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -156,7 +160,7 @@ struct TelemetryLineChart: View {
                     .foregroundStyle(series.tone.fill)
             }
         }
-        .chartXSelection(value: $selected)
+        .chartXSelection(value: selectionBinding)
         // A date or timestamp is wide and centred under its tick, so the last one needs room.
         .chartXScale(range: .plotDimension(endPadding: isCalendar ? 16 : 20))
         .chartValueDomain(series.baseline == .focused ? focusedChartDomain(for: series.drawn.map(\.value) + [reference].compactMap { $0 }) : nil)

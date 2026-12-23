@@ -89,6 +89,7 @@ extension UnitsDTO {
     }
 
     var speedSymbol: String { lengthSymbol == "mi" ? "mph" : "km/h" }
+    var elevationSymbol: String { lengthSymbol == "mi" ? "ft" : "m" }
 
     var temperatureSymbol: String {
         switch preference {
@@ -135,6 +136,12 @@ extension UnitsDTO {
     /// Speed converts by the same factor as distance: miles per hour and
     /// kilometres per hour differ only in the distance.
     func displaySpeed(_ value: Double?) -> Double? { displayDistance(value) }
+
+    /// Elevation is always reported in metres by TeslaMate.
+    func displayElevation(_ metres: Double?) -> Double? {
+        guard let metres else { return nil }
+        return lengthSymbol == "mi" ? metres * 3.280839895013123 : metres
+    }
 
     func displayTemperature(_ value: Double?) -> Double? {
         guard let value else { return nil }

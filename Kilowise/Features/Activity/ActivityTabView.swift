@@ -145,7 +145,14 @@ struct ActivityTabView: View {
                                     }
                                 }
                             }
-                        } else { placeholder(state) }
+                        } else {
+                            HStack {
+                                Spacer(minLength: 0)
+                                SettingsButton()
+                            }
+                            .frame(minHeight: 52)
+                            placeholder(state)
+                        }
                     }
                     .padding(.horizontal, DS.pagePadding)
                     .padding(.bottom, 16)
@@ -347,19 +354,37 @@ struct ActivityTabView: View {
             SegmentedCapsule(selection: $section, options: Section.allCases.map {
                 .init(value: $0, title: $0 == .all ? "All" : ($0 == .drives ? "Drives" : "Charging"), name: $0.rawValue)
             })
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 control("Filter", symbol: "line.3.horizontal.decrease", isOn: filter.driveChoices + filter.chargeChoices > 0) {
                     isSearchFocused = false
                     isFiltering = true
                 }.accessibilityIdentifier("activity-filter")
-                TextField("Search places", text: $filter.search)
-                    .focused($isSearchFocused)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("activity-search-field")
-                if !filter.search.isEmpty {
-                    control("Clear search", symbol: "xmark.circle.fill", isOn: false) { filter.search = "" }
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(DS.textTertiary)
+                        .accessibilityHidden(true)
+                    TextField("Search places", text: $filter.search)
+                        .focused($isSearchFocused)
+                        .submitLabel(.search)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("activity-search-field")
+                    if !filter.search.isEmpty {
+                        Button { filter.search = "" } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(DS.textTertiary)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, -10)
+                        .accessibilityLabel("Clear search")
+                    }
                 }
+                .textRole(.body)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(DS.elevated, in: .capsule)
+                .overlay { Capsule().strokeBorder(DS.hairline, lineWidth: 1) }
                 control("Done", symbol: "checkmark", isOn: true) { shell.isSearching = false }
                     .accessibilityIdentifier("activity-search-done")
             }
@@ -408,12 +433,17 @@ struct ActivityTabView: View {
                 ForEach(0..<3, id: \.self) { _ in SkeletonCard() }
             }
         case .offline:
-            EmptyState(
-                title: "Cannot reach your server",
-                message: "Nothing has been saved on this device yet, so there is nothing to show until it is back.",
-                symbol: "icloud.slash"
-            )
-            .accessibilityIdentifier("activity-offline")
+            VStack(spacing: 8) {
+                EmptyState(
+                    title: "Cannot reach your server",
+                    message: "Nothing has been saved on this device yet, so there is nothing to show until it is back.",
+                    symbol: "icloud.slash"
+                )
+                .accessibilityIdentifier("activity-offline")
+                Button("Try again") { Task { await environment.refreshHistory() } }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("activity-offline-retry")
+            }
         case .noMatches:
             VStack(spacing: 4) {
                 EmptyState(

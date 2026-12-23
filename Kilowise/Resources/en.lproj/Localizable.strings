@@ -67,6 +67,7 @@
 "AC charging" = "AC charging";
 "Add air before you drive." = "Add air before you drive.";
 "Added %1$@%% in %2$@." = "Added %1$@%% in %2$@.";
+"Added %1$@ in %2$@." = "Added %1$@ in %2$@.";
 "Added %@." = "Added %@.";
 "All is well." = "All is well.";
 "Asking the car…" = "Asking the car…";
@@ -460,6 +461,7 @@
 "Permission" = "Permission";
 "Place" = "Place";
 "Plugged in" = "Plugged in";
+"Plugged in for %@." = "Plugged in for %@.";
 "Plugged in, not charging." = "Plugged in, not charging.";
 "Position" = "Position";
 "Power" = "Power";
