@@ -103,8 +103,16 @@ final class FootprintUITests: XCTestCase {
         let recent = expect("segment-order-recent", in: app)
         recent.tap()
         XCTAssertTrue(waitUntil { recent.isSelected })
-        let search = element("footprint-search", in: app)
-        search.tap()
+        let search = expect("footprint-search", in: app)
+        let focused = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == 'footprint-search' AND hasKeyboardFocus == 1")
+        ).firstMatch
+        for _ in 0..<3 {
+            if focused.exists { break }
+            search.tap()
+            if focused.waitForExistence(timeout: 5) { break }
+        }
+        XCTAssertTrue(focused.exists, "footprint-search should gain keyboard focus")
         search.typeText("zzz")
         expect("footprint-no-matches", in: app, "Matching nothing says so, rather than leaving every place listed")
         XCTAssertFalse(element("footprint-place", in: app).exists)

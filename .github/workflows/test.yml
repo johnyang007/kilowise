@@ -39,7 +39,7 @@ jobs:
             family: iPhone
             target: KilowiseTests
             only: -only-testing:KilowiseTests
-          - name: UI tests (iPhone · Vehicle, Live & Footprint)
+          - name: UI tests (iPhone · Vehicle & Live)
             id: ui-iphone-vehicle
             family: iPhone
             target: KilowiseUITests
@@ -47,7 +47,6 @@ jobs:
               -only-testing:KilowiseUITests/VehicleUITests
               -only-testing:KilowiseUITests/LiveChargingUITests
               -only-testing:KilowiseUITests/LiveDrivingUITests
-              -only-testing:KilowiseUITests/FootprintUITests
           - name: UI tests (iPhone · Activity & Insights)
             id: ui-iphone-activity
             family: iPhone
@@ -55,6 +54,7 @@ jobs:
             only: >-
               -only-testing:KilowiseUITests/ActivityUITests
               -only-testing:KilowiseUITests/InsightsUITests
+              -only-testing:KilowiseUITests/FootprintUITests
           - name: UI tests (iPhone · Settings & A11y)
             id: ui-iphone-settings
             family: iPhone
