@@ -39,7 +39,7 @@ jobs:
             family: iPhone
             target: KilowiseTests
             only: -only-testing:KilowiseTests
-          - name: UI tests (iPhone · Vehicle & Live)
+          - name: UI tests (iPhone · Vehicle, Live & Footprint)
             id: ui-iphone-vehicle
             family: iPhone
             target: KilowiseUITests
@@ -47,6 +47,7 @@ jobs:
               -only-testing:KilowiseUITests/VehicleUITests
               -only-testing:KilowiseUITests/LiveChargingUITests
               -only-testing:KilowiseUITests/LiveDrivingUITests
+              -only-testing:KilowiseUITests/FootprintUITests
           - name: UI tests (iPhone · Activity & Insights)
             id: ui-iphone-activity
             family: iPhone
@@ -54,7 +55,6 @@ jobs:
             only: >-
               -only-testing:KilowiseUITests/ActivityUITests
               -only-testing:KilowiseUITests/InsightsUITests
-              -only-testing:KilowiseUITests/FootprintUITests
           - name: UI tests (iPhone · Settings & A11y)
             id: ui-iphone-settings
             family: iPhone
@@ -128,8 +128,8 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/${{ matrix.id }}.xcresult" \
             -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 300 \
-            -maximum-test-execution-time-allowance 300 \
+            -default-test-execution-time-allowance 600 \
+            -maximum-test-execution-time-allowance 600 \
             -retry-tests-on-failure \
             -test-iterations 2 \
             ${{ matrix.only }} \

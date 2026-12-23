@@ -10,16 +10,29 @@ final class WideLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 
-    func testLandscapeTwoColumnLayoutsAndPortrait() {
+    func testVehicleWideLayoutAndPortrait() {
         let app = launchDemo()
         let hero = expect("parked-hero-card", in: app).frame
         let location = expect("vehicle-location-strip", in: app).frame
         XCTAssertGreaterThan(location.minX, hero.maxX, "The map stands beside the readings")
         XCTAssertLessThan(location.minY, hero.maxY)
 
-        openTab("Activity", in: app)
-        expect("activity-search", in: app, timeout: 30)
-        chooseScope("drives", in: app)
+        XCUIDevice.shared.orientation = .portrait
+        expect("vehicle-battery", in: app)
+        openSettings(in: app)
+    }
+
+    /// With a column of their own there is no reason to fold them away.
+    func testTheChargingTimesAreOpenBesideTheChart() {
+        let app = launchDemo("-ui-demo-charging")
+        let hero = expect("charging-hero-card", in: app).frame
+        let milestones = expect("charge-milestones", in: app).frame
+        XCTAssertGreaterThan(milestones.minX, hero.maxX)
+        XCTAssertFalse(element("charge-milestones-toggle", in: app).exists)
+    }
+
+    func testActivityTwoColumnListAndDetail() {
+        let app = launchActivity()
         expect("drive-detail-screen", in: app, timeout: 15, "The newest drive is open without being asked for")
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'drive-card-'"))
         XCTAssertGreaterThan(rows.count, 1)
@@ -30,9 +43,10 @@ final class WideLayoutUITests: XCTestCase {
         expect("share-drive", in: app)
         chooseScope("charges", in: app)
         expect("charge-detail-screen", in: app, timeout: 15)
+    }
 
-        openTab("Insights", in: app)
-        expect("insights-screen", in: app)
+    func testInsightsWideLayoutAndFootprintPanel() {
+        let app = launchInsights()
         expect("footprint-card", in: app).tap()
         expect("footprint-side-panel", in: app)
         XCTAssertFalse(element("map-drawer", in: app).exists)
@@ -45,19 +59,5 @@ final class WideLayoutUITests: XCTestCase {
         let battery = scroll(to: "battery-health-card", in: app).frame
         let ledger = expect("charging-ledger-card", in: app).frame
         XCTAssertGreaterThan(ledger.minX, battery.maxX)
-
-        XCUIDevice.shared.orientation = .portrait
-        openTab("Vehicle", in: app)
-        expect("vehicle-battery", in: app)
-        openSettings(in: app)
-    }
-
-    /// With a column of their own there is no reason to fold them away.
-    func testTheChargingTimesAreOpenBesideTheChart() {
-        let app = launchDemo("-ui-demo-charging")
-        let hero = expect("charging-hero-card", in: app).frame
-        let milestones = expect("charge-milestones", in: app).frame
-        XCTAssertGreaterThan(milestones.minX, hero.maxX)
-        XCTAssertFalse(element("charge-milestones-toggle", in: app).exists)
     }
 }
