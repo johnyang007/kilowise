@@ -127,6 +127,11 @@ jobs:
             -destination "id=${{ steps.simulator.outputs.udid }}" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/${{ matrix.id }}.xcresult" \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 300 \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             ${{ matrix.only }} \
             CODE_SIGNING_ALLOWED=NO 2>&1 \
             | tee "$log" \

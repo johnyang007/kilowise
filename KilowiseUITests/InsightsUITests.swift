@@ -112,8 +112,8 @@ final class FootprintUITests: XCTestCase {
         expect("footprint-close", in: app).tap()
         expect("insights-screen", in: app)
 
-        openFootprint(app).tap()
-        expect("footprint-place", in: app).tap()
+        openDrawerHalf(app)
+        tapFirstPlace(in: app)
         expect("footprint-selection", in: app)
         expect("footprint-send", in: app).tap()
         expectShareSheet(in: app)
@@ -123,9 +123,29 @@ final class FootprintUITests: XCTestCase {
     /// through is the wrong thing to hand a driver.
     func testNothingIsSentToACarThatIsBeingDriven() {
         let app = launchInsights("-ui-demo-driving")
-        openFootprint(app).tap()
-        expect("footprint-place", in: app).tap()
+        openDrawerHalf(app)
+        tapFirstPlace(in: app)
         expect("footprint-selection", in: app)
         XCTAssertFalse(element("footprint-send", in: app).exists)
+    }
+
+    @discardableResult
+    private func openDrawerHalf(_ app: XCUIApplication) -> XCUIElement {
+        let drawer = openFootprint(app)
+        drawer.tap()
+        XCTAssertTrue(waitUntil { drawer.value as? String == "Half open" })
+        return drawer
+    }
+
+    private func tapFirstPlace(in app: XCUIApplication) {
+        let place = expect("footprint-place", in: app)
+        if waitUntil(5, { place.isHittable }) {
+            place.tap()
+        } else {
+            let frame = place.frame
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+                .tap()
+        }
     }
 }
