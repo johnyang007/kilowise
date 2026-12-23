@@ -4,6 +4,7 @@ import SwiftUI
 struct VehicleArchiveView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
+    @State private var copiedVIN = false
 
     private var vehicle: Vehicle? { environment.selectedVehicle }
     private var status: VehicleStatus? { environment.status }
@@ -59,10 +60,29 @@ struct VehicleArchiveView: View {
                 DetailRow(title: "Model year", value: String(vin.modelYear))
             }
             if let vin = vehicle?.vin?.nilIfEmpty {
-                DetailRow(title: "VIN", value: vin)
-                    .contextMenu {
-                        Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = vin }
+                Button {
+                    UIPasteboard.general.string = vin
+                    Haptics.impact()
+                    copiedVIN = true
+                    Task {
+                        try? await Task.sleep(for: .seconds(2))
+                        copiedVIN = false
                     }
+                } label: {
+                    HStack(spacing: 8) {
+                        DetailRow(title: "VIN", value: copiedVIN ? locale.appString("Copied") : vin)
+                        Image(systemName: copiedVIN ? "checkmark" : "doc.on.doc")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(copiedVIN ? Tone.charge.text : DS.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Copy")
+                .contextMenu {
+                    Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = vin }
+                }
             }
             DetailRow(title: "Odometer", value: ValueFormatting.distance(status?.odometer, units: units, digits: 0))
         } header: {

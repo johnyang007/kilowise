@@ -316,6 +316,26 @@ final class VehicleSwitchingTests: XCTestCase {
         XCTAssertTrue(relaunched.profiles.isEmpty)
     }
 
+    func testUpdatingAServerPreservesItsIDAndUpdatesCredentials() async throws {
+        try prepare()
+        let context = container.mainContext
+        context.insert(ServerProfileRecord(profile: profile, isSelected: true))
+        try context.save()
+        transport.goOffline()
+        let environment = makeEnvironment()
+
+        var updated = environment.profileDraft(for: profile)
+        updated.name = "Moved"
+        updated.serverURL = "https://moved.example"
+        updated.authenticationMethod = .none
+        try await environment.updateProfile(profile, with: updated)
+
+        let stored = try XCTUnwrap(environment.profiles.first { $0.id == profile.id })
+        XCTAssertEqual(stored.name, "Moved")
+        XCTAssertEqual(stored.baseURL.absoluteString, "https://moved.example")
+        XCTAssertEqual(stored.authenticationMethod, .none)
+    }
+
     func testADeletedServersRemindersGoWithIt() async throws {
         try prepare()
         let center = RecordingNotificationCenter()

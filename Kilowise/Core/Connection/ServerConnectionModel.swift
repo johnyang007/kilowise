@@ -68,4 +68,18 @@ final class ServerConnectionModel {
             return false
         }
     }
+
+    /// Updates an existing server in place once its new details have been verified.
+    func saveUpdate(for profile: ServerProfile, to environment: AppEnvironment) async -> Bool {
+        guard isVerified, !isSaving else { return false }
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            try await environment.updateProfile(profile, with: draft)
+            return true
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            return false
+        }
+    }
 }

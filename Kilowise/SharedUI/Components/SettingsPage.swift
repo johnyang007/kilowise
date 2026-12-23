@@ -17,6 +17,7 @@ struct SettingsPage<Content: View>: View {
         .environment(\.defaultMinListRowHeight, 50)
         .textCase(nil)
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .readableColumn()
         .pageCanvas()
     }

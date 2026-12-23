@@ -80,7 +80,6 @@
 "Active server" = "Aktiver Server";
 "Add server" = "Server hinzufügen";
 "Added" = "Geladen";
-"Address" = "Adresse";
 "Affects this device only. Your TeslaMate server keeps everything." = "Betrifft nur dieses Gerät. Auf deinem TeslaMate-Server bleibt alles erhalten.";
 "Alerts about your car will appear here." = "Hinweise zu deinem Auto erscheinen hier.";
 "Alerts are created on this device." = "Hinweise entstehen auf diesem Gerät.";
@@ -310,6 +309,7 @@
 "Health with these figures" = "Zustand mit diesen Werten";
 "Highest use" = "Höchster Verbrauch";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "Historische Fahrten, Routen, Ladevorgänge, Batterieschätzungen und Updates können für die Offline-Nutzung auf diesem Gerät gespeichert und nach Server und Fahrzeug getrennt abgelegt werden.";
+"Hide" = "Ausblenden";
 "History sync" = "Historien-Sync";
 "How far back" = "Wie weit zurück";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "Begann die Aufzeichnung erst, als die Batterie schon gealtert war, wird ihre Neukapazität zu niedrig geschätzt.";
@@ -439,6 +439,7 @@
 "On the server" = "Auf dem Server";
 "One charge" = "Ein Ladevorgang";
 "Open" = "Öffnen";
+"Open System Settings" = "Systemeinstellungen öffnen";
 "Open source" = "Quelloffen";
 "Opening Kilowise…" = "Kilowise wird geöffnet …";
 "Opens Settings" = "Öffnet die Einstellungen";
@@ -571,7 +572,7 @@
 "System" = "System";
 "Take your first drive." = "Zeit für die erste Fahrt.";
 "Taken" = "Gelesen";
-"Tap a server to rename it, switch to it, or remove it." = "Tippe auf einen Server, um ihn umzubenennen, zu ihm zu wechseln oder ihn zu entfernen.";
+"Tap a server to edit, switch to, or remove it." = "Tippe auf einen Server, um ihn zu bearbeiten, zu ihm zu wechseln oder ihn zu entfernen.";
 "Tap or slide on the chart" = "Diagramm antippen oder wischen";
 "Tap five times to turn on debug mode" = "Fünfmal tippen, um den Debug-Modus einzuschalten";
 "Tapping fills the field above. Nothing applies until you save." = "Tippen füllt das Feld oben. Wirksam wird nichts vor dem Sichern.";
@@ -643,7 +644,6 @@
 "Tyres" = "Reifen";
 "Tyres %@" = "Reifen %@";
 "Tyres normal" = "Reifendruck normal";
-"URL" = "URL";
 "Unable to enable notifications: %@" = "Mitteilungen konnten nicht aktiviert werden: %@";
 "Unable to schedule a test notification: %@" = "Testmitteilung konnte nicht geplant werden: %@";
 "Unavailable" = "Nicht verfügbar";

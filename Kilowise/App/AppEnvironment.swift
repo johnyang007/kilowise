@@ -925,6 +925,50 @@ final class AppEnvironment {
         finishPreparing()
     }
 
+    /// Pre-fills a draft from an existing server and its Keychain credentials.
+    func profileDraft(for profile: ServerProfile) -> ProfileDraft {
+        let stored = try? keychain.credentials(profileID: profile.id)
+        return ProfileDraft(
+            name: profile.name,
+            serverURL: profile.baseURL.absoluteString,
+            authenticationMethod: profile.authenticationMethod,
+            token: stored?.method == .bearer ? (stored?.secret ?? "") : "",
+            username: stored?.method == .basic ? (stored?.username ?? "") : "",
+            password: stored?.method == .basic ? (stored?.secret ?? "") : "",
+            allowsLocalHTTP: profile.allowsLocalHTTP
+        )
+    }
+
+    /// Updates an existing server's address, HTTP allowance, credentials, and name in place,
+    /// preserving its ID and cached history.
+    func updateProfile(_ profile: ServerProfile, with draft: ProfileDraft) async throws {
+        let updated = try draft.profile(id: profile.id)
+        if updated.authenticationMethod == .none {
+            try keychain.delete(profileID: profile.id)
+        } else if let credentials = draft.credentials {
+            try keychain.save(credentials, profileID: profile.id)
+        }
+        let id = profile.id
+        let context = container.mainContext
+        var descriptor = FetchDescriptor<ServerProfileRecord>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        guard let record = try context.fetch(descriptor).first else { return }
+        record.name = updated.name
+        record.baseURLString = updated.baseURL.absoluteString
+        record.authenticationMethodRaw = updated.authenticationMethod.rawValue
+        record.allowsLocalHTTP = updated.allowsLocalHTTP
+        try context.save()
+        profiles = (try context.fetch(FetchDescriptor<ServerProfileRecord>())).compactMap(\.profile)
+        if selectedProfile?.id == id {
+            selectedProfile = updated
+            stopLiveStream()
+            await refreshVehicles(profile: updated)
+            if let vehicle = selectedVehicle {
+                await refreshStatus(profile: updated, vehicle: vehicle)
+            }
+        }
+    }
+
     /// Renames a server without touching its credentials or synchronized data.
     ///
     /// The name is only a label, so this deliberately does not re-verify the

@@ -2,6 +2,8 @@ import SwiftUI
 
 struct NotificationSettingsView: View {
     @Environment(\.locale) private var locale
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @AppStorage(IntelligenceNotificationKeys.enabled) private var isEnabled = false
     @AppStorage(IntelligenceNotificationKeys.lowBattery) private var lowBattery = true
     @AppStorage(IntelligenceNotificationKeys.chargeComplete) private var chargeComplete = true
@@ -22,6 +24,15 @@ struct NotificationSettingsView: View {
                     }
                     .accessibilityIdentifier("notifications-enabled")
                 DetailRow(title: "Permission", value: authorizationLabel)
+                if authorization == .denied, let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                    Button { openURL(settingsURL) } label: {
+                        HStack(spacing: 8) {
+                            SettingsLabel(title: "Open System Settings", symbol: "gear", tone: .live)
+                            DisclosureChevron()
+                        }
+                    }
+                    .accessibilityIdentifier("notifications-open-settings")
+                }
                 if let message {
                     SettingsMessage(
                         text: message.text, tone: message.isFailure ? .alert : .neutral,
@@ -59,6 +70,13 @@ struct NotificationSettingsView: View {
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .task { authorization = await IntelligenceNotificationService.shared.authorization() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                authorization = await IntelligenceNotificationService.shared.authorization()
+                if authorization == .authorized, message?.isFailure == true { message = nil }
+            }
+        }
         .accessibilityIdentifier("notification-settings-screen")
     }
 

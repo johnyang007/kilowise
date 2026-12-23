@@ -89,6 +89,9 @@ struct ColumnChart: View {
         let domain = Self.domain(columns.map(\.start), unit: unit, calendar: calendar)
         let span = domain.map { $0.upperBound.timeIntervalSince($0.lowerBound) } ?? 0
         let year: TimeInterval = 366 * 86_400
+        let xAxisValues: AxisMarkValues = (unit == .month && span <= 220 * 86_400)
+            ? .stride(by: .month)
+            : .automatic(desiredCount: 5)
         let marks = Chart(columns) { column in
             ForEach(Array(column.parts.enumerated()), id: \.offset) { _, part in
                 BarMark(
@@ -116,10 +119,7 @@ struct ColumnChart: View {
             }
         }
         .chartXAxis {
-            let axisValues: AxisMarkValues = (unit == .month && span <= 220 * 86_400)
-                ? .stride(by: .month)
-                : .automatic(desiredCount: 5)
-            AxisMarks(values: axisValues) { _ in
+            AxisMarks(values: xAxisValues) { _ in
                 AxisValueLabel(
                     format: (unit == .month
                         ? (span > year ? Date.FormatStyle.dateTime.month(.abbreviated).year(.twoDigits) : .dateTime.month(.abbreviated))

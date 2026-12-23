@@ -80,7 +80,6 @@
 "Active server" = "Serveur actif";
 "Add server" = "Ajouter un serveur";
 "Added" = "Ajoutés";
-"Address" = "Adresse";
 "Affects this device only. Your TeslaMate server keeps everything." = "Ne concerne que cet appareil. Votre serveur TeslaMate conserve tout.";
 "Alerts about your car will appear here." = "Les alertes concernant votre voiture apparaîtront ici.";
 "Alerts are created on this device." = "Les alertes sont créées sur cet appareil.";
@@ -310,6 +309,7 @@
 "Health with these figures" = "Santé avec ces valeurs";
 "Highest use" = "Conso. la plus haute";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "Les trajets, itinéraires, sessions de charge, estimations de batterie et mises à jour peuvent être conservés sur cet appareil pour un usage hors ligne, séparés par serveur et par véhicule.";
+"Hide" = "Masquer";
 "History sync" = "Synchronisation";
 "How far back" = "Profondeur";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "Si l'enregistrement a commencé alors que la batterie avait déjà vieilli, sa capacité à neuf est sous-estimée.";
@@ -439,6 +439,7 @@
 "On the server" = "Sur le serveur";
 "One charge" = "Une charge";
 "Open" = "Ouvrir";
+"Open System Settings" = "Ouvrir les réglages système";
 "Open source" = "Open source";
 "Opening Kilowise…" = "Ouverture de Kilowise…";
 "Opens Settings" = "Ouvre les Réglages";
@@ -571,7 +572,7 @@
 "System" = "Système";
 "Take your first drive." = "Faites votre premier trajet.";
 "Taken" = "Relevé";
-"Tap a server to rename it, switch to it, or remove it." = "Touchez un serveur pour le renommer, y basculer ou le retirer.";
+"Tap a server to edit, switch to, or remove it." = "Touchez un serveur pour le modifier, y basculer ou le retirer.";
 "Tap or slide on the chart" = "Touchez ou faites glisser sur le graphique";
 "Tap five times to turn on debug mode" = "Touchez cinq fois pour activer le mode débogage";
 "Tapping fills the field above. Nothing applies until you save." = "Toucher remplit le champ ci-dessus. Rien ne s'applique avant l'enregistrement.";
@@ -643,7 +644,6 @@
 "Tyres" = "Pneus";
 "Tyres %@" = "Pneus %@";
 "Tyres normal" = "Pression normale";
-"URL" = "URL";
 "Unable to enable notifications: %@" = "Impossible d'activer les notifications : %@";
 "Unable to schedule a test notification: %@" = "Impossible de programmer une notification de test : %@";
 "Unavailable" = "Indisponible";

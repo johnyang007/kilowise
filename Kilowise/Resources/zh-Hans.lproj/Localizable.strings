@@ -80,7 +80,6 @@
 "Active server" = "当前服务器";
 "Add server" = "添加服务器";
 "Added" = "已充入";
-"Address" = "地址";
 "Affects this device only. Your TeslaMate server keeps everything." = "仅影响此设备，TeslaMate 服务器上的数据会全部保留。";
 "Alerts about your car will appear here." = "关于你车辆的提醒会显示在这里。";
 "Alerts are created on this device." = "提醒在本设备上生成。";
@@ -310,6 +309,7 @@
 "Health with these figures" = "按此数值计算的健康度";
 "Highest use" = "最高能耗";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "历史行程、路线、充电记录、电池估算与更新记录可能保存在本设备上以供离线使用，并按服务器和车辆分开存放。";
+"Hide" = "隐藏";
 "History sync" = "历史同步";
 "How far back" = "回溯时长";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "如果开始记录时电池已经衰减，推算的出厂容量会偏低。";
@@ -439,6 +439,7 @@
 "On the server" = "服务器上";
 "One charge" = "单次充电";
 "Open" = "打开";
+"Open System Settings" = "打开系统设置";
 "Open source" = "开源";
 "Opening Kilowise…" = "正在打开 Kilowise…";
 "Opens Settings" = "打开设置";
@@ -571,7 +572,7 @@
 "System" = "系统";
 "Take your first drive." = "开一段路就有了。";
 "Taken" = "读取时间";
-"Tap a server to rename it, switch to it, or remove it." = "点按服务器可重命名、切换或移除。";
+"Tap a server to edit, switch to, or remove it." = "点按服务器可编辑、切换或移除。";
 "Tap or slide on the chart" = "点按或横滑图表查看位置";
 "Tap five times to turn on debug mode" = "连点五次开启调试模式";
 "Tapping fills the field above. Nothing applies until you save." = "点按会填入上方字段。保存前不会生效。";
@@ -643,7 +644,6 @@
 "Tyres" = "轮胎";
 "Tyres %@" = "胎压 %@";
 "Tyres normal" = "胎压正常";
-"URL" = "网址";
 "Unable to enable notifications: %@" = "无法开启通知：%@";
 "Unable to schedule a test notification: %@" = "无法安排测试通知：%@";
 "Unavailable" = "不可用";

@@ -31,7 +31,6 @@ struct SettingsView: View {
                 vehicleSection
                 appearanceSection
                 aboutSection
-                versionSection
                 if !environment.isDemoMode { dataSection }
             }
             .contentMargins(.top, 8, for: .scrollContent)
@@ -127,7 +126,10 @@ struct SettingsView: View {
                 detail: "Nothing here came from a real car."
             )
             Button { isAddingServer = true } label: {
-                SettingsLabel(title: "Connect a real server", symbol: "server.rack")
+                HStack(spacing: 8) {
+                    SettingsLabel(title: "Connect a real server", symbol: "server.rack", tone: .live)
+                    DisclosureChevron()
+                }
             }
             .accessibilityIdentifier("connect-real-server")
             Button {
@@ -231,8 +233,28 @@ struct SettingsView: View {
                 SettingsLabel(title: "About Kilowise", symbol: "info.circle")
             }
             .accessibilityIdentifier("about-settings")
+            Button(action: registerVersionTap) {
+                SettingsLabel(title: "Version", symbol: "tag", detail: Diagnostics.appVersion)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settings-version")
+            .accessibilityHint("Tap five times to turn on debug mode")
+            if environment.diagnostics.isUnlocked {
+                NavigationLink(value: Destination.diagnostics) {
+                    SettingsLabel(title: "Debug", symbol: "ladybug", tone: .neutral)
+                }
+                .accessibilityIdentifier("settings-diagnostics")
+            }
         } header: {
             sectionTitle("About")
+        } footer: {
+            if !environment.diagnostics.isUnlocked, let remaining = versionTaps.remainingWorthSaying {
+                Text(remaining == 1
+                    ? locale.appString("1 more tap to turn on debug mode.")
+                    : locale.appFormat("%@ more taps to turn on debug mode.", "\(remaining)"))
+                    .textRole(.caption)
+                    .foregroundStyle(DS.textTertiary)
+            }
         }
     }
 
@@ -244,37 +266,6 @@ struct SettingsView: View {
             .accessibilityIdentifier("erase-everything")
         } footer: {
             SettingsNote("Affects this device only. Your TeslaMate server keeps everything.")
-        }
-    }
-
-    /// The version number, and the way in to the debug screens.
-    ///
-    /// Five taps rather than a switch in a menu, because this is a hatch for the
-    /// one person a year who is chasing something — not a feature. The count is
-    /// not shown until it is nearly there, so a stray double tap on a footer does
-    /// not read as the app doing something.
-    private var versionSection: some View {
-        Section {
-            Button(action: registerVersionTap) {
-                DetailRow(title: "Version", value: Diagnostics.appVersion).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("settings-version")
-            .accessibilityHint("Tap five times to turn on debug mode")
-            if environment.diagnostics.isUnlocked {
-                NavigationLink(value: Destination.diagnostics) {
-                    SettingsLabel(title: "Debug", symbol: "ladybug", tone: .neutral)
-                }
-                .accessibilityIdentifier("settings-diagnostics")
-            }
-        } footer: {
-            if !environment.diagnostics.isUnlocked, let remaining = versionTaps.remainingWorthSaying {
-                Text(remaining == 1
-                    ? locale.appString("1 more tap to turn on debug mode.")
-                    : locale.appFormat("%@ more taps to turn on debug mode.", "\(remaining)"))
-                    .textRole(.caption)
-                    .foregroundStyle(DS.textTertiary)
-            }
         }
     }
 

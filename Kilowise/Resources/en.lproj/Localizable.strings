@@ -80,7 +80,6 @@
 "Active server" = "Active server";
 "Add server" = "Add server";
 "Added" = "Added";
-"Address" = "Address";
 "Affects this device only. Your TeslaMate server keeps everything." = "Affects this device only. Your TeslaMate server keeps everything.";
 "Alerts about your car will appear here." = "Alerts about your car will appear here.";
 "Alerts are created on this device." = "Alerts are created on this device.";
@@ -310,6 +309,7 @@
 "Health with these figures" = "Health with these figures";
 "Highest use" = "Highest use";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle.";
+"Hide" = "Hide";
 "History sync" = "History sync";
 "How far back" = "How far back";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "If recording began after the pack had aged, its capacity when new is underestimated.";
@@ -439,6 +439,7 @@
 "On the server" = "On the server";
 "One charge" = "One charge";
 "Open" = "Open";
+"Open System Settings" = "Open System Settings";
 "Open source" = "Open source";
 "Opening Kilowise…" = "Opening Kilowise…";
 "Opens Settings" = "Opens Settings";
@@ -571,7 +572,7 @@
 "System" = "System";
 "Take your first drive." = "Take your first drive.";
 "Taken" = "Taken";
-"Tap a server to rename it, switch to it, or remove it." = "Tap a server to rename it, switch to it, or remove it.";
+"Tap a server to edit, switch to, or remove it." = "Tap a server to edit, switch to, or remove it.";
 "Tap or slide on the chart" = "Tap or slide on the chart";
 "Tap five times to turn on debug mode" = "Tap five times to turn on debug mode";
 "Tapping fills the field above. Nothing applies until you save." = "Tapping fills the field above. Nothing applies until you save.";
@@ -643,7 +644,6 @@
 "Tyres" = "Tyres";
 "Tyres %@" = "Tyres %@";
 "Tyres normal" = "Tyres normal";
-"URL" = "URL";
 "Unable to enable notifications: %@" = "Unable to enable notifications: %@";
 "Unable to schedule a test notification: %@" = "Unable to schedule a test notification: %@";
 "Unavailable" = "Unavailable";

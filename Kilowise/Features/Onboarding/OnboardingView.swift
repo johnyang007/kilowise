@@ -12,15 +12,14 @@ struct OnboardingView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                connectionForm {
+                SettingsPage {
                     Section {
                         Headline(lead: locale.appString("Connect your server."), detail: locale.appString("Understand every drive."))
-                            .padding(.vertical, 10)
+                            .padding(.vertical, 6)
                     }
-                    .listRowBackground(Color.clear)
                     ServerConnectionSections(model: model)
                     if let result = model.result {
-                        Section { ConnectionChecks(result: result) }.id("checks")
+                        Section { ConnectionChecks(result: result).padding(.vertical, 6) }.id("checks")
                     }
                     Section {
                         Link(destination: URL(string: "https://github.com/johnyang007/kilowise-server")!) {
@@ -32,7 +31,6 @@ struct OnboardingView: View {
                     }
                     if inlineActions { Section { actions } }
                 }
-                .scrollDismissesKeyboard(.interactively)
                 .onChange(of: model.isTesting) {
                     if !model.isTesting {
                         proxy.scrollTo(model.errorMessage == nil ? "checks" : "connection-error", anchor: .center)
@@ -50,17 +48,6 @@ struct OnboardingView: View {
             .disabled(model.isSaving)
         }
         .accessibilityIdentifier("onboarding-screen")
-    }
-
-    private func connectionForm<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        List {
-            Group { content() }
-                .listRowBackground(DS.surface)
-                .listRowSeparatorTint(DS.hairline)
-        }
-        .scrollContentBackground(.hidden)
-        .readableColumn()
-        .pageCanvas()
     }
 
     private var inlineActions: Bool { verticalSize == .compact || typeSize.isAccessibilitySize }

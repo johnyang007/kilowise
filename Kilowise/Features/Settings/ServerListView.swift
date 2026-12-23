@@ -30,7 +30,7 @@ struct ServerListView: View {
                 }
                 .accessibilityIdentifier("add-server")
             } footer: {
-                SettingsNote("Tap a server to rename it, switch to it, or remove it.")
+                SettingsNote("Tap a server to edit, switch to, or remove it.")
             }
         }
         .navigationTitle("Servers")
@@ -39,7 +39,7 @@ struct ServerListView: View {
     }
 }
 
-/// Rename, activate or remove one server.
+/// Edit, activate or remove one server.
 struct EditServerView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
@@ -47,69 +47,121 @@ struct EditServerView: View {
 
     let profile: ServerProfile
 
-    @State private var name: String
+    @State private var model = ServerConnectionModel()
+    @State private var initialDraft: ProfileDraft?
     @State private var confirmsRemoval = false
     @State private var isWorking = false
     @State private var message: String?
 
-    init(profile: ServerProfile) {
-        self.profile = profile
-        _name = State(initialValue: profile.name)
+    private var isActive: Bool { environment.selectedProfile?.id == profile.id }
+    private var trimmedName: String { model.draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var hasNameChange: Bool { !trimmedName.isEmpty && trimmedName != profile.name }
+
+    private var hasConnectionChanges: Bool {
+        guard let initialDraft else { return false }
+        var current = model.draft
+        var original = initialDraft
+        current.name = ""
+        original.name = ""
+        return current != original
     }
 
-    private var isActive: Bool { environment.selectedProfile?.id == profile.id }
-    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var canSave: Bool { !trimmed.isEmpty && trimmed != profile.name }
+    private var canSave: Bool {
+        guard !trimmedName.isEmpty, !model.isTesting, !model.isSaving else { return false }
+        if hasConnectionChanges { return model.isVerified }
+        return hasNameChange
+    }
 
     var body: some View {
-        SettingsPage {
-            Section {
-                TextField("Name", text: $name)
-                    .textInputAutocapitalization(.words)
-                    .accessibilityIdentifier("server-name-field")
-            } header: {
-                Text("Name")
-            } footer: {
-                SettingsNote("A label for your own devices. The server is not contacted.")
-            }
-
-            Section("Address") {
-                DetailRow(title: "URL", value: profile.baseURL.absoluteString)
-                DetailRow(title: "Authentication", value: profile.authenticationMethod.title)
-            }
-
-            if !isActive {
+        ScrollViewReader { proxy in
+            SettingsPage {
                 Section {
-                    Button {
-                        perform { await environment.selectProfile(profile) }
-                    } label: {
-                        SettingsLabel(title: "Make active", symbol: "checkmark")
+                    TextField("Name", text: $model.draft.name)
+                        .textInputAutocapitalization(.words)
+                        .accessibilityIdentifier("server-name-field")
+                } header: {
+                    Text("Name")
+                } footer: {
+                    SettingsNote("A label for your own devices. The server is not contacted.")
+                }
+
+                ServerConnectionSections(model: model, includesName: false)
+
+                if let result = model.result {
+                    if result.compatible {
+                        Section("Connection verified") { ConnectionChecks(result: result).padding(.vertical, 6) }
+                            .id("checks")
+                    } else {
+                        Section { ConnectionChecks(result: result).padding(.vertical, 6) }
+                            .id("checks")
                     }
-                    .accessibilityIdentifier("activate-server")
+                }
+
+                if hasConnectionChanges {
+                    Section {
+                        Button { Task { await model.test() } } label: {
+                            Text(model.isTesting ? "Testing securely…" : "Test Connection")
+                        }
+                        .buttonStyle(.quiet)
+                        .disabled(model.isTesting || model.draft.serverURL.isEmpty)
+                        .accessibilityIdentifier("test-connection")
+                    }
+                }
+
+                if !isActive {
+                    Section {
+                        Button {
+                            perform { await environment.selectProfile(profile) }
+                        } label: {
+                            SettingsLabel(title: "Make active", symbol: "checkmark")
+                        }
+                        .accessibilityIdentifier("activate-server")
+                    }
+                }
+
+                Section {
+                    Button(role: .destructive) { confirmsRemoval = true } label: {
+                        SettingsLabel(title: "Remove this server", symbol: "trash.fill", tone: .alert)
+                    }
+                    .accessibilityIdentifier("remove-server")
+                } footer: {
+                    SettingsNote("Removes the local copy only. Your server keeps everything.")
+                }
+
+                if let message {
+                    Section { SettingsMessage(text: message, tone: .alert, symbol: "exclamationmark.triangle.fill") }
                 }
             }
-
-            Section {
-                Button(role: .destructive) { confirmsRemoval = true } label: {
-                    SettingsLabel(title: "Remove this server", symbol: "trash.fill", tone: .alert)
+            .onChange(of: model.isTesting) {
+                if !model.isTesting {
+                    proxy.scrollTo(model.errorMessage == nil ? "checks" : "connection-error", anchor: .center)
                 }
-                .accessibilityIdentifier("remove-server")
-            } footer: {
-                SettingsNote("Removes the local copy only. Your server keeps everything.")
             }
-
-            if let message {
-                Section { SettingsMessage(text: message, tone: .alert, symbol: "exclamationmark.triangle.fill") }
-            }
+        }
+        .onAppear {
+            guard initialDraft == nil else { return }
+            let loaded = environment.profileDraft(for: profile)
+            initialDraft = loaded
+            model.draft = loaded
         }
         .navigationTitle(profile.name)
         .navigationBarTitleDisplayMode(.inline)
-        .disabled(isWorking)
-        .overlay { if isWorking { WorkingOverlay() } }
+        .disabled(isWorking || model.isSaving)
+        .overlay { if isWorking || model.isSaving { WorkingOverlay() } }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { perform { try environment.renameProfile(profile, to: trimmed) } }
-                    .disabled(!canSave)
+                Button("Save") {
+                    if hasConnectionChanges {
+                        Task {
+                            if await model.saveUpdate(for: profile, to: environment) { dismiss() }
+                        }
+                    } else {
+                        perform { try environment.renameProfile(profile, to: trimmedName) }
+                    }
+                }
+                .disabled(!canSave)
+                .accessibilityIdentifier("save-profile")
             }
         }
         // Names what is being removed: "Remove" with no subject is how the wrong
@@ -146,12 +198,15 @@ struct EditServerView: View {
 struct ServerConnectionSections: View {
     @Environment(\.locale) private var locale
     @Bindable var model: ServerConnectionModel
+    var includesName = true
 
     var body: some View {
         Section {
-            TextField("Profile name", text: $model.draft.name)
-                .textContentType(.nickname)
-                .accessibilityIdentifier("connection-name")
+            if includesName {
+                TextField("Profile name", text: $model.draft.name)
+                    .textContentType(.nickname)
+                    .accessibilityIdentifier("connection-name")
+            }
             TextField("https://example.com", text: $model.draft.serverURL)
                 .textContentType(.URL)
                 .textInputAutocapitalization(.never)
@@ -172,15 +227,13 @@ struct ServerConnectionSections: View {
             }
             switch model.draft.authenticationMethod {
             case .bearer:
-                SecureField("Bearer token", text: $model.draft.token)
-                    .textContentType(.password)
+                SecretField(title: "Bearer token", text: $model.draft.token)
             case .basic:
                 TextField("Username", text: $model.draft.username)
                     .textContentType(.username)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                SecureField("Password", text: $model.draft.password)
-                    .textContentType(.password)
+                SecretField(title: "Password", text: $model.draft.password)
             case .none:
                 SettingsMessage(
                     text: "Use only on a trusted network or VPN.", tone: .fast, symbol: "exclamationmark.triangle.fill"
@@ -200,6 +253,37 @@ struct ServerConnectionSections: View {
             }
             .accessibilityIdentifier("connection-error")
             .id("connection-error")
+        }
+    }
+}
+
+private struct SecretField: View {
+    @Environment(\.locale) private var locale
+    let title: String
+    @Binding var text: String
+    @State private var isVisible = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Group {
+                if isVisible {
+                    TextField(locale.appString(title), text: $text)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } else {
+                    SecureField(locale.appString(title), text: $text)
+                }
+            }
+            .textContentType(.password)
+            Button { isVisible.toggle() } label: {
+                Image(systemName: isVisible ? "eye.slash" : "eye")
+                    .foregroundStyle(DS.textSecondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, -10)
+            .accessibilityLabel(locale.appString(isVisible ? "Hide" : "Show"))
         }
     }
 }
@@ -243,18 +327,31 @@ struct AddServerView: View {
 
     var body: some View {
         NavigationStack {
-            SettingsPage {
-                ServerConnectionSections(model: model)
-                if let result = model.result, result.compatible {
-                    Section("Connection verified") { ConnectionChecks(result: result).padding(.vertical, 6) }
-                }
-                Section {
-                    Button { Task { await model.test() } } label: {
-                        Text(model.isTesting ? "Testing securely…" : "Test Connection")
+            ScrollViewReader { proxy in
+                SettingsPage {
+                    ServerConnectionSections(model: model)
+                    if let result = model.result {
+                        if result.compatible {
+                            Section("Connection verified") { ConnectionChecks(result: result).padding(.vertical, 6) }
+                                .id("checks")
+                        } else {
+                            Section { ConnectionChecks(result: result).padding(.vertical, 6) }
+                                .id("checks")
+                        }
                     }
-                    .buttonStyle(.quiet)
-                    .disabled(model.isTesting)
-                    .accessibilityIdentifier("test-connection")
+                    Section {
+                        Button { Task { await model.test() } } label: {
+                            Text(model.isTesting ? "Testing securely…" : "Test Connection")
+                        }
+                        .buttonStyle(.quiet)
+                        .disabled(model.isTesting || model.draft.serverURL.isEmpty)
+                        .accessibilityIdentifier("test-connection")
+                    }
+                }
+                .onChange(of: model.isTesting) {
+                    if !model.isTesting {
+                        proxy.scrollTo(model.errorMessage == nil ? "checks" : "connection-error", anchor: .center)
+                    }
                 }
             }
             .navigationTitle("Add server")

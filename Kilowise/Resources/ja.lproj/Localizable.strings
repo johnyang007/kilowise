@@ -80,7 +80,6 @@
 "Active server" = "使用中のサーバー";
 "Add server" = "サーバーを追加";
 "Added" = "充電量";
-"Address" = "住所";
 "Affects this device only. Your TeslaMate server keeps everything." = "影響するのはこのデバイスだけです。TeslaMate サーバーのデータはすべて残ります。";
 "Alerts about your car will appear here." = "車に関する通知がここに表示されます。";
 "Alerts are created on this device." = "通知はこの端末で生成されます。";
@@ -310,6 +309,7 @@
 "Health with these figures" = "この数値での健全性";
 "Highest use" = "最悪の電費";
 "Historical drives, routes, charging sessions, battery estimates, and updates may be stored on this device for offline use and are partitioned by server and vehicle." = "走行・経路・充電セッション・バッテリー推定値・更新履歴は、オフラインで使うためにこの端末へ保存されることがあり、サーバーと車両ごとに分けて保管されます。";
+"Hide" = "非表示";
 "History sync" = "履歴の同期";
 "How far back" = "さかのぼる範囲";
 "If recording began after the pack had aged, its capacity when new is underestimated." = "バッテリーが劣化した後に記録を始めた場合、新品時の容量は低めに推定されます。";
@@ -439,6 +439,7 @@
 "On the server" = "サーバー上";
 "One charge" = "1 回の充電";
 "Open" = "開く";
+"Open System Settings" = "システム設定を開く";
 "Open source" = "オープンソース";
 "Opening Kilowise…" = "Kilowise を開いています…";
 "Opens Settings" = "設定を開きます";
@@ -571,7 +572,7 @@
 "System" = "システム";
 "Take your first drive." = "最初のドライブに出かけましょう。";
 "Taken" = "取得時刻";
-"Tap a server to rename it, switch to it, or remove it." = "サーバーをタップすると、名前の変更・切り替え・削除ができます。";
+"Tap a server to edit, switch to, or remove it." = "サーバーをタップすると、編集・切り替え・削除ができます。";
 "Tap or slide on the chart" = "グラフをタップまたはスライド";
 "Tap five times to turn on debug mode" = "5 回タップでデバッグモードをオン";
 "Tapping fills the field above. Nothing applies until you save." = "タップすると上の欄に入ります。保存するまで反映されません。";
@@ -643,7 +644,6 @@
 "Tyres" = "タイヤ";
 "Tyres %@" = "空気圧 %@";
 "Tyres normal" = "空気圧正常";
-"URL" = "URL";
 "Unable to enable notifications: %@" = "通知を有効にできません：%@";
 "Unable to schedule a test notification: %@" = "テスト通知を予約できません：%@";
 "Unavailable" = "利用できません";

@@ -88,6 +88,7 @@ private struct SpecificationForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @State var draft: SpecificationDraft
+    @FocusState private var isFieldFocused: Bool
 
     private var battery: FleetStatistics.BatteryHealth? { environment.fleet.battery }
     private var units: UnitsDTO { draft.units }
@@ -151,10 +152,15 @@ private struct SpecificationForm: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
+                    isFieldFocused = false
                     environment.saveSpecification(draft.specification)
                     dismiss()
                 }
                 .disabled(!draft.hasChanges || draft.rejectsCapacity || draft.rejectsRange)
+            }
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { isFieldFocused = false }
             }
         }
         .accessibilityIdentifier("specification-screen")
@@ -169,6 +175,7 @@ private struct SpecificationForm: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             TextField(placeholder.map { SpecificationDraft.text($0, digits: digits) } ?? "—", text: text)
                 .keyboardType(.decimalPad)
+                .focused($isFieldFocused)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 110)
                 .accessibilityLabel(locale.appString(title))
