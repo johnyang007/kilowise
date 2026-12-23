@@ -358,17 +358,22 @@ private struct ChargingMapCard: View {
             fullScreenPosition = overview(.fullScreen)
             isShowingMap = true
         } label: {
-            map(position: .constant(overview(.preview)), interactionModes: [], interactive: false)
-                .allowsHitTesting(false)
-                .frame(height: 340)
-                .overlay(alignment: .topTrailing) {
-                    FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(12)
-                }
+            ZStack {
+                DS.elevated
+                map(position: .constant(overview(.preview)), interactionModes: [], interactive: false)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .frame(height: 340)
+            .overlay(alignment: .topTrailing) {
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right")
+                    .padding(12)
+                    .allowsHitTesting(false)
+            }
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .pageMap()
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Charging places")
         .accessibilityHint("Opens the map full screen")
         .accessibilityIdentifier("charging-map")

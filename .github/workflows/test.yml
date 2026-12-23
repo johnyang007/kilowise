@@ -39,16 +39,14 @@ jobs:
             family: iPhone
             target: KilowiseTests
             only: -only-testing:KilowiseTests
-          - name: UI tests (iPhone · Core)
-            id: ui-iphone-core
+          - name: UI tests (iPhone · Vehicle & Live)
+            id: ui-iphone-vehicle
             family: iPhone
             target: KilowiseUITests
             only: >-
-              -only-testing:KilowiseUITests
-              -skip-testing:KilowiseUITests/WideLayoutUITests
-              -skip-testing:KilowiseUITests/ActivityUITests
-              -skip-testing:KilowiseUITests/InsightsUITests
-              -skip-testing:KilowiseUITests/FootprintUITests
+              -only-testing:KilowiseUITests/VehicleUITests
+              -only-testing:KilowiseUITests/LiveChargingUITests
+              -only-testing:KilowiseUITests/LiveDrivingUITests
           - name: UI tests (iPhone · Activity & Insights)
             id: ui-iphone-activity
             family: iPhone
@@ -57,6 +55,19 @@ jobs:
               -only-testing:KilowiseUITests/ActivityUITests
               -only-testing:KilowiseUITests/InsightsUITests
               -only-testing:KilowiseUITests/FootprintUITests
+          - name: UI tests (iPhone · Settings & A11y)
+            id: ui-iphone-settings
+            family: iPhone
+            target: KilowiseUITests
+            only: >-
+              -only-testing:KilowiseUITests
+              -skip-testing:KilowiseUITests/WideLayoutUITests
+              -skip-testing:KilowiseUITests/VehicleUITests
+              -skip-testing:KilowiseUITests/LiveChargingUITests
+              -skip-testing:KilowiseUITests/LiveDrivingUITests
+              -skip-testing:KilowiseUITests/ActivityUITests
+              -skip-testing:KilowiseUITests/InsightsUITests
+              -skip-testing:KilowiseUITests/FootprintUITests
           - name: UI tests (iPad)
             id: ui-ipad
             family: iPad
@@ -140,11 +151,16 @@ jobs:
           name: ${{ matrix.id }}-failures
           path: ${{ runner.temp }}/failures
 
+      - name: Keep the log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.id }}-log
+          path: ${{ runner.temp }}/${{ matrix.id }}.log
+
       - name: Keep the results
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.id }}-results
-          path: |
-            ${{ runner.temp }}/${{ matrix.id }}.xcresult
-            ${{ runner.temp }}/${{ matrix.id }}.log
+          path: ${{ runner.temp }}/${{ matrix.id }}.xcresult

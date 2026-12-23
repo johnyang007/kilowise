@@ -11,9 +11,12 @@ final class DiagnosticsUITests: XCTestCase {
         let version = scroll(to: "settings-version", in: app)
         XCTAssertFalse(element("settings-diagnostics", in: app).exists)
 
-        // Resolve once so slow simulators do not re-query the accessibility tree between taps.
-        let target = version.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        for _ in 0..<5 { target.tap() }
+        // Tap a fixed app-space coordinate so slow simulators do not re-query the
+        // accessibility tree between taps and exceed the 5-second tap window.
+        let frame = version.frame
+        let point = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+        for _ in 0..<5 { point.tap() }
         let open = app.buttons["Open"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 5), "Five taps should say something happened")
         open.tap()
