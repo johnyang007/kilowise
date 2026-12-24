@@ -10,6 +10,8 @@ struct ActivityTabView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @SceneStorage("timeline-scope") private var section = Section.all
     @Environment(ShellModel.self) private var shell
     @State private var drives: [DriveEntry] = []
@@ -115,27 +117,19 @@ struct ActivityTabView: View {
 
     private func column(selected: LatestActivity?, isWide: Bool) -> some View {
         let state = state(total: drives.count + charges.count, matching: timeline.entries.count)
+        let compact = shell.isSearching || verticalSizeClass == .compact || typeSize.isAccessibilitySize
         let isDark = colorScheme == .dark
         let warmDrives = timeline.entries.compactMap { entry -> DriveEntry? in
             if case .drive(let drive) = entry, drive.end != nil { return drive }
             return nil
         }
         return VStack(spacing: 0) {
-            if environment.isOffline, !timeline.entries.isEmpty {
-                OfflineBanner().padding(.horizontal, DS.pagePadding)
-            }
             ScrollViewReader { scrollProxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         Color.clear.frame(height: 0).id("activity-top")
                         if state == .list {
-                            HStack(alignment: .top) {
-                                totals
-                                SettingsButton()
-                            }
-                            if filtered && !shell.isSearching {
-                                activeFilterBar
-                            }
+                            if compact { summaryDetails }
                             ForEach(timeline.days) { day in
                                 dayTitle(day)
                                 ForEach(day.entries) { row in
@@ -146,11 +140,6 @@ struct ActivityTabView: View {
                                 }
                             }
                         } else {
-                            HStack {
-                                Spacer(minLength: 0)
-                                SettingsButton()
-                            }
-                            .frame(minHeight: 52)
                             placeholder(state)
                         }
                     }
@@ -180,6 +169,20 @@ struct ActivityTabView: View {
                         )
                     }
                 await RouteSnapshotCache.shared.warmMemory(keys: keys)
+            }
+            .pinnedPageHeader {
+                if environment.isOffline, !timeline.entries.isEmpty { OfflineBanner() }
+                HStack(alignment: .top) {
+                    if state == .list {
+                        totals(compact: compact)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    SettingsButton()
+                }
+                .frame(minHeight: 52)
+                .swipeToChangeSegment($section)
+                if state == .list && !compact { summaryDetails.padding(.bottom, 4) }
             }
             if shell.isSearching { controls }
         }
@@ -286,7 +289,7 @@ struct ActivityTabView: View {
         }
     }
 
-    private var totals: some View {
+    private func totals(compact: Bool) -> some View {
         let today = timeline.days.first.flatMap { group -> Double? in
             guard let day = group.day, Calendar.current.isDateInToday(day) else { return nil }
             let distances = group.entries.compactMap { row -> Double? in
@@ -296,10 +299,18 @@ struct ActivityTabView: View {
             return distances.isEmpty ? nil : distances.reduce(0, +)
         }
         let title = today.map { locale.appFormat("Drove %@ today.", ValueFormatting.distance($0, units: units, digits: 0)) }
-        return VStack(alignment: .leading, spacing: 8) {
-            Headline(lead: filtered ? locale.appFormat("%@ results", timeline.entries.count.formatted()) : title ?? locale.appString("Timeline"))
+        return Headline(
+            lead: filtered ? locale.appFormat("%@ results", timeline.entries.count.formatted()) : title ?? locale.appString("Timeline"),
+            role: compact ? .title : .headline
+        )
+        .padding(.top, 8)
+        .accessibilityIdentifier("activity-totals")
+    }
+
+    @ViewBuilder private var summaryDetails: some View {
+        VStack(alignment: .leading, spacing: 8) {
             if let vehicleName = environment.selectedVehicle?.name {
-                Text(vehicleName).textRole(.caption).foregroundStyle(DS.textSecondary)
+                Text(vehicleName).textRole(.caption).foregroundStyle(DS.textSecondary).lineLimit(1)
             }
             if filtered {
                 Text(line([
@@ -310,9 +321,10 @@ struct ActivityTabView: View {
                 ])).textRole(.caption)
             }
         }
-        .padding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("activity-totals")
+        if filtered && !shell.isSearching { activeFilterBar }
     }
 
     private func dayTitle(_ day: ActivityDay<BatteryTimeline.Row>) -> some View {

@@ -11,6 +11,8 @@ struct InsightsHomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(ShellModel.self) private var shell
     @Binding var period: InsightsPeriod
     @State private var day = Calendar.current.startOfDay(for: .now)
@@ -20,18 +22,20 @@ struct InsightsHomeView: View {
     var body: some View {
         RootPage(.insights) {
             WidthReader { isWide in
+                let width = isWide ? DS.wideReadableWidth : DS.readableWidth
+                let compact = verticalSizeClass == .compact || typeSize.isAccessibilitySize
                 ScrollViewReader { scrollProxy in
                     ScrollView {
                         VStack(spacing: DS.cardSpacing) {
                             Color.clear.frame(height: 0).id("insights-top")
-                            if environment.isOffline { OfflineBanner() }
+                            if compact, let snapshot = model.snapshot { contextLine(snapshot) }
                             content(isWide: isWide)
                         }
                         .padding(.horizontal, DS.pagePadding)
                         .padding(.bottom, 16)
-                        .readableColumn(isWide ? DS.wideReadableWidth : DS.readableWidth)
+                        .readableColumn(width)
                     }
-                    .pageEdges(readableWidth: isWide ? DS.wideReadableWidth : DS.readableWidth)
+                    .pageEdges(readableWidth: width)
                     .refreshable {
                         await environment.refreshStatus()
                         await environment.refreshHistory()
@@ -41,6 +45,20 @@ struct InsightsHomeView: View {
                             scrollProxy.scrollTo("insights-top", anchor: .top)
                         }
                     }
+                }
+                .pinnedPageHeader(readableWidth: width) {
+                    if environment.isOffline { OfflineBanner() }
+                    HStack(alignment: .top) {
+                        if let snapshot = model.snapshot {
+                            Headline(lead: overview(snapshot), role: compact ? .title : .headline)
+                                .accessibilityIdentifier("insights-overview")
+                        } else {
+                            Spacer(minLength: 0)
+                        }
+                        SettingsButton()
+                    }
+                    .padding(.top, 10)
+                    if !compact, let snapshot = model.snapshot { contextLine(snapshot).padding(.vertical, 6) }
                 }
             }
             .navigationDestination(for: InsightsRoute.self) { route in
@@ -82,19 +100,15 @@ struct InsightsHomeView: View {
         let day: Date
     }
 
+    private func contextLine(_ snapshot: InsightsSnapshot) -> some View {
+        Text(line([environment.selectedVehicle?.name, locale.appString(snapshot.period.title),
+                   snapshot.comparison == nil ? nil : locale.appString("vs. previous period")]))
+            .textRole(.caption).foregroundStyle(DS.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder private func content(isWide: Bool) -> some View {
         if let snapshot = model.snapshot {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .top) {
-                    Headline(lead: overview(snapshot))
-                    SettingsButton()
-                }
-                Text(line([environment.selectedVehicle?.name, locale.appString(snapshot.period.title),
-                           snapshot.comparison == nil ? nil : locale.appString("vs. previous period")]))
-                    .textRole(.caption).foregroundStyle(DS.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 10)
             if let coverage = model.coverage { HistoryNotice(text: coverage, vehicle: vehicleKey) }
             FootprintPreviewCard(
                 snapshot: snapshot, footprint: model.footprint, height: isWide ? 380 : 260,

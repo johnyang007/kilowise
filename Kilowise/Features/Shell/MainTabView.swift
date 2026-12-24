@@ -149,6 +149,25 @@ struct MainTabView: View {
     }
 }
 
+extension View {
+    /// Reserve the header's measured height in this column only. The scroll
+    /// view, including its refresh control, starts below it.
+    func pinnedPageHeader<Header: View>(
+        readableWidth: CGFloat = DS.readableWidth,
+        @ViewBuilder header: () -> Header
+    ) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0, content: header)
+                .padding(.horizontal, DS.pagePadding)
+                .readableColumn(readableWidth)
+                .fixedSize(horizontal: false, vertical: true)
+                .background(DS.canvas)
+                .zIndex(1)
+            self
+        }
+    }
+}
+
 /// The root of a tab: the page itself, clear of the bar that floats over it, and
 /// a navigation bar only for what is pushed on top.
 struct RootPage<Content: View>: View {

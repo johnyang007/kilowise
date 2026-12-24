@@ -69,6 +69,7 @@ final class InsightsUITests: XCTestCase {
         let battery = scroll(to: "battery-health-card", in: app).frame
         XCTAssertGreaterThanOrEqual(battery.minX, window.minX - 1)
         XCTAssertLessThanOrEqual(battery.maxX, window.maxX + 1)
+        assertPinnedHeader("insights-overview", above: footprint, in: app)
     }
 }
 

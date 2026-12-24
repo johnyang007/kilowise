@@ -138,6 +138,24 @@ extension XCTestCase {
         expect("settings-screen", in: app, file: file, line: line)
     }
 
+    /// A stationary header alone would also pass if scrolling were broken.
+    func assertPinnedHeader(
+        _ identifier: String, above content: XCUIElement, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let header = expect(identifier, in: app, file: file, line: line)
+        let settings = expect("open-settings", in: app, file: file, line: line)
+        let headerY = header.frame.minY
+        let settingsY = settings.frame.minY
+        XCTAssertTrue(content.exists, file: file, line: line)
+        let start = content.frame.minY
+        app.swipeUp(velocity: .slow)
+        XCTAssertTrue(waitUntil { !content.exists || content.frame.minY < start - 10 }, file: file, line: line)
+        XCTAssertEqual(header.frame.minY, headerY, accuracy: 1, file: file, line: line)
+        XCTAssertEqual(settings.frame.minY, settingsY, accuracy: 1, file: file, line: line)
+        XCTAssertTrue(settings.isHittable, file: file, line: line)
+    }
+
     func goBack(in app: XCUIApplication) { app.navigationBars.buttons.firstMatch.tap() }
 
     /// The system share sheet lives in another process, so its appearance is the

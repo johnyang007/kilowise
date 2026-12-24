@@ -162,28 +162,28 @@ struct VehicleNowView: View {
         Group {
             if let status = environment.status, environment.isLiveCharging, !environment.isLiveDriving {
                 let compact = proxy.size.height < 640
-                ScrollView {
-                    VStack(spacing: 0) {
-                        header.padding(.bottom, compact ? 6 : 18)
+                // The charge fill uses only the viewport below the pinned header.
+                GeometryReader { viewport in
+                    ScrollView {
                         ChargingNow(
                             status: status, isWide: isWide, chart: environment.chargeChart,
                             compact: compact, bottomInset: proxy.safeAreaInsets.bottom
                         )
+                        .padding(.top, compact ? 6 : 18)
+                        .frame(minHeight: viewport.size.height, alignment: .top)
                     }
-                    .frame(minHeight: proxy.size.height, alignment: .top)
+                    .clipped()
+                    .chargeBackground(
+                        tone: status.isFastCharging ? .fast : .charge,
+                        bottomInset: proxy.safeAreaInsets.bottom
+                    )
                 }
-                .clipped()
-                .chargeBackground(
-                    tone: status.isFastCharging ? .fast : .charge,
-                    bottomInset: proxy.safeAreaInsets.bottom
-                )
             } else {
                 ScrollViewReader { scrollProxy in
                     ScrollView {
                         VStack(spacing: 0) {
                             Color.clear.frame(height: 0).id("vehicle-top")
-                            header.padding(.bottom, 22)
-                            page(isWide: isWide)
+                            page(isWide: isWide).padding(.top, 22)
                         }
                     }
                     .onChange(of: shell.scrollToTopCount[.vehicle]) { _, _ in
@@ -195,10 +195,7 @@ struct VehicleNowView: View {
             }
         }
         .refreshable { await refresh() }
-    }
-
-    private var header: some View {
-        VStack(spacing: 0) {
+        .pinnedPageHeader {
             VehicleHeader(
                 caption: caption,
                 onOpenTyres: environment.isLiveCharging && environment.tyreSnapshot != nil
@@ -207,7 +204,6 @@ struct VehicleNowView: View {
             )
             demoNote
         }
-        .padding(.horizontal, DS.pagePadding)
     }
 
     @ViewBuilder private func page(isWide: Bool) -> some View {

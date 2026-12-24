@@ -31,6 +31,7 @@ final class AccessibilitySizeUITests: XCTestCase {
         for identifier in ["vehicle-battery", "vehicle-range", "now-headline", "vehicle-location-strip", "tyre-card"] {
             assertUsable(identifier, in: app, "de")
         }
+        assertPinnedHeader("vehicle-header", above: expect("now-headline", in: app), in: app)
 
         openTab("Activity", in: app)
         expect("activity-search", in: app, timeout: 30)
@@ -49,5 +50,6 @@ final class AccessibilitySizeUITests: XCTestCase {
         for identifier in ["charge-completion", "live-charge-figures", "charge-forecast-chart", "charge-milestones"] {
             assertUsable(identifier, in: app, "ja")
         }
+        assertPinnedHeader("vehicle-header", above: expect("charge-completion", in: app), in: app)
     }
 }

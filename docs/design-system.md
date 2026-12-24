@@ -29,6 +29,8 @@ The specification is the section below: colours, type scale, spacing, motion and
 
 The bottom bar holds Now, Timeline and Insights. The adjacent button switches vehicles, opens search and filters, or chooses the period. Pushing a detail hides the bar. Each page keeps its own navigation stack. Settings opens in a sheet.
 
+Keep each tab’s status and Settings button above the scrolling content with `pinnedPageHeader`. In split views the header belongs to the list column. The driving map keeps its floating controls. On short screens and at accessibility sizes, Timeline and Insights keep the headline pinned and let secondary details scroll with the page. Timeline also uses this compact layout during search.
+
 Start each page with a conclusion. Use Headline, PlainSection, Figure and Hairline to separate readings. Settings uses native list sections with transparent rows, page margins and thin dividers on the page canvas. See the [screen designs](design/ui-redesign/index.html).
 
 Swipe across the header of Now to change cars, or tap the name for the list. While charging or driving, Now shows an open door, trunk or frunk and a flagged tyre under the headline. Charging also covers open windows and an unlocked car. Swipe across Timeline to switch between all events, drives and charges. Timeline groups drives and charges by day with route/power thumbnails and parked-duration separators between adjacent events; filtering hides parking intervals. Dragging a drive chart moves the cursor on the fixed map.

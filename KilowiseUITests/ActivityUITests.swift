@@ -60,10 +60,10 @@ final class ActivityUITests: XCTestCase {
         expect("drive-history-screen", in: app)
         XCTAssertFalse(first("charge-card-", in: app).exists)
 
-        let totals = expect("activity-totals", in: app)
-        let start = totals.frame.minY
-        app.swipeUp()
-        XCTAssertTrue(waitUntil { !totals.exists || totals.frame.minY < start })
+        let drive = first("drive-card-", in: app)
+        XCTAssertTrue(drive.waitForExistence(timeout: 5))
+        assertPinnedHeader("activity-totals", above: element(drive.identifier, in: app), in: app)
+        XCTAssertTrue(expect("activity-clear-active", in: app).isHittable)
         XCTAssertFalse(first("charge-card-", in: app).exists)
     }
 
