@@ -12,7 +12,7 @@ struct DrivingNow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 Headline(
                     lead: DrivingSentence.text(

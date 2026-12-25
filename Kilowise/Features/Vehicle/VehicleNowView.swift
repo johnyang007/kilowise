@@ -126,11 +126,11 @@ struct VehicleNowView: View {
                     .frame(height: size.height * 0.48 + topInset)
                     .padding(.top, -topInset)
                 ScrollView {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 16) {
                         DrivingNow(status: status)
                         demoNote
                     }
-                    .padding(.top, 26)
+                    .padding(.top, 22)
                     .padding(.bottom, 12)
                 }
                 .refreshable { await refresh() }
@@ -169,7 +169,7 @@ struct VehicleNowView: View {
                             status: status, isWide: isWide, chart: environment.chargeChart,
                             compact: compact, bottomInset: proxy.safeAreaInsets.bottom
                         )
-                        .padding(.top, compact ? 6 : 18)
+                        .padding(.top, compact ? 6 : 14)
                         .frame(minHeight: viewport.size.height, alignment: .top)
                     }
                     .clipped()
@@ -183,7 +183,7 @@ struct VehicleNowView: View {
                     ScrollView {
                         VStack(spacing: 0) {
                             Color.clear.frame(height: 0).id("vehicle-top")
-                            page(isWide: isWide).padding(.top, 22)
+                            page(isWide: isWide).padding(.top, 14)
                         }
                     }
                     .onChange(of: shell.scrollToTopCount[.vehicle]) { _, _ in

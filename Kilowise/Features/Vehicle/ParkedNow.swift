@@ -29,6 +29,7 @@ struct ParkedNow: View {
         )
         let range = status.batteryDetails?.displayRange.map { ValueFormatting.distance($0.value, units: units, digits: 0) }
         let showsMap = !isWide && readings.coordinate != nil
+        let tyreWarning: TyreSnapshot? = if case .tyres = conclusion.subject { environment.tyreSnapshot } else { nil }
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 TimelineView(.periodic(from: .now, by: 30)) { timeline in
@@ -39,15 +40,16 @@ struct ParkedNow: View {
                     )
                 }
                 .accessibilityIdentifier("now-headline")
-                .padding(.bottom, 26)
+                // The 64 pt battery figure already carries top glyph bearing; the tyre diagram does not.
+                .padding(.bottom, tyreWarning == nil ? 12 : 18)
 
-                if case .tyres = conclusion.subject, let snapshot = environment.tyreSnapshot {
+                if let snapshot = tyreWarning {
                     warning(snapshot: snapshot)
                     stateRow(readings, omitsTyres: true)
                     Hairline()
-                    compactBattery(range: range).padding(.vertical, 18)
+                    compactBattery(range: range).padding(.vertical, 14)
                 } else {
-                    battery(conclusion, range: range).padding(.bottom, 20)
+                    battery(conclusion, range: range).padding(.bottom, 12)
                     Hairline()
                     stateRow(readings, omitsTyres: false)
                 }
@@ -60,7 +62,7 @@ struct ParkedNow: View {
                 PlaceMap(
                     coordinate: coordinate,
                     text: environment.placeText(history: history, coordinate: coordinate, locale: locale),
-                    isStale: conclusion.isStale, height: conclusion.isStale ? 150 : 184, action: openLocation
+                    isStale: conclusion.isStale, height: conclusion.isStale ? 144 : 168, action: openLocation
                 )
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -78,7 +80,7 @@ struct ParkedNow: View {
     // MARK: - Charge
 
     private func battery(_ conclusion: NowConclusion, range: String?) -> some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 4) {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                 : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 12))
@@ -150,7 +152,7 @@ struct ParkedNow: View {
             .accessibilityLabel("Tyres")
             .accessibilityValue(CompactTyreWidget.summary(snapshot, locale: locale))
             .accessibilityIdentifier("tyre-diagram")
-            .padding(.bottom, 24)
+            .padding(.bottom, 18)
         Hairline()
         VStack(alignment: .leading, spacing: 3) {
             Text("The car has flagged a soft tyre").textRole(.title).foregroundStyle(DS.textPrimary)
@@ -213,7 +215,7 @@ struct ParkedNow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if opens { DisclosureChevron() }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
         .frame(minHeight: 56)
     }
 
@@ -221,15 +223,20 @@ struct ParkedNow: View {
 
     @ViewBuilder private func events(showsDivider: Bool) -> some View {
         if let summary = history.summary(limit: isWide ? nil : Self.phoneActivityLimit) {
+            let firstID = summary.activities.first?.id
             // On a phone the map above is the rule unless an offline note sits between them.
             if showsDivider { Hairline() }
             Text(locale.appString(summary.isToday ? "Today" : "Latest activity"))
                 .textRole(.caption)
                 .foregroundStyle(DS.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 14)
+                .padding(.top, showsDivider ? 14 : 16)
+                .padding(.bottom, 2)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(summary.activities) { event($0, showsTime: summary.isToday) }
+            ForEach(summary.activities) { activity in
+                if activity.id != firstID { Hairline() }
+                event(activity, showsTime: summary.isToday)
+            }
         }
     }
 
@@ -325,10 +332,14 @@ struct NowNotices: View {
 /// Why there is nothing newer, and the way to ask again.
 private struct OfflineNote: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dynamicTypeSize) private var typeSize
     let subject: NowConclusion.Subject
 
     var body: some View {
-        AdaptiveRow(spacing: 16) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        layout {
             Text(subject == .serverUnreachable
                 ? "What was synchronized is still here. It updates by itself once the server answers."
                 : "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this.")
@@ -349,7 +360,7 @@ private struct OfflineNote: View {
             .buttonStyle(.plain)
             .fixedSize()
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("offline-banner")
     }
