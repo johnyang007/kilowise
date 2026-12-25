@@ -101,6 +101,7 @@ final class VehiclePageTests: XCTestCase {
         let last = try XCTUnwrap(chart.forecast.last)
         XCTAssertEqual(last.percent, 90)
         XCTAssertEqual(last.date, projection.completesAt)
+        XCTAssertEqual(chart.timeDomain.upperBound, last.date)
         XCTAssertLessThanOrEqual(chart.forecast.count, 74)
     }
 
@@ -162,6 +163,8 @@ final class VehiclePageTests: XCTestCase {
         let drawn = model(session([(-30, 40, 1), (0, 50, 8)]), projection: projection)
         XCTAssertEqual(drawn.reading(at: now.addingTimeInterval(-1_800))?.isForecast, false)
         XCTAssertEqual(drawn.reading(at: .distantFuture)?.isForecast, true)
+        XCTAssertEqual(drawn.timeDomain.lowerBound, now.addingTimeInterval(-1_800))
+        XCTAssertEqual(drawn.timeDomain.upperBound, projection.completesAt)
         XCTAssertGreaterThanOrEqual(drawn.chargeDomain.upperBound, 80)
     }
 

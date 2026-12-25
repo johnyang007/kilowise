@@ -108,14 +108,14 @@ struct ChargeChartModel: Equatable {
         return low...high
     }
 
-    /// A little room past the last point, so the rightmost time label is not
-    /// drawn half outside the card and clipped.
+    /// The two end labels face inward, so the plot can end at the actual
+    /// completion time without extending the forecast into empty space.
     var timeDomain: ClosedRange<Date> {
         let dates = (observed + forecast).map(\.date) + [began].compactMap { $0 }
         guard let first = dates.min(), let last = dates.max(), last > first else {
             return now.addingTimeInterval(-600)...now.addingTimeInterval(3_600)
         }
-        return first...last.addingTimeInterval(last.timeIntervalSince(first) * 0.08)
+        return first...last
     }
 
     /// What the chart says at a moment: the nearest reading, or the forecast.
@@ -201,7 +201,9 @@ struct InteractiveChargeChart: View {
     }
 
     private var chart: some View {
-        Chart {
+        let domain = model.timeDomain
+        let middle = domain.lowerBound.addingTimeInterval(domain.upperBound.timeIntervalSince(domain.lowerBound) / 2)
+        return Chart {
             line(model.inferred, series: "before", tone: .neutral, style: .init(lineWidth: 2, lineCap: .round, dash: [1, 4]))
                 .opacity(0.6)
             line(model.observed, series: "measured", tone: .charge, style: .init(lineWidth: 2.5, lineCap: .round))
@@ -231,7 +233,7 @@ struct InteractiveChargeChart: View {
                     .foregroundStyle(reading.isForecast ? Tone.live.fill : Tone.charge.fill)
             }
         }
-        .chartXScale(domain: model.timeDomain)
+        .chartXScale(domain: domain)
         .chartYScale(domain: model.chargeDomain)
         .chartXSelection(value: $selected)
         .chartLegend(.hidden)
@@ -246,10 +248,16 @@ struct InteractiveChargeChart: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                AxisValueLabel(format: .dateTime.hour().minute().locale(locale))
-                    .font(.caption2)
-                    .foregroundStyle(DS.textTertiary)
+            AxisMarks(values: [domain.lowerBound, middle, domain.upperBound]) { tick in
+                let anchor: UnitPoint = tick.index == 0 ? .topLeading : (tick.index == 2 ? .topTrailing : .top)
+                AxisValueLabel(anchor: anchor) {
+                    if let time = tick.as(Date.self) {
+                        Text(time, format: .dateTime.hour().minute().locale(locale))
+                            .font(.caption2)
+                            .foregroundStyle(DS.textTertiary)
+                            .fixedSize()
+                    }
+                }
             }
         }
         .frame(height: height)

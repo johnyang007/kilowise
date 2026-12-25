@@ -17,7 +17,7 @@ struct ChargingNow: View {
             hero
             NowNotices()
             session
-            if !isWide { ChargeOutlook(status: status, chart: chart, height: 152) }
+            if !isWide { ChargeOutlook(status: status, chart: chart, height: 124) }
         }
         .padding(.horizontal, DS.pagePadding)
         .padding(.bottom, DS.cardSpacing)
@@ -137,7 +137,7 @@ struct ChargeOutlook: View {
             set: { target = $0?.percent }
         )
         if chart.isDrawable {
-            GlassCard(spacing: 14) {
+            GlassCard(spacing: 8) {
                 CardHeader("Charge forecast")
                 InteractiveChargeChart(model: chart, height: height, milestone: highlighted)
                 if !times.isEmpty {
@@ -173,7 +173,6 @@ struct ChargeOutlook: View {
                     }
                     .foregroundStyle(selected ? DS.canvas : (limit ? Tone.live.text : DS.textPrimary))
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .padding(.vertical, 4)
                     .background(selected ? Tone.live.text : (limit ? Tone.live.wash : DS.canvas),
                                 in: .rect(cornerRadius: 14, style: .continuous))
                     .contentShape(.rect)
