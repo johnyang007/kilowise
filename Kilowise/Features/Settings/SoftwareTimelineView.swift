@@ -26,9 +26,9 @@ struct SoftwareTimelineView: View {
                 PlainSection("Version timeline", subtitle: summary) {
                     SoftwareVersionTimelineChart(periods: periods)
                 }
-                VStack(spacing: 0) {
+                GlassCard(spacing: 0) {
                     ForEach(periods) { period in
-                        Hairline()
+                        if period.id != periods.first?.id { Hairline() }
                         SoftwareVersionRow(period: period).padding(.vertical, 10)
                     }
                 }

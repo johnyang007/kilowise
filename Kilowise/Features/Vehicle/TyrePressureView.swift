@@ -18,6 +18,7 @@ struct TyrePressureView: View {
                             .foregroundStyle(DS.textSecondary)
                     }
                 }
+                .overviewCard(.neutral, symbol: "tirepressure")
                 if typeSize.isAccessibilitySize {
                     ForEach(snapshot.corners) { reading in
                         MetricTile(
@@ -31,6 +32,7 @@ struct TyrePressureView: View {
                 } else {
                     TyreDiagram(snapshot: snapshot, height: 200, showsLabels: true)
                         .padding(.vertical, 20)
+                        .background(DS.surface, in: .rect(cornerRadius: DS.cardRadius))
                 }
                 PlainSection("Reading") {
                     DetailRow(title: "Source", value: snapshot.isCurrent ? "The car, awake" : "Last reading while awake")

@@ -56,8 +56,8 @@ struct PreparingView: View {
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.top, 48)
-            .padding(.bottom, 16)
+            .padding(.vertical, 20)
+            .overviewCard(.live, symbol: "icloud.fill")
 
             GlassCard(spacing: 14) {
                 ForEach(steps, id: \.self) { step in

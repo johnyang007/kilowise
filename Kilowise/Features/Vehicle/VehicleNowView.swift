@@ -214,7 +214,7 @@ struct VehicleNowView: View {
                 ParkedNow(
                     status: status, history: history, isWide: isWide,
                     openTyres: { shell.open(AppRoute.tyres) }, openLocation: openLocation,
-                    openActivity: { shell.open($0.route) }
+                    openActivity: { shell.activity = $0 }
                 )
             }
         } else if let message = environment.lastError, !environment.isStatusRefreshing {

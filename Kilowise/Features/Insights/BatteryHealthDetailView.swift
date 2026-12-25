@@ -65,7 +65,7 @@ struct BatteryHealthDetailView: View {
     var body: some View {
         DetailPage {
             if let percent = health?.healthPercent {
-                summary(percent)
+                summary(percent).overviewCard(BatteryHealthFigure.tone(percent), symbol: "battery.100percent")
             } else {
                 VStack {
                     EmptyState(

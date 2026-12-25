@@ -728,3 +728,8 @@
 "Kilowise is a modified version of Tessalytics by Yuyang Wang, released under the same licence." = "Kilowise 是 Yuyang Wang 所作 Tessalytics 的修改版，以相同許可證釋出。";
 "Original project: Tessalytics" = "原專案：Tessalytics";
 "This project is an unofficial community tool and is not affiliated with, endorsed by, or supported by the Tessalytics project." = "本專案是非官方社群工具，與 Tessalytics 專案無關聯，亦未獲其認可或支持。";
+"Activity calendar" = "活動日曆";
+"Month" = "月";
+"Year view" = "全年檢視";
+"Next period" = "下一時段";
+"No activity on this day" = "這天沒有行程或充電紀錄";

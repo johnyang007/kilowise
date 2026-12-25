@@ -85,6 +85,19 @@ final class ActivityLogTests: XCTestCase {
         XCTAssertNil(timeline.scale.position(nil))
     }
 
+    func testCalendarCountsOnlyDatedEventsAndHonoursFirstWeekday() throws {
+        var cal = calendar
+        cal.firstWeekday = 2
+        let month = ActivityCalendarMonth(containing: day(19), calendar: cal)
+        XCTAssertEqual(month.leadingBlanks, 4)
+        XCTAssertEqual(month.days.count, 31)
+        let entries = BatteryTimeline(drives: [drive(1, day(1)), drive(2, nil)],
+                                      charges: [charge(1, day(1, hour: 23)), charge(2, day(32))], calendar: cal)
+        XCTAssertEqual(month.rows(in: entries.days).map(\.id), ["charge-1", "drive-1"])
+        let leap = try XCTUnwrap(cal.date(from: DateComponents(year: 2024, month: 2, day: 1)))
+        XCTAssertEqual(ActivityCalendarMonth(containing: leap, calendar: cal).days.count, 29)
+    }
+
     func testBatteryAxisAddsMarginAndClipsAtPhysicalLimits() {
         let axis = BatteryTimeline.Scale([48, nil, 85])
         XCTAssertEqual(axis.lower, 40)

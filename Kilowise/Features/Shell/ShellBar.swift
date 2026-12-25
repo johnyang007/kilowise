@@ -7,6 +7,7 @@ import SwiftUI
 final class ShellModel {
     var page: MainTabView.Page
     var paths: [MainTabView.Page: NavigationPath] = [:]
+    var activity: LatestActivity?
     var isChoosingVehicle = false
     var isSearching = false
     var scrollToTopCount: [MainTabView.Page: Int] = [:]

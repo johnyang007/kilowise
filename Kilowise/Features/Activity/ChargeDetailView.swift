@@ -56,44 +56,40 @@ struct ChargeDetailView: View {
 
     @ViewBuilder private func content(_ detail: ChargeDetailDTO) -> some View {
         let figures = ChargeFigures(detail)
-        VStack(alignment: .leading, spacing: 12) {
-            if let start = figures.startLevel, let end = figures.endLevel, end > start, let minutes = detail.durationMin {
-                Headline(lead: locale.appFormat("Added %1$@%% in %2$@.", String(end - start), ValueFormatting.duration(minutes: minutes)))
-                BatteryBar(level: Double(end) / 100, startLevel: Double(start) / 100, tone: figures.kind.tone)
-                if let rangeText = levels(start, end) {
-                    Text(rangeText).textRole(.caption).foregroundStyle(DS.textSecondary)
-                }
-            } else if let added = detail.chargeEnergyAdded, added > 0, let minutes = detail.durationMin {
-                Headline(lead: locale.appFormat("Added %1$@ in %2$@.", ValueFormatting.energy(added), ValueFormatting.duration(minutes: minutes)))
-                if let end = figures.endLevel {
-                    BatteryBar(level: Double(end) / 100, startLevel: figures.startLevel.map { Double($0) / 100 }, tone: figures.kind.tone)
-                    if let rangeText = levels(figures.startLevel, end) {
-                        Text(rangeText).textRole(.caption).foregroundStyle(DS.textSecondary)
-                    }
-                }
-            } else if let minutes = detail.durationMin {
-                Headline(lead: locale.appFormat("Plugged in for %@.", ValueFormatting.duration(minutes: minutes)))
-                if let end = figures.endLevel {
-                    BatteryBar(level: Double(end) / 100, tone: figures.kind.tone)
-                }
-            }
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(resolvedAddress(detail) ?? locale.appString("Location not reported"))
-                        .textRole(.metric)
-                        .foregroundStyle(DS.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(ValueFormatting.date(detail.startDate?.value)).textRole(.caption).foregroundStyle(DS.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                if isEmbedded { shareButton.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle) }
-            }
+        VStack(spacing: 10) {
+            Image(systemName: figures.kind.symbol)
+                .font(.title)
+                .foregroundStyle(figures.kind.tone.text)
+                .frame(width: 56, height: 56)
+                .background(figures.kind.tone.wash, in: .rect(cornerRadius: 16))
+                .accessibilityHidden(true)
+            Text(resolvedAddress(detail) ?? locale.appString("Location not reported"))
+                .textRole(.metric)
+                .foregroundStyle(DS.textPrimary)
             HStack(spacing: 8) {
                 StatusPill(text: figures.kind.title, symbol: figures.kind.symbol, tone: figures.kind.tone)
                 if detail.endDate?.value == nil { StatusPill(text: "In progress", tone: .live) }
+                if isEmbedded { shareButton.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle) }
+            }
+            Text(ValueFormatting.date(detail.startDate?.value)).textRole(.caption).foregroundStyle(DS.textSecondary)
+            SessionArc(start: figures.startLevel, end: figures.endLevel, tone: figures.kind.tone)
+            if let start = figures.startLevel, let end = figures.endLevel, end > start, let minutes = detail.durationMin {
+                Text(locale.appFormat("Added %1$@%% in %2$@.", String(end - start), ValueFormatting.duration(minutes: minutes)))
+            } else if let added = detail.chargeEnergyAdded, added > 0, let minutes = detail.durationMin {
+                Text(locale.appFormat("Added %1$@ in %2$@.", ValueFormatting.energy(added), ValueFormatting.duration(minutes: minutes)))
+            } else if let minutes = detail.durationMin {
+                Text(locale.appFormat("Plugged in for %@.", ValueFormatting.duration(minutes: minutes)))
+            }
+            if let end = figures.endLevel {
+                BatteryBar(level: Double(end) / 100, startLevel: figures.startLevel.map { Double($0) / 100 },
+                           tone: figures.kind.tone, height: 6)
             }
         }
+        .textRole(.title)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, DS.cardPadding)
+        .padding(.vertical, 12)
         TileGrid {
             MetricTile(
                 title: "Energy added",

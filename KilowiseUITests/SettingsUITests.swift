@@ -10,7 +10,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertFalse(element("server-settings", in: app).exists)
         XCTAssertFalse(element("erase-everything", in: app).exists)
 
-        expect("vehicle-archive", in: app).tap()
+        scroll(to: "vehicle-archive", in: app).tap()
         expect("vehicle-archive-screen", in: app)
         scroll(to: "vehicle-specification", in: app).tap()
         expect("specification-capacity-field", in: app)
@@ -21,6 +21,7 @@ final class SettingsUITests: XCTestCase {
         goBack(in: app)
         goBack(in: app)
 
+        app.swipeDown()
         scroll(to: "live-charts-settings", in: app).tap()
         expect("live-chart-settings", in: app)
         expect("live-chart-toggle-speed", in: app)

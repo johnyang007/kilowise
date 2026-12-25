@@ -44,7 +44,9 @@ struct DriveDetailView: View {
             VStack(spacing: 0) {
                 if !route.isEmpty {
                     RouteMap(route: route, selection: $selection) { isShowingRoute = true }
-                        .frame(height: min(340, proxy.size.height * 0.35))
+                        .frame(height: min(340, proxy.size.height * 0.32))
+                        .pageMap(cornerRadius: DS.cardRadius)
+                        .padding(.horizontal, DS.pagePadding)
                 }
                 readings
             }
@@ -96,8 +98,13 @@ struct DriveDetailView: View {
         let figures = DriveFigures(detail)
         let startLevel = preview?.startLevel ?? figures.startLevel
         let endLevel = preview?.endLevel ?? figures.endLevel
-        VStack(alignment: .leading, spacing: 12) {
+        GlassCard {
             HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "car.fill")
+                    .font(.title3)
+                    .foregroundStyle(Tone.live.text)
+                    .frame(width: 42, height: 42)
+                    .background(Tone.live.wash, in: .rect(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title(detail))
                         .textRole(.metric)
@@ -110,6 +117,7 @@ struct DriveDetailView: View {
                 if detail.endDate?.value == nil { StatusPill(text: "In progress", tone: .live) }
                 if isEmbedded { shareButton.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle) }
             }
+            SessionArc(start: startLevel, end: endLevel, tone: .live)
             if preview != nil, errorMessage == nil {
                 SkeletonCard(height: 240)
             } else if let timeline {

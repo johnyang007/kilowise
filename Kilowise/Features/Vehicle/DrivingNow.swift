@@ -31,10 +31,12 @@ struct DrivingNow: View {
                 }
             }
             NowNotices()
-            speed
-            PowerBar(power: status.livePower)
-            Hairline()
-            totals
+            VStack(spacing: 10) {
+                speed
+                PowerBar(power: status.livePower)
+            }
+            .overviewCard(.live, symbol: "speedometer")
+            GlassCard { totals }
         }
         .padding(.horizontal, DS.pagePadding)
         .accessibilityElement(children: .contain)

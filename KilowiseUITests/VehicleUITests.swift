@@ -17,12 +17,13 @@ final class VehicleUITests: XCTestCase {
         }
         XCTAssertFalse(first("vehicle-tab-", in: app).exists)
 
-        location.tap()
+        scrollClear(to: "vehicle-location-strip", in: app).tap()
         expect("car-location-screen", in: app)
         expect("car-location-directions", in: app)
         expect("car-location-close", in: app).tap()
         expect("vehicle-now-screen", in: app)
 
+        openTab("Vehicle", in: app)
         scroll(to: "tyre-card", in: app).tap()
         expect("tyre-pressure-screen", in: app)
         XCTAssertTrue(first("tyre-corner-", in: app).exists)
@@ -36,7 +37,7 @@ final class VehicleUITests: XCTestCase {
             waitUntil { self.element("drive-detail-screen", in: app).exists || self.element("charge-detail-screen", in: app).exists },
             "The last thing the car did opens as a drive or a charge"
         )
-        goBack(in: app)
+        expect("dismiss-button", in: app).tap()
         expect("vehicle-now-screen", in: app)
 
         openTab("Activity", in: app)

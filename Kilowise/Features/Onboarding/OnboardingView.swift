@@ -14,6 +14,8 @@ struct OnboardingView: View {
             ScrollViewReader { proxy in
                 SettingsPage {
                     Section {
+                        Image(systemName: "car.fill").font(.largeTitle).foregroundStyle(Tone.live.text)
+                            .accessibilityHidden(true)
                         Headline(lead: locale.appString("Connect your server."), detail: locale.appString("Understand every drive."))
                             .padding(.vertical, 6)
                     }

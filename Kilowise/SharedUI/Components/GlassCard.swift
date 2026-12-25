@@ -177,7 +177,9 @@ struct TileGrid<Content: View>: View {
     }
 
     var body: some View {
-        TileLayout(minimumWidth: dynamicTypeSize.isAccessibilitySize ? 260 : minimumWidth, spacing: 8) { content }
+        TileLayout(minimumWidth: dynamicTypeSize.isAccessibilitySize ? 260 : minimumWidth, spacing: 12) { content }
+            .padding(DS.cardPadding)
+            .background(DS.surface, in: .rect(cornerRadius: DS.cardRadius, style: .continuous))
     }
 }
 
@@ -365,6 +367,23 @@ struct WidthReader<Content: View>: View {
         GeometryReader { proxy in
             content(proxy.size.width >= DS.wideLayoutWidth)
                 .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+}
+
+extension View {
+    func activitySurface(tone: Tone, selected: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
+        return background {
+            shape.fill(DS.surface)
+                .overlay {
+                    shape.fill(LinearGradient(
+                        colors: [tone.fill.opacity(selected ? 0.32 : 0.20), .clear],
+                        startPoint: .leading, endPoint: .trailing
+                    ))
+                }
+                .overlay { if selected { shape.strokeBorder(tone.fill, lineWidth: 2) } }
+                .allowsHitTesting(false)
         }
     }
 }

@@ -9,6 +9,18 @@ final class ActivityUITests: XCTestCase {
         expect("telemetry-chart-speed", in: app, timeout: 15)
     }
 
+    func testCalendarYearMonthAndReturnToFilteredList() {
+        let app = launchActivity()
+        expect("activity-calendar", in: app).tap()
+        expect("segment-year", in: app).tap()
+        expect("calendar-previous", in: app).tap()
+        expect("calendar-today", in: app).tap()
+        expect("calendar-selection", in: app)
+        goBack(in: app)
+        expect("activity-clear-active", in: app)
+        XCTAssertFalse(first("charge-card-", in: app).exists)
+    }
+
     func testTimelineScopesSearchAndFilters() {
         let app = launchActivity()
         expect("activity-totals", in: app)

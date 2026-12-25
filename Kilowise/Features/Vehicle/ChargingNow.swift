@@ -112,6 +112,7 @@ struct ChargingNow: View {
     var body: some View {
         VStack(spacing: compact ? 6 : 14) {
             headline
+                .overviewCard(tone, symbol: "bolt.fill")
                 .padding(.horizontal, DS.pagePadding)
                 .fixedSize(horizontal: false, vertical: true)
             BatteryLayout(fraction: summary.batteryFraction, bottomInset: bottomInset) {

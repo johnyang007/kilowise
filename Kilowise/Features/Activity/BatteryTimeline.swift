@@ -78,3 +78,25 @@ struct BatteryTimeline {
         }
     }
 }
+
+/// Calendar arithmetic stays in the timeline's time zone, including DST boundaries.
+struct ActivityCalendarMonth {
+    let days: [Date]
+    let leadingBlanks: Int
+    private let interval: DateInterval
+
+    init(containing date: Date, calendar: Calendar) {
+        let interval = calendar.dateInterval(of: .month, for: date) ?? DateInterval(start: date, duration: 0)
+        self.interval = interval
+        leadingBlanks = (calendar.component(.weekday, from: interval.start) - calendar.firstWeekday + 7) % 7
+        let count = calendar.range(of: .day, in: .month, for: date)?.count ?? 0
+        days = (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: interval.start) }
+    }
+
+    func rows(in groups: [ActivityDay<BatteryTimeline.Row>]) -> [BatteryTimeline.Row] {
+        groups.flatMap { group -> [BatteryTimeline.Row] in
+            guard let day = group.day, day >= interval.start, day < interval.end else { return [] }
+            return group.entries
+        }
+    }
+}

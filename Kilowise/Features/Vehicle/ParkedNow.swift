@@ -8,6 +8,9 @@ struct ParkedNow: View {
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var typeSize
     let status: VehicleStatus
+    @Environment(ShellModel.self) private var shell
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var expandedID: String?
     let history: NowHistory
     /// A wide window has the map beside the page, and room for the whole day.
     let isWide: Bool
@@ -16,7 +19,7 @@ struct ParkedNow: View {
     let openActivity: (LatestActivity) -> Void
 
     /// The rest of the day is on the timeline, one tab away.
-    private static let phoneActivityLimit = 3
+    private static let phoneActivityLimit = 6
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
     private var summary: VehicleHeroSummary { VehicleHeroSummary(status: status) }
@@ -28,19 +31,17 @@ struct ParkedNow: View {
             units: units, locale: locale
         )
         let range = status.batteryDetails?.displayRange.map { ValueFormatting.distance($0.value, units: units, digits: 0) }
-        let showsMap = !isWide && readings.coordinate != nil
         let tyreWarning: TyreSnapshot? = if case .tyres = conclusion.subject { environment.tyreSnapshot } else { nil }
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: DS.cardSpacing) {
             VStack(alignment: .leading, spacing: 0) {
                 TimelineView(.periodic(from: .now, by: 30)) { timeline in
                     Headline(
                         lead: conclusion.lead(locale: locale),
                         detail: conclusion.detail(range: range, readAt: environment.readingsDate, now: timeline.date, locale: locale),
-                        tone: conclusion.tone
+                        role: .metric, tone: conclusion.tone
                     )
                 }
                 .accessibilityIdentifier("now-headline")
-                // The 64 pt battery figure already carries top glyph bearing; the tyre diagram does not.
                 .padding(.bottom, tyreWarning == nil ? 12 : 18)
 
                 if let snapshot = tyreWarning {
@@ -50,30 +51,30 @@ struct ParkedNow: View {
                     compactBattery(range: range).padding(.vertical, 14)
                 } else {
                     battery(conclusion, range: range).padding(.bottom, 12)
-                    Hairline()
                     stateRow(readings, omitsTyres: false)
+                        .padding(.horizontal, 12)
+                        .background(DS.textPrimary.opacity(0.048), in: .rect(cornerRadius: DS.insetRadius))
                 }
             }
-            .padding(.horizontal, DS.pagePadding)
+            .overviewCard(conclusion.tone ?? .live, symbol: "car.fill")
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("parked-hero-card")
 
+            if conclusion.isStale {
+                GlassCard { OfflineNote(subject: conclusion.subject) }
+            }
+            events
             if !isWide, let coordinate = readings.coordinate {
                 PlaceMap(
                     coordinate: coordinate,
                     text: environment.placeText(history: history, coordinate: coordinate, locale: locale),
                     isStale: conclusion.isStale, height: conclusion.isStale ? 144 : 168, action: openLocation
                 )
+                .pageMap(cornerRadius: DS.cardRadius)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                if conclusion.isStale {
-                    if !showsMap { Hairline() }
-                    OfflineNote(subject: conclusion.subject)
-                }
-                events(showsDivider: !showsMap || conclusion.isStale)
-            }
-            .padding(.horizontal, DS.pagePadding)
         }
+        .padding(.horizontal, DS.pagePadding)
+        .padding(.bottom, DS.cardSpacing)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -100,7 +101,7 @@ struct ParkedNow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             BatteryBar(
                 level: summary.batteryFraction, limit: conclusion.isStale ? nil : summary.chargeLimitFraction,
-                tone: BatteryBar.tone(level: summary.batteryFraction, isCharging: false), isStale: conclusion.isStale
+                tone: BatteryBar.tone(level: summary.batteryFraction, isCharging: false), isStale: conclusion.isStale, height: 6
             )
         }
     }
@@ -215,35 +216,54 @@ struct ParkedNow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if opens { DisclosureChevron() }
         }
-        .padding(.vertical, 14)
-        .frame(minHeight: 56)
+        .padding(.vertical, 9)
+        .frame(minHeight: 44)
     }
 
     // MARK: - What it did
 
-    @ViewBuilder private func events(showsDivider: Bool) -> some View {
+    @ViewBuilder private var events: some View {
         if let summary = history.summary(limit: isWide ? nil : Self.phoneActivityLimit) {
-            let firstID = summary.activities.first?.id
-            // On a phone the map above is the rule unless an offline note sits between them.
-            if showsDivider { Hairline() }
-            Text(locale.appString(summary.isToday ? "Today" : "Latest activity"))
-                .textRole(.caption)
-                .foregroundStyle(DS.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, showsDivider ? 14 : 16)
-                .padding(.bottom, 2)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(summary.activities) { activity in
-                if activity.id != firstID { Hairline() }
-                event(activity, showsTime: summary.isToday)
+            let items = summary.activities
+            let expanded = items.first(where: { $0.id == expandedID }) ?? items.first
+            GlassCard(spacing: 6) {
+                Button { shell.page = .activity } label: {
+                    HStack(spacing: 8) {
+                        Text(locale.appString(summary.isToday ? "Today" : "Latest activity"))
+                            .textRole(.title)
+                        Image(systemName: "rectangle.stack").font(.footnote)
+                            .padding(6).background(DS.canvas, in: .capsule)
+                        Spacer()
+                        DisclosureChevron()
+                    }
+                    .foregroundStyle(DS.textSecondary)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("show-timeline")
+                VStack(spacing: 0) {
+                    ForEach(items) { activity in
+                        let isOpen = activity.id == expanded?.id
+                        let overlaps = activity.id != items.last?.id
+                        Button {
+                            if isOpen {
+                                openActivity(activity)
+                            } else {
+                                Haptics.selection()
+                                withAnimation(reduceMotion ? nil : DS.stateAnimation) { expandedID = activity.id }
+                            }
+                        } label: {
+                            ActivityLine(activity: activity, showsTime: summary.isToday, expanded: isOpen, overlaps: overlaps)
+                        }
+                        .buttonStyle(TapOnlyButtonStyle())
+                        .accessibilityAddTraits(isOpen ? .isSelected : [])
+                        .accessibilityIdentifier(activity == history.latest ? "latest-activity-card" : "activity-\(activity.id)")
+                    }
+                }
             }
+            .onChange(of: items.first?.id) { expandedID = nil }
         }
-    }
-
-    private func event(_ activity: LatestActivity, showsTime: Bool) -> some View {
-        Button { openActivity(activity) } label: { ActivityLine(activity: activity, showsTime: showsTime) }
-            .buttonStyle(TapOnlyButtonStyle())
-            .accessibilityIdentifier(activity == history.latest ? "latest-activity-card" : "activity-\(activity.id)")
     }
 }
 

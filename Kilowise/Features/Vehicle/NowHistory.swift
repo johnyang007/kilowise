@@ -127,65 +127,74 @@ struct NowHistory: Equatable {
     }
 }
 
-/// One thing that happened, on a line: where, when, how it went, how far.
+/// A folded row exposes only its header. The following card overlaps the background,
+/// leaving the full label and its tap target clear.
 struct ActivityLine: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dynamicTypeSize) private var typeSize
     let activity: LatestActivity
-    /// A clock time in front rather than a symbol, under a heading that is
-    /// already the day.
-    var showsTime = false
+    let showsTime: Bool
+    let expanded: Bool
+    let overlaps: Bool
 
-    var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-        layout {
-            HStack(alignment: .center, spacing: 12) {
-                if showsTime {
-                    VStack(spacing: 3) {
-                        Image(systemName: symbol)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(tone.text)
-                            .accessibilityHidden(true)
-                        Text(start?.appFormatted(date: .omitted, time: .shortened) ?? "—")
-                            .textRole(.micro)
-                            .foregroundStyle(DS.textSecondary)
-                            .lineLimit(1)
-                    }
-                    .frame(minWidth: 38)
-                } else {
-                    Image(systemName: symbol)
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(tone.text)
-                        .frame(width: 24)
-                        .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).textRole(.title).foregroundStyle(DS.textPrimary).lineLimit(2)
-                    Text(detail).textRole(.caption).foregroundStyle(DS.textSecondary).lineLimit(2)
-                }
-                .multilineTextAlignment(.leading)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 6) {
-                Text(amount).textRole(.metric).foregroundStyle(DS.textPrimary)
-                DisclosureChevron()
-            }
-            .layoutPriority(1)
+    private var ink: Color {
+        switch tone {
+        case .live: Color(red: 0.14, green: 0.28, blue: 0.56)
+        case .fast: Color(red: 0.56, green: 0.25, blue: 0.07)
+        default: Color(red: 0.06, green: 0.36, blue: 0.30)
         }
-        .padding(.vertical, 10)
-        .frame(minHeight: 56)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
     }
 
-    private var start: Date? {
-        switch activity {
-        case .drive(let entry): entry.start
-        case .charge(let entry): entry.start
+    var body: some View {
+        let overlap: CGFloat = overlaps ? 16 : 0
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        VStack(alignment: .leading, spacing: 18) {
+            AdaptiveRow(spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: symbol)
+                        .frame(width: expanded ? 40 : 30, height: expanded ? 40 : 30)
+                        .background(.white.opacity(0.18), in: .rect(cornerRadius: 11))
+                        .accessibilityHidden(true)
+                    Text(title).textRole(.title).lineLimit(typeSize.isAccessibilitySize ? nil : (expanded ? 2 : 1))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Text(activity.start?.appFormatted(date: .omitted, time: .shortened) ?? "—")
+                    .textRole(.body).fixedSize().frame(minHeight: expanded ? 40 : 30)
+            }
+            if expanded {
+                VStack(spacing: 8) {
+                    AdaptiveRow {
+                        Text(amount).textRole(.metric).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(detail).textRole(.caption).multilineTextAlignment(.trailing)
+                    }
+                    if let end = activity.levels.end, (0...100).contains(end) {
+                        HStack {
+                            Image(systemName: "battery.75percent").accessibilityLabel("Battery")
+                            GeometryReader { proxy in
+                                Capsule().fill(.white.opacity(0.25))
+                                    .overlay(alignment: .leading) {
+                                        Capsule().fill(.white).frame(width: proxy.size.width * CGFloat(end) / 100)
+                                    }
+                            }
+                            .frame(height: 6)
+                            Text(levels(activity.levels.start, end) ?? "\(end)%")
+                        }
+                        .textRole(.micro)
+                    }
+                }
+            }
         }
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .padding(.vertical, expanded ? 16 : 10)
+        .background {
+            shape.fill(LinearGradient(colors: [ink, ink, ink.opacity(0.83)], startPoint: .bottomLeading, endPoint: .topTrailing))
+                .padding(.bottom, -overlap)
+                .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var symbol: String {
@@ -210,8 +219,8 @@ struct ActivityLine: View {
     }
 
     private var when: String? {
-        guard !showsTime, let start else { return nil }
-        return "\(ActivityDay<DriveEntry>.title(start, locale: locale)) \(start.appFormatted(date: .omitted, time: .shortened))"
+        guard !showsTime, let start = activity.start else { return nil }
+        return ActivityDay<DriveEntry>.title(start, locale: locale)
     }
 
     private var detail: String {

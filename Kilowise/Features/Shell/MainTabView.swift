@@ -64,6 +64,10 @@ struct MainTabView: View {
         .tint(Tone.live.text)
         .environment(shell)
         .environment(\.presentSettings, PresentSettingsAction { isShowingSettings = true })
+        .sheet(item: $shell.activity) { event in
+            ActivitySheet(event: event, detent: shell.page == .vehicle ? .medium : .large)
+        }
+        .onChange(of: environment.selectedCar) { shell.activity = nil }
         .sheet(isPresented: $isAddingServer) { AddServerView() }
         .sheet(isPresented: $isShowingSettings) { SettingsView().presentationCornerRadius(36) }
         .sheet(isPresented: $shell.isChoosingVehicle) { VehiclePickerSheet() }

@@ -78,33 +78,27 @@ struct TimelineRow: View {
                     }
                     .padding(.vertical, 6)
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, 5)
+                .padding(.horizontal, 12)
                 .multilineTextAlignment(.leading)
                 .frame(minHeight: 70)
                 .contentShape(.rect)
-                .background {
-                    if selected {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(tone.wash)
-                            .padding(.horizontal, -8)
-                    }
-                }
+                .activitySurface(tone: tone, selected: selected)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
             .buttonStyle(TapOnlyButtonStyle())
             .accessibilityIdentifier(event.rowID)
-            if let minutes = row.parkedMinutes {
+            if let minutes = row.parkedMinutes, minutes > 0 {
                 HStack(spacing: 8) {
-                    if minutes > 0 {
-                        Text(locale.appFormat("Parked for %@", ValueFormatting.duration(minutes: minutes)))
-                            .textRole(.micro).foregroundStyle(DS.textSecondary).padding(.vertical, 3)
-                    }
-                    Hairline()
+                    Image(systemName: "parkingsign.circle")
+                    Text(locale.appFormat("Parked for %@", ValueFormatting.duration(minutes: minutes)))
                 }
-                .frame(minHeight: 6)
+                .textRole(.micro).foregroundStyle(DS.textSecondary)
+                .padding(.top, 6)
             }
         }
+        .padding(.bottom, 8)
         .task(id: chargeLoadKey) { await loadChargePreview() }
     }
 
@@ -193,6 +187,73 @@ struct TimelineRow: View {
         switch event {
         case .drive(let d): ValueFormatting.distance(d.distance, units: environment.statusUnits)
         case .charge(let c): c.energyAdded.map { "+" + ValueFormatting.energy($0) } ?? "—"
+        }
+    }
+}
+
+/// All phone entry points present the same draggable detail. Wide timelines keep
+/// their existing side-by-side detail, including its own share button.
+struct ActivitySheet: View {
+    let event: LatestActivity
+    @State var detent: PresentationDetent
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch event {
+                case .drive(let drive): DriveDetailView(driveID: drive.id)
+                case .charge(let charge): ChargeDetailView(chargeID: charge.id)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { DismissButton(title: "Close") }
+            }
+        }
+        .presentationDetents(size.isAccessibilitySize ? [.large] : [.medium, .large], selection: $detent)
+        .presentationCornerRadius(36)
+        .presentationDragIndicator(.visible)
+    }
+}
+
+/// The arc represents the session's change in state of charge. Never infer a missing endpoint.
+struct SessionArc: View {
+    let start: Int?
+    let end: Int?
+    let tone: Tone
+
+    var body: some View {
+        if let start, let end, (0...100).contains(start), (0...100).contains(end) {
+            VStack(spacing: 6) {
+                GeometryReader { proxy in
+                    let width = proxy.size.width
+                    let height = proxy.size.height
+                    Path { path in
+                        path.move(to: CGPoint(x: 5, y: height))
+                        path.addQuadCurve(to: CGPoint(x: width - 5, y: height),
+                                          control: CGPoint(x: width / 2, y: -height + 4))
+                    }
+                    .stroke(tone.fill, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    HStack {
+                        Circle().fill(tone.fill).frame(width: 10, height: 10)
+                        Spacer()
+                        Circle().fill(DS.surface).stroke(tone.fill, lineWidth: 2).frame(width: 10, height: 10)
+                    }
+                    .offset(y: height - 5)
+                }
+                .frame(height: 40)
+                HStack {
+                    Text("\(start)%")
+                    Spacer()
+                    Label("Battery", systemImage: "battery.75percent").foregroundStyle(DS.textSecondary)
+                    Spacer()
+                    Text("\(end)%").foregroundStyle(tone.text)
+                }
+                .textRole(.body)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Battery")
+            .accessibilityValue("\(start)% → \(end)%")
         }
     }
 }
