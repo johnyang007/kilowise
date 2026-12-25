@@ -175,8 +175,8 @@ struct ActivityLine: View {
             }
             .layoutPriority(1)
         }
-        .padding(.vertical, 14)
-        .frame(minHeight: 68)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }

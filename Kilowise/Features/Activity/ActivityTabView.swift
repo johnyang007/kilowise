@@ -307,24 +307,26 @@ struct ActivityTabView: View {
         .accessibilityIdentifier("activity-totals")
     }
 
-    @ViewBuilder private var summaryDetails: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let vehicleName = environment.selectedVehicle?.name {
-                Text(vehicleName).textRole(.caption).foregroundStyle(DS.textSecondary).lineLimit(1)
+    private var summaryDetails: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                if let vehicleName = environment.selectedVehicle?.name {
+                    Text(vehicleName).textRole(.caption).foregroundStyle(DS.textSecondary).lineLimit(1)
+                }
+                if filtered {
+                    Text(line([
+                        timeline.drives.count > 0 ? ValueFormatting.distance(timeline.drives.distance, units: units) : nil,
+                        timeline.drives.efficiency.map { ValueFormatting.efficiency($0, units: units, digits: 0) },
+                        timeline.charges.count > 0 ? "+" + ValueFormatting.energy(timeline.charges.energyAdded) : nil,
+                        timeline.charges.cost.map { ValueFormatting.currency($0) }
+                    ])).textRole(.caption)
+                }
             }
-            if filtered {
-                Text(line([
-                    timeline.drives.count > 0 ? ValueFormatting.distance(timeline.drives.distance, units: units) : nil,
-                    timeline.drives.efficiency.map { ValueFormatting.efficiency($0, units: units, digits: 0) },
-                    timeline.charges.count > 0 ? "+" + ValueFormatting.energy(timeline.charges.energyAdded) : nil,
-                    timeline.charges.cost.map { ValueFormatting.currency($0) }
-                ])).textRole(.caption)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
+            .accessibilityElement(children: .combine)
+            if filtered && !shell.isSearching { activeFilterBar }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
-        .accessibilityElement(children: .combine)
-        if filtered && !shell.isSearching { activeFilterBar }
     }
 
     private func dayTitle(_ day: ActivityDay<BatteryTimeline.Row>) -> some View {

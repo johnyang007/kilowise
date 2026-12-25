@@ -28,44 +28,51 @@ struct ParkedNow: View {
             units: units, locale: locale
         )
         let range = status.batteryDetails?.displayRange.map { ValueFormatting.distance($0.value, units: units, digits: 0) }
+        let showsMap = !isWide && readings.coordinate != nil
         VStack(alignment: .leading, spacing: 0) {
-            TimelineView(.periodic(from: .now, by: 30)) { timeline in
-                Headline(
-                    lead: conclusion.lead(locale: locale),
-                    detail: conclusion.detail(range: range, readAt: environment.readingsDate, now: timeline.date, locale: locale),
-                    tone: conclusion.tone
+            VStack(alignment: .leading, spacing: 0) {
+                TimelineView(.periodic(from: .now, by: 30)) { timeline in
+                    Headline(
+                        lead: conclusion.lead(locale: locale),
+                        detail: conclusion.detail(range: range, readAt: environment.readingsDate, now: timeline.date, locale: locale),
+                        tone: conclusion.tone
+                    )
+                }
+                .accessibilityIdentifier("now-headline")
+                .padding(.bottom, 26)
+
+                if case .tyres = conclusion.subject, let snapshot = environment.tyreSnapshot {
+                    warning(snapshot: snapshot)
+                    stateRow(readings, omitsTyres: true)
+                    Hairline()
+                    compactBattery(range: range).padding(.vertical, 18)
+                } else {
+                    battery(conclusion, range: range).padding(.bottom, 20)
+                    Hairline()
+                    stateRow(readings, omitsTyres: false)
+                }
+            }
+            .padding(.horizontal, DS.pagePadding)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("parked-hero-card")
+
+            if !isWide, let coordinate = readings.coordinate {
+                PlaceMap(
+                    coordinate: coordinate,
+                    text: environment.placeText(history: history, coordinate: coordinate, locale: locale),
+                    isStale: conclusion.isStale, height: conclusion.isStale ? 150 : 184, action: openLocation
                 )
             }
-            .accessibilityIdentifier("now-headline")
-            .padding(.bottom, 26)
-
-            if case .tyres = conclusion.subject, let snapshot = environment.tyreSnapshot {
-                warning(snapshot: snapshot)
-                stateRow(readings, omitsTyres: true)
-                Hairline()
-                compactBattery(range: range).padding(.vertical, 18)
-            } else {
-                battery(conclusion, range: range).padding(.bottom, 20)
-                Hairline()
-                stateRow(readings, omitsTyres: false)
+            VStack(alignment: .leading, spacing: 0) {
+                if conclusion.isStale {
+                    if !showsMap { Hairline() }
+                    OfflineNote(subject: conclusion.subject)
+                }
+                events(showsDivider: !showsMap || conclusion.isStale)
             }
+            .padding(.horizontal, DS.pagePadding)
         }
-        .padding(.horizontal, DS.pagePadding)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("parked-hero-card")
-
-        if !isWide, let coordinate = readings.coordinate {
-            PlaceMap(
-                coordinate: coordinate,
-                text: environment.placeText(history: history, coordinate: coordinate, locale: locale),
-                isStale: conclusion.isStale, height: conclusion.isStale ? 150 : 184, action: openLocation
-            )
-        }
-        Group {
-            if conclusion.isStale { OfflineNote(subject: conclusion.subject) }
-            events
-        }
-        .padding(.horizontal, DS.pagePadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Charge
@@ -212,15 +219,15 @@ struct ParkedNow: View {
 
     // MARK: - What it did
 
-    @ViewBuilder private var events: some View {
+    @ViewBuilder private func events(showsDivider: Bool) -> some View {
         if let summary = history.summary(limit: isWide ? nil : Self.phoneActivityLimit) {
-            // On a phone the map above is the rule.
-            if isWide { Hairline() }
+            // On a phone the map above is the rule unless an offline note sits between them.
+            if showsDivider { Hairline() }
             Text(locale.appString(summary.isToday ? "Today" : "Latest activity"))
                 .textRole(.caption)
                 .foregroundStyle(DS.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 18)
+                .padding(.top, 14)
                 .accessibilityAddTraits(.isHeader)
             ForEach(summary.activities) { event($0, showsTime: summary.isToday) }
         }
@@ -342,7 +349,7 @@ private struct OfflineNote: View {
             .buttonStyle(.plain)
             .fixedSize()
         }
-        .padding(.vertical, 16)
+        .padding(.vertical, 12)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("offline-banner")
     }
