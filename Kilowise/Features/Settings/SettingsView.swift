@@ -28,20 +28,19 @@ struct SettingsView: View {
         NavigationStack(path: $path) {
             SettingsPage {
                 if environment.isDemoMode { demoSection }
-                vehicleSection
                 appearanceSection
-                aboutSection
+                vehicleSection
                 if !environment.isDemoMode { dataSection }
+                aboutSection
             }
             .contentMargins(.top, 8, for: .scrollContent)
             .accessibilityIdentifier("settings-screen")
             // Keep the navigation bar's top inset stable throughout a push or pop.
             .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Settings")
             .toolbar {
-                if #available(iOS 26.0, *) {
-                    header.sharedBackgroundVisibility(.hidden)
-                } else {
-                    header
+                ToolbarItem(placement: .cancellationAction) {
+                    DismissButton(title: "Close").tint(DS.textPrimary)
                 }
             }
             .navigationDestination(for: Destination.self) { destination in
@@ -82,31 +81,6 @@ struct SettingsView: View {
             Button("Later", role: .cancel) {}
         } message: {
             Text("A Debug row is now at the bottom of Settings. Turn it off from there when you are finished.")
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var header: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Text("Settings")
-                .textRole(.pageTitle)
-                .foregroundStyle(DS.textPrimary)
-                .lineLimit(1)
-                .fixedSize()
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .accessibilityAddTraits(.isHeader)
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button { dismiss() } label: {
-                Text("Done")
-                    .textRole(.title)
-                    .foregroundStyle(Tone.live.text)
-                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                    .contentShape(.rect)
-            }
-            .tint(Tone.live.text)
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .accessibilityIdentifier("dismiss-button")
         }
     }
 

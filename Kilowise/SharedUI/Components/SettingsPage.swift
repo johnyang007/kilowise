@@ -7,12 +7,12 @@ struct SettingsPage<Content: View>: View {
     var body: some View {
         List {
             Group { content }
-                .listRowBackground(Color.clear)
+                .listRowBackground(DS.surface)
                 .listRowInsets(EdgeInsets(top: 8, leading: DS.pagePadding, bottom: 8, trailing: DS.pagePadding))
-                .listRowSeparatorTint(DS.hairline)
+                .listRowSeparator(.hidden)
                 .listSectionSeparator(.hidden)
         }
-        .listStyle(.grouped)
+        .listStyle(.insetGrouped)
         .listSectionSpacing(.custom(16))
         .environment(\.defaultMinListRowHeight, 50)
         .textCase(nil)
@@ -37,7 +37,7 @@ struct SettingsLabel: View {
         HStack(spacing: 14) {
             Image(systemName: symbol)
                 .font(.body.weight(.medium))
-                .foregroundStyle(tone.text)
+                .foregroundStyle(tone == .neutral ? DS.textPrimary : tone.text)
                 .frame(width: iconWidth)
                 .accessibilityHidden(true)
             if let detail, !detail.isEmpty {
@@ -68,7 +68,7 @@ struct SettingsLabel: View {
 
     private var label: some View {
         Text(locale.appString(title))
-            .textRole(.body)
+            .font(.body)
             .foregroundStyle(tone == .alert ? tone.text : DS.textPrimary)
     }
 }

@@ -11,7 +11,7 @@ struct Headline: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(lead).foregroundStyle(tone?.text ?? DS.textPrimary)
-            if let detail { Text(detail).foregroundStyle(DS.textSecondary) }
+            if let detail { Text(detail).textRole(.body).foregroundStyle(DS.textSecondary) }
         }
         .textRole(role)
         .multilineTextAlignment(.leading)
@@ -31,7 +31,7 @@ struct Hairline: View {
     }
 }
 
-/// A part of a page: a rule, what it is about, and what there is to say of it.
+/// A titled group shared by the overview and detail pages.
 struct PlainSection<Content: View>: View {
     @Environment(\.locale) private var locale
     let title: String
@@ -48,31 +48,25 @@ struct PlainSection<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Hairline()
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
-                        Text(locale.appString(title))
-                            .textRole(.caption)
-                            .foregroundStyle(DS.textSecondary)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: 0)
-                        if opens { DisclosureChevron() }
-                    }
-                    if let subtitle {
-                        Text(locale.appString(subtitle))
-                            .textRole(.micro)
-                            .foregroundStyle(DS.textTertiary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        GlassCard {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    Text(locale.appString(title))
+                        .textRole(.body).fontWeight(.semibold)
+                        .foregroundStyle(DS.textSecondary)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    if opens { DisclosureChevron() }
                 }
-                content
+                if let subtitle {
+                    Text(locale.appString(subtitle))
+                        .textRole(.micro)
+                        .foregroundStyle(DS.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .padding(.top, 16)
-            .padding(.bottom, 18)
+            content
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
     }
 }

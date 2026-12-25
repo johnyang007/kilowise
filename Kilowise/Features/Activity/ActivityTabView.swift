@@ -56,7 +56,6 @@ struct ActivityTabView: View {
         .onChange(of: filter) { rebuild() }
         .onChange(of: section) { rebuild() }
         .onChange(of: units) { rebuild() }
-        .onChange(of: filtered, initial: true) { _, active in shell.hasActiveActivityFilter = active }
         .onChange(of: shell.isSearching) { isSearchFocused = shell.isSearching }
         .sheet(isPresented: $isFiltering) {
             ActivityFilterSheet(

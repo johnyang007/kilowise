@@ -173,7 +173,7 @@ struct ProminentButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(
                 isEnabled ? Tone.live.text : DS.track,
-                in: .rect(cornerRadius: DS.insetRadius, style: .continuous)
+                in: .capsule
             )
             .opacity(configuration.isPressed ? 0.75 : 1)
             .contentShape(.rect)
@@ -190,7 +190,7 @@ struct QuietButtonStyle: ButtonStyle {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(DS.elevated, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
+            .background(DS.elevated, in: .capsule)
             .opacity(configuration.isPressed ? 0.75 : 1)
             .contentShape(.rect)
     }

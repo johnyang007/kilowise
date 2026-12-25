@@ -18,7 +18,6 @@ struct GlassCard<Content: View>: View {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(DS.surface, in: shape)
-            .overlay { shape.strokeBorder(DS.hairline, lineWidth: 1).allowsHitTesting(false) }
             .contentShape(shape)
     }
 }
@@ -290,8 +289,7 @@ struct FloatingControlLabel: View {
             .font(.body.weight(.semibold))
             .foregroundStyle(isOn ? Tone.live.text : DS.textPrimary)
             .frame(width: 44, height: 44)
-            .background(.regularMaterial, in: .circle)
-            .overlay { Circle().strokeBorder(DS.hairline, lineWidth: 1) }
+            .modifier(ShellSurface(shape: .circle))
             .contentShape(.circle)
     }
 }
@@ -325,63 +323,37 @@ struct DetailPage<Content: View>: View {
                 .padding(.vertical, 8)
                 .readableColumn(maximumWidth)
         }
-        .pageEdges(readableWidth: maximumWidth)
         .pageCanvas()
     }
 }
 
-private struct PageReachesEdgesKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    /// Whether the page's column spans the window, so that only the page
-    /// margins stand between its content and the window's edges.
-    var pageReachesEdges: Bool {
-        get { self[PageReachesEdgesKey.self] }
-        set { self[PageReachesEdgesKey.self] = newValue }
-    }
-}
-
-private struct PageEdgesReader: ViewModifier {
-    let readableWidth: CGFloat
-    @State private var reachesEdges = false
-
-    func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: Bool.self, of: { $0.size.width <= readableWidth }) { reachesEdges = $0 }
-            .environment(\.pageReachesEdges, reachesEdges)
-    }
-}
-
 extension View {
-    /// Measures the page, for content that runs edge to edge when the column does.
-    /// `readableWidth` is the one the page's column is limited to.
-    func pageEdges(readableWidth: CGFloat) -> some View {
-        modifier(PageEdgesReader(readableWidth: readableWidth))
-    }
-
-    /// A map in a page, out past the page margins to the window's edges with
-    /// square corners. Where the column stops short of the edges, as in a wide
-    /// window, it stays a rounded card inside the margins instead.
     func pageMap(cornerRadius: CGFloat = DS.insetRadius, bordered: Bool = false) -> some View {
-        modifier(PageMapShape(cornerRadius: cornerRadius, bordered: bordered))
-    }
-}
-
-private struct PageMapShape: ViewModifier {
-    @Environment(\.pageReachesEdges) private var reachesEdges
-    let cornerRadius: CGFloat
-    /// Outlines the card. An edge-to-edge map has no edges to outline.
-    let bordered: Bool
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: reachesEdges ? 0 : cornerRadius, style: .continuous)
-        content
-            .clipShape(shape)
-            .overlay { if bordered && !reachesEdges { shape.strokeBorder(DS.hairline, lineWidth: 1) } }
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return clipShape(shape)
+            .overlay { if bordered { shape.strokeBorder(DS.hairline).allowsHitTesting(false) } }
             .contentShape(shape)
-            .padding(.horizontal, reachesEdges ? -DS.pagePadding : 0)
+    }
+
+    /// A soft wash and watermark behind the leading figure, clipped independently of the text.
+    func overviewCard(_ tone: Tone, symbol: String) -> some View {
+        let shape = RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
+        return padding(DS.cardPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(alignment: .topTrailing) {
+                LinearGradient(colors: [.clear, tone.fill.opacity(0.14)], startPoint: .leading, endPoint: .topTrailing)
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: symbol)
+                            .font(.system(size: 94, weight: .bold))
+                            .foregroundStyle(tone.fill.opacity(0.09))
+                            .rotationEffect(.degrees(-12))
+                            .offset(x: 6, y: 4)
+                    }
+                    .background(DS.surface)
+                    .clipShape(shape)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
     }
 }
 

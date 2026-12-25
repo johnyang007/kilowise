@@ -12,7 +12,7 @@ struct ActivityFilterSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SettingsPage {
                 Section("Dates") {
                     bound("From", date: $filter.from, opening: Calendar.current.date(byAdding: .month, value: -1, to: .now) ?? .now)
                     bound("Through", date: $filter.through, opening: .now)
@@ -56,7 +56,7 @@ struct ActivityFilterSheet: View {
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { DismissButton() }
+                ToolbarItem(placement: .cancellationAction) { DismissButton() }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Done") { isDistanceFocused = false }
@@ -73,6 +73,7 @@ struct ActivityFilterSheet: View {
                 }
             }
         }
+        .presentationDragIndicator(.visible)
         .presentationDetents([.medium, .large])
     }
 

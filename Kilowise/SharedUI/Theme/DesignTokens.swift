@@ -33,19 +33,19 @@ private extension UIColor {
 
 /// The raw palette. `docs/design-system.md` explains it; this is where it lives.
 enum Palette {
-    static let canvas = ColorToken(dark: 0x000000, light: 0xF4F5F7)
+    static let canvas = ColorToken(dark: 0x000000, light: 0xF4F5F6)
     static let surfacePrimary = ColorToken(dark: 0x121316, light: 0xFFFFFF)
     static let surfaceElevated = ColorToken(dark: 0x1B1D22, light: 0xEEF1F5)
     static let surfaceTrack = ColorToken(dark: 0x252830, light: 0xE2E8F0)
-    static let hairline = ColorToken(dark: 0xFFFFFF, light: 0x0F172A, darkOpacity: 0.12, lightOpacity: 0.10)
-    static let textPrimary = ColorToken(dark: 0xF8FAFC, light: 0x0F172A)
-    static let textSecondary = ColorToken(dark: 0x94A3B8, light: 0x475569)
-    static let textTertiary = ColorToken(dark: 0x8491A5, light: 0x586779)
+    static let hairline = ColorToken(dark: 0xFFFFFF, light: 0x16171B, darkOpacity: 0.12, lightOpacity: 0.10)
+    static let textPrimary = ColorToken(dark: 0xF8FAFC, light: 0x16171B)
+    static let textSecondary = ColorToken(dark: 0x94A3B8, light: 0x53565F)
+    static let textTertiary = ColorToken(dark: 0x8491A5, light: 0x60636D)
 
     static let chargeGreenFill = ColorToken(dark: 0x30D158, light: 0x16A34A)
     static let chargeGreenText = ColorToken(dark: 0x30D158, light: 0x166534)
-    static let electricBlueFill = ColorToken(dark: 0x38BDF8, light: 0x0284C7)
-    static let electricBlueText = ColorToken(dark: 0x38BDF8, light: 0x0369A1)
+    static let electricBlueFill = ColorToken(dark: 0x38BDF8, light: 0x376FDE)
+    static let electricBlueText = ColorToken(dark: 0x38BDF8, light: 0x2654AC)
     static let superchargeAmberFill = ColorToken(dark: 0xFF9F0A, light: 0xD97706)
     static let superchargeAmberText = ColorToken(dark: 0xFF9F0A, light: 0x92400E)
     static let alertRedFill = ColorToken(dark: 0xFF5147, light: 0xDC2626)
@@ -104,8 +104,8 @@ enum DS {
     static let textSecondary = Palette.textSecondary.color
     static let textTertiary = Palette.textTertiary.color
 
-    static let cardRadius: CGFloat = 22
-    static let insetRadius: CGFloat = 14
+    static let cardRadius: CGFloat = 26
+    static let insetRadius: CGFloat = 16
     static let pagePadding: CGFloat = 20
     static let cardSpacing: CGFloat = 12
     static let cardPadding: CGFloat = 16
@@ -137,14 +137,14 @@ enum TextRole: CaseIterable, Sendable {
     var size: CGFloat {
         switch self {
         case .speed: 84
-        case .hero: 64
-        case .headline: 32
+        case .hero: 52
+        case .headline: 27
         case .pageTitle: 28
         case .conclusion: 21
         case .reading: 34
         case .metric: 19
         case .title: 16
-        case .body: 15
+        case .body: 16
         case .caption: 13
         case .micro: 11
         }

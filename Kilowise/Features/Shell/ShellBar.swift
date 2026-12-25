@@ -9,7 +9,6 @@ final class ShellModel {
     var paths: [MainTabView.Page: NavigationPath] = [:]
     var isChoosingVehicle = false
     var isSearching = false
-    var hasActiveActivityFilter = false
     var scrollToTopCount: [MainTabView.Page: Int] = [:]
 
     init(page: MainTabView.Page = .vehicle) { self.page = page }
@@ -55,7 +54,7 @@ struct ShellBar<Action: View>: View {
     private var isInline: Bool { isWide || verticalSizeClass == .compact }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             HStack(spacing: 0) {
                 ForEach(MainTabView.Page.allCases, id: \.self) { tab($0) }
             }
@@ -63,7 +62,6 @@ struct ShellBar<Action: View>: View {
             .modifier(ShellSurface(shape: .capsule))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell-tabs")
-            if !isWide { Spacer(minLength: 0) }
             action
                 .environment(\.shellBarIsInline, isInline)
         }
@@ -87,20 +85,20 @@ struct ShellBar<Action: View>: View {
                 : AnyLayout(VStackLayout(spacing: 2))
             layout {
                 Image(systemName: tab.symbol)
-                    .font(.system(size: 19, weight: .medium))
+                    .font(.system(size: 21, weight: .medium))
                     .frame(height: 24)
                 Text(locale.appString(tab.title))
                     .textRole(isInline ? .body : .micro)
                     .fontWeight(.semibold)
                     .lineLimit(1)
             }
-            .foregroundStyle(isSelected ? Tone.live.text : DS.textSecondary)
+            .foregroundStyle(isSelected ? Tone.live.text : DS.textPrimary)
             .padding(.horizontal, isInline ? 16 : 6)
             .minimumScaleFactor(0.75)
-            .frame(minWidth: isInline ? 74 : 60, minHeight: isInline ? 44 : 52)
+            .frame(minWidth: isInline ? 74 : 44, maxWidth: isWide ? nil : .infinity, minHeight: isInline ? 44 : 52)
             .background {
                 if isSelected {
-                    Capsule().fill(Tone.live.wash).matchedGeometryEffect(id: "page", in: namespace)
+                    Capsule().fill(DS.textPrimary.opacity(0.085)).matchedGeometryEffect(id: "page", in: namespace)
                 }
             }
             .contentShape(.capsule)
@@ -114,58 +112,39 @@ struct ShellBar<Action: View>: View {
     }
 }
 
-/// The face of the button beside the tabs: a symbol, or a word or two.
 struct ShellActionLabel: View {
     @Environment(\.shellBarIsInline) private var isInline
-    var symbol: String?
-    var text: String?
-    var showsChevron = false
-    var isActive = false
-
-    private var minimumSize: CGFloat { isInline ? 52 : 60 }
+    let symbol: String
 
     var body: some View {
-        Group {
-            if let text {
-                HStack(spacing: 4) {
-                    Text(text).textRole(.caption).fontWeight(.bold).lineLimit(2).minimumScaleFactor(0.8)
-                        .multilineTextAlignment(.center)
-                    if showsChevron {
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(DS.textSecondary)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .padding(.horizontal, showsChevron ? 12 : 10)
-                .frame(maxWidth: showsChevron ? 116 : 96)
-            } else if let symbol {
-                Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
-            }
-        }
-        .foregroundStyle(isActive ? Tone.live.text : DS.textPrimary)
-        .frame(minWidth: minimumSize, minHeight: minimumSize)
-        .modifier(ShellSurface(shape: .capsule))
-        .overlay {
-            if isActive {
-                Capsule().fill(Tone.live.wash).allowsHitTesting(false)
-            }
-        }
-        .contentShape(.capsule)
+        Image(systemName: symbol)
+            .font(.system(size: 24, weight: .medium))
+            .foregroundStyle(DS.textPrimary)
+            .frame(width: isInline ? 52 : 60, height: isInline ? 52 : 60)
+            .modifier(ShellSurface(shape: .circle))
+            .contentShape(.circle)
     }
 }
 
-/// What floats over a page: nearly opaque, so that what passes underneath does
-/// not have to be read through it.
+/// Material over scrolling content with a solid fallback for Reduce Transparency.
 struct ShellSurface<S: InsettableShape>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var opaque
     let shape: S
 
     func body(content: Content) -> some View {
-        content
-            .background(DS.surface.opacity(0.92), in: shape)
-            .background(.ultraThinMaterial, in: shape)
-            .overlay { shape.strokeBorder(DS.hairline, lineWidth: 1).allowsHitTesting(false) }
-            .shadow(color: .black.opacity(0.14), radius: 14, y: 8)
+        content.background {
+            shape.fill(.ultraThinMaterial)
+                .overlay { shape.fill(DS.surface.opacity(opaque ? 1 : 0.48)) }
+                .overlay {
+                    shape.strokeBorder(
+                        LinearGradient(colors: [.white.opacity(0.58), DS.textSecondary.opacity(0.26), DS.hairline],
+                                       startPoint: .top, endPoint: .bottom),
+                        lineWidth: 0.8
+                    )
+                }
+                .shadow(color: .black.opacity(0.055), radius: 9, y: 4)
+                .allowsHitTesting(false)
+        }
     }
 }
 

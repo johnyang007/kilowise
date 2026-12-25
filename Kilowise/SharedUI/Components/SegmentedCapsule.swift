@@ -37,7 +37,7 @@ struct SegmentedCapsule<Value: Hashable>: View {
                         .frame(maxWidth: .infinity, minHeight: 38)
                         .background {
                             if isSelected {
-                                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                Capsule()
                                     .fill(DS.textPrimary)
                                     .matchedGeometryEffect(id: "selection", in: namespace)
                             }
@@ -50,7 +50,7 @@ struct SegmentedCapsule<Value: Hashable>: View {
             }
         }
         .padding(3)
-        .background(DS.track, in: .rect(cornerRadius: 22, style: .continuous))
+        .modifier(ShellSurface(shape: .capsule))
     }
 }
 

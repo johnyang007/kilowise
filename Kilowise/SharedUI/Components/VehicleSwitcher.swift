@@ -169,9 +169,9 @@ struct VehicleHeader: View {
                     Button(action: onOpenTyres) {
                         Image(systemName: "tirepressure")
                             .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(isFloating ? DS.textPrimary : DS.textSecondary)
+                            .foregroundStyle(DS.textPrimary)
                             .frame(width: 44, height: 44)
-                            .background { if isFloating { Color.clear.modifier(ShellSurface(shape: .circle)) } }
+                            .modifier(ShellSurface(shape: .circle))
                             .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
@@ -179,7 +179,7 @@ struct VehicleHeader: View {
                     .accessibilityHint("Opens the tyre pressures")
                     .accessibilityIdentifier("charging-tyres-button")
                 }
-                SettingsButton(isFloating: isFloating)
+                SettingsButton()
             }
             .frame(minHeight: 52)
         }
@@ -212,7 +212,10 @@ struct VehicleHeader: View {
                         if let caption { Text(caption).textRole(.caption).foregroundStyle(DS.textSecondary) }
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 5)
                 .frame(minHeight: 44)
+                .modifier(ShellSurface(shape: .capsule))
             }
         }
         .lineLimit(1)
@@ -260,20 +263,17 @@ struct VehicleHeader: View {
 
 struct SettingsButton: View {
     @Environment(\.presentSettings) private var presentSettings
-    var isFloating = false
 
     var body: some View {
         Button { presentSettings() } label: {
-            Image(systemName: "slider.horizontal.3")
+            Image(systemName: "gearshape")
                 .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(isFloating ? DS.textPrimary : DS.textSecondary)
+                .foregroundStyle(DS.textPrimary)
                 .frame(width: 44, height: 44)
-                .background { if isFloating { Color.clear.modifier(ShellSurface(shape: .circle)) } }
+                .modifier(ShellSurface(shape: .circle))
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        // The glyph lines up with the edge of the page, its target reaches past it.
-        .padding(.trailing, isFloating ? 0 : -11)
         .accessibilityLabel("Settings")
         .accessibilityIdentifier("open-settings")
     }

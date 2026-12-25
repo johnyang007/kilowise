@@ -32,19 +32,19 @@ struct MainTabView: View {
 
         var symbol: String {
             switch self {
-            case .vehicle: "car"
-            case .activity: "calendar.day.timeline.left"
-            case .insights: "chart.xyaxis.line"
+            case .vehicle: "car.fill"
+            case .activity: "rectangle.stack.fill"
+            case .insights: "chart.pie.fill"
             }
         }
     }
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @SceneStorage("insights-period") private var period = InsightsPeriod.month
     @State private var shell: ShellModel
+    @State private var isAddingServer = false
     @State private var isShowingSettings = false
     @State private var isWide = false
 
@@ -64,7 +64,8 @@ struct MainTabView: View {
         .tint(Tone.live.text)
         .environment(shell)
         .environment(\.presentSettings, PresentSettingsAction { isShowingSettings = true })
-        .sheet(isPresented: $isShowingSettings) { SettingsView() }
+        .sheet(isPresented: $isAddingServer) { AddServerView() }
+        .sheet(isPresented: $isShowingSettings) { SettingsView().presentationCornerRadius(36) }
         .sheet(isPresented: $shell.isChoosingVehicle) { VehiclePickerSheet() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
@@ -90,15 +91,6 @@ struct MainTabView: View {
                     .frame(maxWidth: isWide ? .infinity : 520, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
                     .padding(.bottom, 4)
-                    .background(alignment: .bottom) {
-                        // Fades the page out under the bar rather than letting it
-                        // run into the edge of the screen behind it.
-                        LinearGradient(colors: [DS.canvas.opacity(0), DS.canvas], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 96)
-                            .opacity(hidesFade ? 0 : 1)
-                            .ignoresSafeArea(edges: .bottom)
-                            .allowsHitTesting(false)
-                    }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -106,45 +98,18 @@ struct MainTabView: View {
         .ignoresSafeArea(.keyboard)
     }
 
-    /// The map and the charge fill continue behind the floating tabs.
-    private var hidesFade: Bool { shell.page == .vehicle && (isWide || environment.isLiveCharging) }
-
-    /// Another car, a place or a date, another period: whichever the page on
-    /// screen is most often asked for.
     @ViewBuilder private var action: some View {
-        switch shell.page {
-        case .vehicle:
-            if environment.vehicles.count > 1 {
-                Button { shell.isChoosingVehicle = true } label: { ShellActionLabel(symbol: "arrow.left.arrow.right") }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Switch vehicle")
-                    .accessibilityValue(environment.selectedVehicle?.name?.nilIfEmpty ?? "Tesla")
-                    .accessibilityIdentifier("vehicle-switcher-button")
-            }
-        case .activity:
-            Button {
-                withAnimation(reduceMotion ? nil : DS.stateAnimation) { shell.isSearching = true }
-            } label: { ShellActionLabel(symbol: "magnifyingglass", isActive: shell.hasActiveActivityFilter) }
+        if shell.page == .vehicle && environment.vehicles.count > 1 {
+            Button { shell.isChoosingVehicle = true } label: { ShellActionLabel(symbol: "arrow.left.arrow.right") }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Search and filter")
-                .accessibilityIdentifier("activity-search")
-        case .insights:
-            Menu {
-                ForEach(InsightsPeriod.allCases, id: \.self) { item in
-                    Button { period = item } label: {
-                        if item == period {
-                            Label(locale.appString(item.title), systemImage: "checkmark")
-                        } else {
-                            Text(locale.appString(item.title))
-                        }
-                    }
-                    .accessibilityIdentifier("period-\(item.rawValue)")
-                }
-            } label: { ShellActionLabel(text: locale.appString(period.title), showsChevron: true) }
+                .accessibilityLabel("Switch vehicle")
+                .accessibilityValue(environment.selectedVehicle?.name?.nilIfEmpty ?? "Tesla")
+                .accessibilityIdentifier("vehicle-switcher-button")
+        } else {
+            Button { isAddingServer = true } label: { ShellActionLabel(symbol: "plus") }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Period")
-                .accessibilityValue(locale.appString(period.title))
-                .accessibilityIdentifier("insights-period")
+                .accessibilityLabel("Add server")
+                .accessibilityIdentifier("shell-add-server")
         }
     }
 }

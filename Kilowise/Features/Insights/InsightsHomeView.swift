@@ -35,7 +35,6 @@ struct InsightsHomeView: View {
                         .padding(.bottom, 16)
                         .readableColumn(width)
                     }
-                    .pageEdges(readableWidth: width)
                     .refreshable {
                         await environment.refreshStatus()
                         await environment.refreshHistory()
@@ -48,16 +47,27 @@ struct InsightsHomeView: View {
                 }
                 .pinnedPageHeader(readableWidth: width) {
                     if environment.isOffline { OfflineBanner() }
-                    HStack(alignment: .top) {
-                        if let snapshot = model.snapshot {
-                            Headline(lead: overview(snapshot), role: compact ? .title : .headline)
-                                .accessibilityIdentifier("insights-overview")
-                        } else {
-                            Spacer(minLength: 0)
+                    HStack(spacing: 10) {
+                        InsightsPeriodMenu(period: $period) {
+                            HStack(spacing: 8) {
+                                Text(locale.appString(period.title)).textRole(.body).lineLimit(1).minimumScaleFactor(0.75)
+                                Image(systemName: "chevron.down").font(.caption.bold())
+                            }
+                            .foregroundStyle(DS.textPrimary)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 44)
+                            .modifier(ShellSurface(shape: .capsule))
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("insights-period")
+                        Spacer(minLength: 0)
                         SettingsButton()
                     }
-                    .padding(.top, 10)
+                    .padding(.vertical, 6)
+                    if let snapshot = model.snapshot {
+                        Headline(lead: overview(snapshot), role: compact ? .title : .conclusion)
+                            .accessibilityIdentifier("insights-overview")
+                    }
                     if !compact, let snapshot = model.snapshot { contextLine(snapshot).padding(.vertical, 6) }
                 }
             }
