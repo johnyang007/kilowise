@@ -27,11 +27,11 @@ The specification is the section below: colours, type scale, spacing, motion and
 
 ## Navigation
 
-The bottom bar holds Now, Timeline and Insights. The adjacent button switches vehicles, opens search and filters, or chooses the period. Pushing a detail hides the bar. Each page keeps its own navigation stack. Settings opens in a sheet.
+The floating glass bar holds Now, Timeline and Insights. The separate round button adds a server or switches vehicles on a multi-car Now page. Tapping the selected tab scrolls to the top. Each tab owns a navigation stack. Detail pushes hide the bar. Settings opens in a grouped sheet with a leading Close button.
 
-Keep each tab’s status and Settings button above the scrolling content with `pinnedPageHeader`. In split views the header belongs to the list column. The driving map keeps its floating controls. On short screens and at accessibility sizes, Timeline and Insights keep the headline pinned and let secondary details scroll with the page. Timeline also uses this compact layout during search.
+Keep a compact header and Settings above each scrolling column. The driving map keeps floating controls. On Now, the first activity card is open. Tap another to expand it, then tap the expanded card to open its detail sheet. On Timeline, the persistent search control opens text, scope and filter controls. The calendar uses the same filtered events by local start date, with month, year and Today navigation. Undated events stay on the list. Event sheets open at medium height from Now and full height from the lists. They can be resized or dismissed. Wide layouts keep their side-by-side detail.
 
-Start each page with a conclusion. Use Headline, PlainSection, Figure and Hairline to separate readings. Settings uses native list sections with transparent rows, page margins and thin dividers on the page canvas. See the [screen designs](design/ui-redesign/index.html).
+Use overviewCard for leading figures, GlassCard and PlainSection for rounded groups, and activitySurface for rows. Keep previews inset and rounded, with full-screen maps for exploration. In Insights, the period menu applies to the whole tab. The charging ring shows energy added by AC and DC. A sector or a chip filters the sessions and their subtotal. Use the whole period for the legend.
 
 Swipe across the header of Now to change cars, or tap the name for the list. While charging or driving, Now shows an open door, trunk or frunk and a flagged tyre under the headline. Charging also covers open windows and an unlocked car. Swipe across Timeline to switch between all events, drives and charges. Timeline groups drives and charges by day with route/power thumbnails and parked-duration separators between adjacent events; filtering hides parking intervals. Dragging a drive chart moves the cursor on the fixed map.
 
@@ -43,21 +43,21 @@ Swipe across the header of Now to change cars, or tap the name for the list. Whi
 
 | Token 名称 | Dark Mode | Light Mode | 语义用途 |
 | :--- | :--- | :--- | :--- |
-| `canvas` | `#000000` | `#F4F5F7` | 页面底层画布 |
+| `canvas` | `#000000` | `#F4F5F6` | 页面底层画布 |
 | `surfacePrimary` | `#121316` | `#FFFFFF` | 主卡片表面 |
 | `surfaceElevated` | `#1B1D22` | `#EEF1F5` | 嵌套胶囊、次级区块、悬浮面板 |
 | `surfaceTrack` | `#252830` | `#E2E8F0` | 进度条底槽、未选中的图表柱 |
-| `hairline` | `rgba(255,255,255,0.12)` | `rgba(15,23,42,0.10)` | 1px 细腻卡片描边与分割线 |
-| `textPrimary` | `#F8FAFC` | `#0F172A` | 主数字、核心标题 |
-| `textSecondary` | `#94A3B8` | `#475569` | 次级标签、时间、单位 |
-| `textTertiary` | `#8491A5` | `#586779` | 分组标题、坐标轴刻度 |
+| `hairline` | `rgba(255,255,255,0.12)` | `rgba(22,23,27,0.10)` | 1px 细腻卡片描边与分割线 |
+| `textPrimary` | `#F8FAFC` | `#16171B` | 主数字、核心标题 |
+| `textSecondary` | `#94A3B8` | `#53565F` | 次级标签、时间、单位 |
+| `textTertiary` | `#8491A5` | `#60636D` | 分组标题、坐标轴刻度 |
 
-语义色分成**填充色**和**文字色**两套。浅色模式下填充色直接当文字用，在白底上只有 3.2–4.1:1，达不到正文要求的 4.5:1。
+语义色分成**填充色**和**文字色**两套。浅色模式下填充色直接当文字用，在白底上有些低于 4.5:1，达不到正文要求的 4.5:1。
 
 | Token 名称 | Dark（填充与文字同色） | Light 填充 | Light 文字 | 语义用途 |
 | :--- | :--- | :--- | :--- | :--- |
 | `chargeGreen` | `#30D158` | `#16A34A` | `#166534` | 充电进度、家充、健康电池、动能回收 |
-| `electricBlue` | `#38BDF8` | `#0284C7` | `#0369A1` | 实时行驶、足迹航迹线、主要交互高亮 |
+| `electricBlue` | `#38BDF8` | `#376FDE` | `#2654AC` | 实时行驶、足迹航迹线、主要交互高亮 |
 | `superchargeAmber` | `#FF9F0A` | `#D97706` | `#92400E` | 直流快充/超充、哨兵开启、胎压告警 |
 | `alertRed` | `#FF5147` | `#DC2626` | `#B91C1C` | 仅用于真实告警（低电量、未锁车） |
 
@@ -65,7 +65,7 @@ Swipe across the header of Now to change cars, or tap the name for the list. Whi
 - **不只靠颜色**：告警必须同时有图标或文字，例如胎压告警要写出「左前」，不能只变色。
 
 ### Type and density 排版与密度
-系统 SF Pro 字体与等宽数字由 `TextRole` 定义。默认车速 84 pt，电量 64 pt，结论 32 pt，正文 15 pt，标签 11–13 pt。页面水平留白 20 pt，触控目标至少 44 pt。辅助功能字号下指标改为竖排，时间线仍显示电量文字。
+系统 SF Pro 字体与等宽数字由 `TextRole` 定义。默认车速 84 pt，电量 52 pt，结论 27 pt，正文 16 pt，标签 11–13 pt。页面水平留白 20 pt，触控目标至少 44 pt。辅助功能字号下指标改为竖排，时间线仍显示电量文字。
 
 ### Motion and haptics 动效与触觉
 

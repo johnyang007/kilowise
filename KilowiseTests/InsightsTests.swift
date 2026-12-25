@@ -45,6 +45,15 @@ final class InsightsFiguresTests: XCTestCase {
         XCTAssertEqual(year, at(2025, 1, 1, hour: 0)..<at(2025, 5, 21, hour: 0))
     }
 
+    func testChargingBreakdownUsesOnlyTheSelectedPeriod() {
+        let snapshot = InsightsSnapshot(period: .month, drives: [], charges: [
+            charge(1, at(3, 1)), charge(2, at(5, 2)), charge(3, at(5, 7), added: 60, isFast: true)
+        ], units: .metricDefaults, now: now, calendar: shanghai)
+        XCTAssertEqual(snapshot.sessions.map(\.id), [3, 2])
+        XCTAssertEqual(snapshot.charges.fastShare, 0.75)
+        XCTAssertEqual(snapshot.sessions.filter { $0.kind == .slow }.map(\.id), [2])
+    }
+
     func testComparisonsNeedHistoryAndActualPrices() throws {
         func snapshot(_ charges: [ChargeEntry]) -> InsightsSnapshot {
             InsightsSnapshot(period: .month, drives: [], charges: charges, units: .metricDefaults, now: now, calendar: shanghai)

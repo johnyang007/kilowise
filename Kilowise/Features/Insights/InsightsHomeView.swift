@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-enum InsightsRoute: Hashable { case battery, charging, driving }
+enum InsightsRoute: Hashable { case battery, charging, driving, mix }
 
 /// What it all adds up to: where the car went, how the pack is ageing, and what
 /// the electricity cost and did.
@@ -73,6 +73,7 @@ struct InsightsHomeView: View {
             }
             .navigationDestination(for: InsightsRoute.self) { route in
                 switch route {
+                case .mix: ChargingMixView(model: model, period: $period)
                 case .battery: BatteryHealthDetailView(model: model)
                 case .charging: ChargingLedgerView(model: model, period: $period)
                 case .driving: DrivingEfficiencyView(model: model, period: $period)
@@ -127,12 +128,13 @@ struct InsightsHomeView: View {
             )
             if isWide {
                 HStack(alignment: .top, spacing: DS.cardSpacing) {
-                    battery.frame(maxWidth: .infinity)
+                    VStack(spacing: DS.cardSpacing) { battery; mix(snapshot) }.frame(maxWidth: .infinity)
                     VStack(spacing: DS.cardSpacing) { figures(snapshot) }.frame(maxWidth: .infinity)
                 }
             } else {
                 figures(snapshot)
                 battery
+                mix(snapshot)
             }
         } else {
             SkeletonCard(height: 260)
@@ -167,6 +169,32 @@ struct InsightsHomeView: View {
         }
         .buttonStyle(TapOnlyButtonStyle())
         .accessibilityIdentifier("battery-health-card")
+    }
+
+    private func mix(_ snapshot: InsightsSnapshot) -> some View {
+        Button { shell.open(InsightsRoute.mix) } label: {
+            PlainSection("Charging type", opens: true) {
+                AdaptiveRow {
+                    if let share = snapshot.charges.fastShare {
+                        ChargeRing(share: share, selection: nil)
+                            .frame(width: 112, height: 112)
+                            .allowsHitTesting(false)
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(ValueFormatting.energy(snapshot.charges.energyAdded)).textRole(.metric)
+                        if let share = snapshot.charges.fastShare {
+                            ChargeLegend(share: share)
+                        } else {
+                            Text(locale.appString(snapshot.charges.count == 0 ? "No charges in this period" : "Not recorded"))
+                                .textRole(.body).foregroundStyle(DS.textSecondary)
+                        }
+                    }
+                }
+            }
+            .multilineTextAlignment(.leading)
+        }
+        .buttonStyle(TapOnlyButtonStyle())
+        .accessibilityIdentifier("charge-mix-card")
     }
 
     @ViewBuilder private func figures(_ snapshot: InsightsSnapshot) -> some View {

@@ -123,6 +123,7 @@ struct InsightsSnapshot: Equatable, Sendable {
     let columns: [InsightsColumn]
     let temperatures: [TemperatureBand]
     let places: [VisitedPlace]
+    let sessions: [ChargeEntry]
     let sites: [ChargingSite]
     let comparison: PeriodComparison?
 
@@ -141,6 +142,7 @@ struct InsightsSnapshot: Equatable, Sendable {
         self.period = period
         self.drives = DriveTotals(drives)
         self.charges = ChargeTotals(charges)
+        sessions = charges.sorted { ($0.start ?? .distantPast) > ($1.start ?? .distantPast) }
         columns = InsightsColumn.make(drives: drives, charges: charges, by: period.column, calendar: calendar)
         temperatures = TemperatureBand.bands(drives, units: units)
         places = VisitedPlacesModel.places(from: VisitedPlacesModel.visits(drives.map(\.stops)), limit: .max)

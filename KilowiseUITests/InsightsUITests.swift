@@ -7,6 +7,18 @@ final class InsightsUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    func testChargeMixFiltersAndOpensASession() {
+        let app = launchInsights()
+        scrollClear(to: "charge-mix-card", in: app).tap()
+        expect("mix-slow", in: app).tap()
+        XCTAssertTrue(expect("mix-slow", in: app).isSelected)
+        expect("mix-all", in: app).tap()
+        scroll(to: first("session-", in: app), in: app).tap()
+        expect("charge-detail-screen", in: app)
+        expect("dismiss-button", in: app).tap()
+        expect("mix-all", in: app)
+    }
+
     func testInsightsPeriodAndDetailPages() {
         let app = launchInsights()
         for period in ["This year", "30 days", "Past year"] {

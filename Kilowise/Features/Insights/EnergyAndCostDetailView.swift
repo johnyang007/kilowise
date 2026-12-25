@@ -237,6 +237,7 @@ struct ChargingLedgerView: View {
         let hasCost = (totals.cost ?? 0) > 0
         let measure = chosen ?? (hasCost ? .cost : .energy)
         Headline(lead: snapshot.spending(locale), detail: locale.appString(snapshot.period.title))
+            .overviewCard(.charge, symbol: "bolt.fill")
         PlainSection("Charging type") {
             if let old = snapshot.comparison {
                 Text(locale.appFormat("Fast charges: %1$@, previously %2$@.", old.currentFast.formatted(), old.previousFast.formatted()))
@@ -561,6 +562,7 @@ struct DrivingEfficiencyView: View {
     @ViewBuilder private func page(_ snapshot: InsightsSnapshot) -> some View {
         let totals = snapshot.drives
         Headline(lead: snapshot.consumption(locale, units: units), detail: locale.appString(snapshot.period.title))
+            .overviewCard(.live, symbol: "car.fill")
         VStack {
             Extremes(snapshot: snapshot, units: units)
         }
@@ -684,5 +686,178 @@ private struct TemperatureChart: View {
                 .sensoryFeedback(.selection, trigger: reading?.label) { old, new in old != nil && new != nil }
             }
         }
+    }
+}
+
+/// Both the preview and the drill-down use the same share of energy added.
+struct ChargeRing: View {
+    let share: Double
+    let selection: ChargeKind?
+
+    var body: some View {
+        Chart {
+            ForEach(ChargeKind.allCases, id: \.self) { kind in
+                let fraction = kind == .fast ? share : 1 - share
+                if fraction > 0 {
+                    SectorMark(
+                        angle: .value("kWh", fraction), innerRadius: .ratio(0.30),
+                        outerRadius: .ratio(selection == nil || kind == selection ? 1 : 0.91),
+                        angularInset: fraction == 1 ? 0 : 1.6
+                    )
+                    .cornerRadius(7)
+                    .foregroundStyle(kind.tone.fill.opacity(selection == nil || kind == selection ? 1 : 0.52))
+                    .annotation(position: .overlay) {
+                        if fraction > 0.14 {
+                            Image(systemName: kind.symbol).font(.body.bold()).foregroundStyle(.white)
+                        }
+                    }
+                }
+            }
+        }
+        .chartLegend(.hidden)
+        .accessibilityHidden(true)
+    }
+}
+
+struct ChargeLegend: View {
+    @Environment(\.locale) private var locale
+    let share: Double
+
+    var body: some View {
+        ForEach(ChargeKind.allCases, id: \.self) { kind in
+            HStack(spacing: 6) {
+                Circle().fill(kind.tone.fill).frame(width: 8, height: 8)
+                Text(locale.appString(kind.title)).foregroundStyle(DS.textSecondary)
+                Spacer(minLength: 0)
+                Text(ValueFormatting.percentage(kind == .fast ? share : 1 - share)).fontWeight(.semibold)
+            }
+            .textRole(.caption)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+struct ChargingMixView: View {
+    @Environment(ShellModel.self) private var shell
+    @Environment(\.locale) private var locale
+    let model: InsightsModel
+    @Binding var period: InsightsPeriod
+    @State private var selection: ChargeKind?
+    @State private var angle: Double?
+
+    var body: some View {
+        DetailPage {
+            if let snapshot = model.snapshot {
+                let sessions = snapshot.sessions.filter { selection == nil || $0.kind == selection }
+                GlassCard {
+                    VStack(spacing: 8) {
+                        Text(line([locale.appString(selection?.title ?? "All"), locale.appString("Energy added")]))
+                            .textRole(.caption).foregroundStyle(DS.textSecondary)
+                        let measured = sessions.compactMap(\.energyAdded)
+                        Text(measured.isEmpty ? "—" : ValueFormatting.energy(measured.reduce(0, +)))
+                            .textRole(.reading)
+                        if let share = snapshot.charges.fastShare {
+                            ChargeRing(share: share, selection: selection)
+                                .chartAngleSelection(value: $angle)
+                                .onChange(of: angle) { _, value in
+                                    guard let value else { return }
+                                    choose(share == 1 || value < share ? .fast : .slow)
+                                }
+                                .aspectRatio(1, contentMode: .fit)
+                                .frame(maxWidth: 240)
+                            ChargeLegend(share: share)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        chip(nil)
+                        ForEach(ChargeKind.allCases, id: \.self) { chip($0) }
+                    }
+                    .padding(.vertical, 4)
+                }
+                .scrollIndicators(.hidden)
+                HStack {
+                    Text("Sessions").textRole(.title)
+                    Text(sessions.count.formatted()).textRole(.body).foregroundStyle(DS.textSecondary)
+                    Spacer()
+                }
+                if sessions.isEmpty {
+                    EmptyState(title: "No charges in this period", message: "Choose a longer period to see more.", symbol: "bolt.slash")
+                } else {
+                    LazyVStack(spacing: 10) {
+                        ForEach(sessions) { session in row(session) }
+                    }
+                }
+            } else {
+                SkeletonCard(height: 320)
+            }
+        }
+        .navigationTitle("Charging type")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                InsightsPeriodMenu(period: $period) {
+                    HStack(spacing: 4) {
+                        Text(locale.appString(period.title)).textRole(.caption)
+                        Image(systemName: "chevron.down").font(.caption)
+                    }
+                }
+            }
+        }
+        .onChange(of: period) { choose(nil) }
+    }
+
+    private func choose(_ kind: ChargeKind?) {
+        if selection != kind { Haptics.selection() }
+        selection = kind
+    }
+
+    private func chip(_ kind: ChargeKind?) -> some View {
+        Button {
+            angle = nil
+            choose(kind)
+        } label: {
+            Label(locale.appString(kind?.title ?? "All"), systemImage: kind?.symbol ?? "square.grid.2x2.fill")
+                .textRole(.body)
+                .foregroundStyle(selection == kind ? DS.textPrimary : DS.textSecondary)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .modifier(ShellSurface(shape: .capsule))
+                .overlay { if selection == kind { Capsule().strokeBorder(Tone.live.fill, lineWidth: 1.5) } }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selection == kind ? .isSelected : [])
+        .accessibilityIdentifier("mix-\(kind?.rawValue ?? "all")")
+    }
+
+    private func row(_ session: ChargeEntry) -> some View {
+        let kind = session.kind
+        return Button { shell.activity = .charge(session) } label: {
+            AdaptiveRow {
+                HStack(spacing: 12) {
+                    Image(systemName: kind.symbol).foregroundStyle(kind.tone.text)
+                        .frame(width: 40, height: 40)
+                        .background(DS.surface, in: .rect(cornerRadius: 12))
+                        .accessibilityLabel(locale.appString(kind.title))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(session.address ?? locale.appString("Location not reported")).textRole(.title)
+                        Text(ValueFormatting.date(session.start)).textRole(.caption).foregroundStyle(DS.textSecondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                RowEnd {
+                    Text(ValueFormatting.energy(session.energyAdded)).textRole(.title)
+                    if let cost = session.cost { Text(ValueFormatting.chargeCost(cost)).textRole(.caption) }
+                }
+            }
+            .padding(14)
+            .multilineTextAlignment(.leading)
+            .activitySurface(tone: kind.tone)
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(TapOnlyButtonStyle())
+        .accessibilityIdentifier("session-\(session.id)")
     }
 }
