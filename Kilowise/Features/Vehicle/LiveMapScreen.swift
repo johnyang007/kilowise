@@ -201,10 +201,7 @@ struct LiveMapScreen: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.regularMaterial, in: .rect(cornerRadius: DS.cardRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous).strokeBorder(DS.hairline, lineWidth: 1)
-        }
+        .modifier(ShellSurface(shape: .rect(cornerRadius: DS.cardRadius, style: .continuous)))
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
         .readableColumn()
@@ -228,7 +225,7 @@ private struct LiveInstruments: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: DS.cardSpacing) {
                 VStack(alignment: .leading, spacing: 14) {
                     AdaptiveRow {
                         LiveIndicator(isStreaming: environment.hasLiveVehicleData)
@@ -239,8 +236,8 @@ private struct LiveInstruments: View {
                     SpeedFigure(speed: status?.liveSpeed, units: units).frame(maxWidth: .infinity)
                     PowerBar(power: status?.livePower)
                 }
-                Hairline()
-                LiveMetricGrid(metrics: metrics)
+                .overviewCard(.live, symbol: "speedometer")
+                GlassCard { LiveMetricGrid(metrics: metrics) }
                 charts
             }
             .padding(.horizontal, DS.pagePadding)

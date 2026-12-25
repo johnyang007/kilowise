@@ -5,6 +5,8 @@ struct DrivingNow: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
     let status: VehicleStatus
+    let isWide: Bool
+    let openMap: () -> Void
 
     private var units: UnitsDTO { environment.statusUnits ?? .metricDefaults }
     private var summary: VehicleHeroSummary {
@@ -12,43 +14,47 @@ struct DrivingNow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                Headline(
-                    lead: DrivingSentence.text(
-                        isStopped: summary.isStoppedInDrive, heading: status.drivingDetails?.heading,
-                        place: summary.placeText, locale: locale
-                    ),
-                    role: .conclusion
-                )
-                .accessibilityIdentifier("now-headline")
-                let mode = summary.selfDriving, gear = summary.shiftState
-                if mode != nil || gear != nil {
-                    HStack(spacing: 8) {
-                        if let gear { ShiftStateBadge(gear: gear) }
-                        if let mode { SelfDrivingBadge(mode: mode) }
+        VStack(spacing: DS.cardSpacing) {
+            VStack(alignment: .leading, spacing: 12) {
+                AdaptiveRow(spacing: 8) {
+                    Headline(
+                        lead: DrivingSentence.text(
+                            isStopped: summary.isStoppedInDrive, heading: status.drivingDetails?.heading,
+                            place: summary.placeText, locale: locale
+                        ),
+                        role: .title
+                    )
+                    .accessibilityIdentifier("now-headline")
+                    HStack(spacing: 6) {
+                        if let gear = summary.shiftState { ShiftStateBadge(gear: gear) }
+                        if let mode = summary.selfDriving { SelfDrivingBadge(mode: mode) }
                     }
+                    .layoutPriority(1)
                 }
-            }
-            NowNotices()
-            VStack(spacing: 10) {
                 speed
                 PowerBar(power: status.livePower)
             }
             .overviewCard(.live, symbol: "speedometer")
-            GlassCard { totals }
+            NowNotices()
+            if !isWide {
+                DrivingMap(status: status, action: openMap)
+                    .frame(height: 200)
+                    .pageMap(cornerRadius: DS.cardRadius)
+            }
+            totals
         }
         .padding(.horizontal, DS.pagePadding)
+        .padding(.bottom, DS.cardSpacing)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("driving-hero-card")
     }
 
     private var speed: some View {
         AdaptiveRow(spacing: 8) {
-            SpeedFigure(speed: status.liveSpeed, units: units, role: .speed)
-            Spacer(minLength: 0)
+            SpeedFigure(speed: status.liveSpeed, units: units, role: .hero)
+                .frame(maxWidth: .infinity, alignment: .leading)
             RowEnd {
-                Text(level ?? "—").textRole(.metric).foregroundStyle(DS.textPrimary)
+                Label(level ?? "—", systemImage: "battery.75percent").textRole(.metric).foregroundStyle(DS.textPrimary)
                 Text(locale.appFormat("%@ of range", range)).textRole(.caption).foregroundStyle(DS.textSecondary)
             }
             .accessibilityElement(children: .ignore)
@@ -64,12 +70,13 @@ struct DrivingNow: View {
 
     private var totals: some View {
         let totals = environment.liveDriveTotals
-        return AdaptiveRow {
-            Figure(title: "This drive", value: ValueFormatting.distance(totals.distance, units: units, digits: 1))
+        return LiveSessionCard(title: "This drive", symbol: "road.lanes", tone: .live) {
+            Figure(title: "Distance", value: ValueFormatting.distance(totals.distance, units: units, digits: 1))
             Figure(
                 title: "Duration",
                 value: totals.elapsed.map { ValueFormatting.duration(minutes: max(Int($0 / 60), 1)) } ?? "—"
             )
+            Figure(title: "Energy used", value: ValueFormatting.energy(totals.energyUsed))
             Figure(title: "Consumption", value: LiveMetrics.consumption(totals, units).value)
         }
         .accessibilityElement(children: .contain)
@@ -102,8 +109,6 @@ struct DrivingMap: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.locale) private var locale
     let status: VehicleStatus
-    var coveredTop: CGFloat = 0
-    var coveredBottom: CGFloat = 0
     let action: () -> Void
 
     var body: some View {
@@ -115,16 +120,19 @@ struct DrivingMap: View {
                         coordinate: coordinate.mapCoordinate,
                         heading: status.drivingDetails?.heading,
                         route: environment.liveMapRoute,
-                        cornerRadius: 0,
-                        coveredTop: coveredTop,
-                        coveredBottom: coveredBottom
+                        cornerRadius: 0
                     )
                 }
+            }
+            .overlay(alignment: .topLeading) {
+                MapPill(text: place, symbol: "location.fill")
+                    .padding(12)
+                    .allowsHitTesting(false)
             }
             .overlay(alignment: .bottomTrailing) {
                 FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right")
                     .padding(.trailing, 12)
-                    .padding(.bottom, coveredBottom + 12)
+                    .padding(.bottom, 12)
                     .allowsHitTesting(false)
             }
             .contentShape(.rect)
@@ -165,7 +173,7 @@ struct SpeedFigure: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(number).textRole(role).rollingNumber(number)
+            Text(number).textRole(role).lineLimit(1).minimumScaleFactor(0.65).rollingNumber(number)
             Text(units.speedSymbol).textRole(.metric).foregroundStyle(DS.textSecondary)
         }
         .foregroundStyle(DS.textPrimary)

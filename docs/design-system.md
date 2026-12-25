@@ -29,7 +29,7 @@ The specification is the section below: colours, type scale, spacing, motion and
 
 The floating glass bar holds Now, Timeline and Insights. The separate round button adds a server or switches vehicles on a multi-car Now page. Tapping the selected tab scrolls to the top. Each tab owns a navigation stack. Detail pushes hide the bar. Settings opens in a grouped sheet with a leading Close button.
 
-Keep a compact header and Settings above each scrolling column. The driving map keeps floating controls. On Now, the first activity card is open. Tap another to expand it, then tap the expanded card to open its detail sheet. On Timeline, the persistent search control opens text, scope and filter controls. The calendar uses the same filtered events by local start date, with month, year and Today navigation. Undated events stay on the list. Event sheets open at medium height from Now and full height from the lists. They can be resized or dismissed. Wide layouts keep their side-by-side detail.
+Keep a compact header and Settings above each scrolling column. Driving and charging share the pinned vehicle header, a tinted overview, and two-column session figures. Tapping the inset driving map opens full-screen instruments and route controls. Charging targets mark their ETA on the chart when tapped. Estimated, measured and forecast segments are shown separately. On Now, the first activity card is open. Tap another to expand it, then tap the expanded card to open its detail sheet. On Timeline, the persistent search control opens text, scope and filter controls. The calendar uses the same filtered events by local start date, with month, year and Today navigation. Undated events stay on the list. Event sheets open at medium height from Now and full height from the lists. They can be resized or dismissed. Wide layouts keep their side-by-side detail.
 
 Use overviewCard for leading figures, GlassCard and PlainSection for rounded groups, and activitySurface for rows. Keep previews inset and rounded, with full-screen maps for exploration. In Insights, the period menu applies to the whole tab. The charging ring shows energy added by AC and DC. A sector or a chip filters the sessions and their subtotal. Use the whole period for the legend.
 
@@ -65,7 +65,7 @@ Swipe across the header of Now to change cars, or tap the name for the list. Whi
 - **不只靠颜色**：告警必须同时有图标或文字，例如胎压告警要写出「左前」，不能只变色。
 
 ### Type and density 排版与密度
-系统 SF Pro 字体与等宽数字由 `TextRole` 定义。默认车速 84 pt，电量 52 pt，结论 27 pt，正文 16 pt，标签 11–13 pt。页面水平留白 20 pt，触控目标至少 44 pt。辅助功能字号下指标改为竖排，时间线仍显示电量文字。
+系统 SF Pro 字体与等宽数字由 `TextRole` 定义。总览车速和电量 52 pt，结论 27 pt，正文 16 pt，标签 11–13 pt。页面水平留白 20 pt，触控目标至少 44 pt。辅助功能字号下指标改为竖排，时间线仍显示电量文字。
 
 ### Motion and haptics 动效与触觉
 

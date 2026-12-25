@@ -733,3 +733,5 @@
 "Year view" = "年表示";
 "Next period" = "次の期間";
 "No activity on this day" = "この日の記録はありません";
+"This charge" = "今回の充電";
+"Observed range gain: %@" = "観測開始からの航続距離の増加：%@";

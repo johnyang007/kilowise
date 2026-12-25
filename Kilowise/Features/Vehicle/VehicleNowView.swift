@@ -45,19 +45,14 @@ struct VehicleNowView: View {
     @State private var history = NowHistory()
     @State private var day = Calendar.current.startOfDay(for: .now)
 
-    /// How far the sheet under the map of a drive comes up over it.
-    private static let sheetOverlap: CGFloat = 28
-    /// How much of that map the name and the settings button take.
-    private static let floatingHeader: CGFloat = 60
-
     var body: some View {
-        RootPage(.vehicle, shadesStatusBar: !environment.isLiveDriving) {
+        RootPage(.vehicle) {
             GeometryReader { proxy in
                 Group {
                     if proxy.size.width >= DS.wideLayoutWidth {
                         wide(proxy)
                     } else {
-                        narrow(proxy)
+                        column(isWide: false)
                     }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
@@ -112,87 +107,29 @@ struct VehicleNowView: View {
 
     // MARK: - Layouts
 
-    @ViewBuilder private func narrow(_ proxy: GeometryProxy) -> some View {
-        let size = proxy.size
-        let topInset = proxy.safeAreaInsets.top
-        if let status = environment.status, environment.isLiveDriving {
-            VStack(spacing: -Self.sheetOverlap) {
-                DrivingMap(
-                    status: status, coveredTop: Self.floatingHeader, coveredBottom: Self.sheetOverlap
-                ) { cover = .liveMap }
-                    // Taller by the status bar and drawn up under it. Moved there
-                    // with `ignoresSafeArea` it kept its height and came away
-                    // from the sheet below.
-                    .frame(height: size.height * 0.48 + topInset)
-                    .padding(.top, -topInset)
-                ScrollView {
-                    VStack(spacing: 16) {
-                        DrivingNow(status: status)
-                        demoNote
-                    }
-                    .padding(.top, 22)
-                    .padding(.bottom, 12)
-                }
-                .refreshable { await refresh() }
-                .background {
-                    UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
-                        .fill(DS.canvas)
-                        .ignoresSafeArea(edges: .bottom)
-                }
-            }
-            .overlay(alignment: .top) {
-                VehicleHeader(isFloating: true)
-                    .padding(.horizontal, DS.pagePadding)
-            }
-            .transition(.opacity)
-        } else {
-            column(proxy, isWide: false)
-        }
-    }
-
     /// The page on the left, and on the right whatever of it is worth the room.
     private func wide(_ proxy: GeometryProxy) -> some View {
         HStack(spacing: 0) {
-            column(proxy, isWide: true).frame(width: min(470, proxy.size.width * 0.48))
+            column(isWide: true).frame(width: min(470, proxy.size.width * 0.48))
             side.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func column(_ proxy: GeometryProxy, isWide: Bool) -> some View {
-        Group {
-            if let status = environment.status, environment.isLiveCharging, !environment.isLiveDriving {
-                let compact = proxy.size.height < 640
-                // The charge fill uses only the viewport below the pinned header.
-                GeometryReader { viewport in
-                    ScrollView {
-                        ChargingNow(
-                            status: status, isWide: isWide, chart: environment.chargeChart,
-                            compact: compact, bottomInset: proxy.safeAreaInsets.bottom
-                        )
-                        .padding(.top, compact ? 6 : 14)
-                        .frame(minHeight: viewport.size.height, alignment: .top)
-                    }
-                    .clipped()
-                    .chargeBackground(
-                        tone: status.isFastCharging ? .fast : .charge,
-                        bottomInset: proxy.safeAreaInsets.bottom
-                    )
-                }
-            } else {
-                ScrollViewReader { scrollProxy in
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            Color.clear.frame(height: 0).id("vehicle-top")
-                            page(isWide: isWide).padding(.top, 14)
-                        }
-                    }
-                    .onChange(of: shell.scrollToTopCount[.vehicle]) { _, _ in
-                        withAnimation(reduceMotion ? nil : DS.stateAnimation) {
-                            scrollProxy.scrollTo("vehicle-top", anchor: .top)
-                        }
-                    }
+    private func column(isWide: Bool) -> some View {
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 0).id("vehicle-top")
+                    page(isWide: isWide).padding(.top, 14)
                 }
             }
+            .onChange(of: shell.scrollToTopCount[.vehicle]) { _, _ in
+                withAnimation(reduceMotion ? nil : DS.stateAnimation) {
+                    scrollProxy.scrollTo("vehicle-top", anchor: .top)
+                }
+            }
+            .onChange(of: environment.isLiveCharging) { scrollProxy.scrollTo("vehicle-top", anchor: .top) }
+            .onChange(of: environment.isLiveDriving) { scrollProxy.scrollTo("vehicle-top", anchor: .top) }
         }
         .refreshable { await refresh() }
         .pinnedPageHeader {
@@ -209,7 +146,9 @@ struct VehicleNowView: View {
     @ViewBuilder private func page(isWide: Bool) -> some View {
         if let status = environment.status {
             if environment.isLiveDriving {
-                DrivingNow(status: status)
+                DrivingNow(status: status, isWide: isWide) { cover = .liveMap }
+            } else if environment.isLiveCharging {
+                ChargingNow(status: status, isWide: isWide, chart: environment.chargeChart)
             } else {
                 ParkedNow(
                     status: status, history: history, isWide: isWide,
@@ -235,16 +174,13 @@ struct VehicleNowView: View {
             DrivingMap(status: status) { cover = .liveMap }.ignoresSafeArea()
         } else if let status = environment.status, environment.isLiveCharging {
             let chart = environment.chargeChart
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    if let projection = chart.projection, !projection.isComplete {
-                        ChargeMilestones(projection: projection)
-                    }
-                    ChargeOutlook(status: status, chart: chart, height: 320)
+            DetailPage {
+                if chart.isDrawable {
+                    ChargeOutlook(status: status, chart: chart, height: 300)
+                } else {
+                    GlassCard { ChartNeedsMoreHistory(needs: "a few more readings") }
                 }
-                .padding(32)
             }
-            .background { DS.surface.ignoresSafeArea() }
         } else if let coordinate = parkedAt {
             BesideMap(
                 coordinate: coordinate,
@@ -274,7 +210,6 @@ struct VehicleNowView: View {
             }
             .buttonStyle(.plain)
             .padding(.vertical, -8)
-            .padding(.horizontal, environment.isLiveDriving ? DS.pagePadding : 0)
             .accessibilityHint("Opens Settings")
             .accessibilityIdentifier("demo-banner")
         }

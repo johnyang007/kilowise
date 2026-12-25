@@ -42,6 +42,9 @@ final class ScreenshotCaptureTests: XCTestCase {
         app = open("vehicle-now-screen", "-ui-demo-charging")
         expect("charge-forecast-chart", in: app)
         try capture("charging", in: directory)
+        app = open("vehicle-now-screen", "-ui-demo-charging-slow")
+        expect("charge-completion", in: app)
+        try capture("charging-ac", in: directory)
 
         app = open("vehicle-now-screen", "-ui-demo-driving")
         expect("hero-live-map", in: app)

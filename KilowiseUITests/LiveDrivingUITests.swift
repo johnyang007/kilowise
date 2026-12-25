@@ -10,7 +10,10 @@ final class LiveDrivingUITests: XCTestCase {
         }
         XCTAssertEqual(expect("self-driving-badge", in: app).label, "Full Self-Driving engaged")
 
-        expect("hero-live-map", in: app).tap()
+        let map = expect("hero-live-map", in: app)
+        XCTAssertLessThanOrEqual(expect("vehicle-power", in: app).frame.maxY, map.frame.minY)
+        XCTAssertLessThanOrEqual(map.frame.maxY, expect("live-drive-totals", in: app).frame.minY)
+        map.tap()
         expect("live-map-screen", in: app, "The map leads to the map")
         expect("live-map-readout", in: app)
         expect("live-map-follow", in: app)

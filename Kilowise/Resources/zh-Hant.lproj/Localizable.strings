@@ -733,3 +733,5 @@
 "Year view" = "全年檢視";
 "Next period" = "下一時段";
 "No activity on this day" = "這天沒有行程或充電紀錄";
+"This charge" = "本次充電";
+"Observed range gain: %@" = "本次觀測期間續航增加 %@";

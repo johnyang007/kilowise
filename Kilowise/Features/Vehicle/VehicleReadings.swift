@@ -112,7 +112,8 @@ struct ChargeHeadline: Equatable {
 
     init?(projection: ChargeProjection?, now: Date = .now, locale: Locale = AppText.locale) {
         guard let projection, !projection.isComplete, let completes = projection.completesAt else { return nil }
-        let time = completes.appFormatted(date: .omitted, time: .shortened)
+        let sameDay = Calendar.current.isDate(completes, inSameDayAs: now)
+        let time = completes.appFormatted(date: sameDay ? .omitted : .abbreviated, time: .shortened)
         let limit = Int(projection.limit.rounded())
         title = limit >= 100 ? locale.appFormat("Full at %@.", time) : locale.appFormat("%1$@%% at %2$@.", "\(limit)", time)
         let remaining = completes.timeIntervalSince(now)

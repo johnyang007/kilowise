@@ -150,8 +150,6 @@ struct VehicleHeader: View {
     @Environment(\.locale) private var locale
     /// Said instead of the state and its age.
     var caption: String?
-    /// Over a map, where each half needs a surface of its own to be read on.
-    var isFloating = false
     /// Shortcut to tyres when the page does not already show a tyre row.
     var onOpenTyres: (() -> Void)? = nil
 
@@ -190,34 +188,17 @@ struct VehicleHeader: View {
 
     @ViewBuilder private func name(_ item: VehicleSwitcherItem, count: Int, now: Date) -> some View {
         let caption = caption ?? item.caption(now: now, locale: locale)
-        let label = Group {
-            if isFloating {
-                HStack(spacing: 8) {
-                    title(item.name, opens: count > 1)
-                    if item.isLive { LiveDot(tone: item.liveTone, size: 7) }
-                    if let caption {
-                        Text(item.isLive ? locale.appString("Live") : caption)
-                            .textRole(.caption)
-                            .foregroundStyle(DS.textSecondary)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .modifier(ShellSurface(shape: .capsule))
-            } else {
-                VStack(alignment: .leading, spacing: 2) {
-                    title(item.name, opens: count > 1)
-                    HStack(spacing: 6) {
-                        if item.isLive { LiveDot(tone: item.liveTone, size: 7) }
-                        if let caption { Text(caption).textRole(.caption).foregroundStyle(DS.textSecondary) }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 5)
-                .frame(minHeight: 44)
-                .modifier(ShellSurface(shape: .capsule))
+        let label = VStack(alignment: .leading, spacing: 2) {
+            title(item.name, opens: count > 1)
+            HStack(spacing: 6) {
+                if item.isLive { LiveDot(tone: item.liveTone, size: 7) }
+                if let caption { Text(caption).textRole(.caption).foregroundStyle(DS.textSecondary) }
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 5)
+        .frame(minHeight: 44)
+        .modifier(ShellSurface(shape: .capsule))
         .lineLimit(1)
         .contentTransition(.opacity)
         let value = [item.batteryText, caption].compactMap { $0 }.joined(separator: ", ")

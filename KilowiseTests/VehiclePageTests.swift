@@ -80,39 +80,35 @@ final class VehiclePageTests: XCTestCase {
 
     // MARK: - Charge chart
 
-    func testWaterlineUsesTheWholeBatteryEvenWithALowerLimit() {
-        let battery = ChargePageLayout(height: 600, fraction: 0.7, times: 90, readings: 260)
-        XCTAssertEqual(battery.waterline, 180, accuracy: 0.01)
-        XCTAssertEqual(battery.split, 180, accuracy: 0.01)
-        XCTAssertEqual(battery.height, 600)
+    func testSessionSummaryDistinguishesEstimatedAndObservedStarts() {
+        let late = model(session([(0, 50, 15)]), startedAt: now.addingTimeInterval(-7200))
+        XCTAssertEqual(late.startPercent, 30)
+        XCTAssertTrue(late.startIsEstimated)
+        let whole = model(session([(0, 50, 0), (5, 52, 1)]), startedAt: now)
+        XCTAssertEqual(whole.startPercent, 50)
+        XCTAssertFalse(whole.startIsEstimated)
     }
 
-    func testOnlyTheFillExtendsUnderTheTabsAndHomeIndicator() {
-        let battery = ChargePageLayout(height: 500, fraction: 0.7, times: 90, readings: 260, bottomInset: 110)
-        XCTAssertEqual(battery.height, 500)
-        XCTAssertEqual(battery.waterline, 183, accuracy: 0.01)
-        XCTAssertEqual(battery.waterline + battery.fillHeight, 610, accuracy: 0.01)
-        XCTAssertLessThanOrEqual(battery.split + 260, battery.height)
-        let low = ChargePageLayout(height: 500, fraction: 0.09, times: 90, readings: 260, bottomInset: 110)
-        XCTAssertEqual(low.fillHeight, 54.9, accuracy: 0.01)
-        XCTAssertEqual(low.split, 240)
+    func testMissingStartDoesNotPromoteALateReadingToInitialCharge() {
+        let late = model(session([(0, 50, 0)]), startedAt: now.addingTimeInterval(-7200))
+        XCTAssertNil(late.startPercent)
+        XCTAssertNil(model(session([])).startPercent)
     }
 
-    func testReadingsCanCrossTheWaterlineWithoutMovingIt() {
-        let low = ChargePageLayout(height: 500, fraction: 0.1, times: 120, readings: 260)
-        XCTAssertEqual(low.waterline, 450, accuracy: 0.01)
-        XCTAssertEqual(low.split, 240)
-        let high = ChargePageLayout(height: 500, fraction: 0.99, times: 40, readings: 260)
-        XCTAssertEqual(high.waterline, 5, accuracy: 0.01)
-        XCTAssertEqual(high.split, 40)
-        XCTAssertEqual(high.height, 500)
+    func testOvernightChargeEndsAtTheActualLimitTime() throws {
+        let projection = ChargeProjection(start: now, level: 12, limit: 90, initialRate: 7, shape: .flat)
+        let chart = model(session([(0, 12, 0)]), projection: projection)
+        let last = try XCTUnwrap(chart.forecast.last)
+        XCTAssertEqual(last.percent, 90)
+        XCTAssertEqual(last.date, projection.completesAt)
+        XCTAssertLessThanOrEqual(chart.forecast.count, 74)
     }
 
-    func testBatteryOnlyNeedsToScrollIfItsContentsCannotFit() {
-        let tall = ChargePageLayout(height: 340, fraction: 0.41, times: 140, readings: 300)
-        XCTAssertEqual(tall.height, 440)
-        XCTAssertEqual(tall.split, 140)
-        XCTAssertEqual(tall.waterline, 259.6, accuracy: 0.01)
+    func testCompleteAndShortChargesHaveNoPhantomForecast() {
+        let done = ChargeProjection(start: now, level: 80, limit: 80, initialRate: 0, shape: .flat)
+        XCTAssertTrue(model(session([]), projection: done).forecast.isEmpty)
+        let brief = ChargeProjection(start: now, level: 79, limit: 80, initialRate: 90, shape: .flat)
+        XCTAssertEqual(model(session([]), projection: brief).forecast.map(\.date), [now, brief.completesAt!])
     }
 
     private func session(_ readings: [(minutes: Double, level: Double, energy: Double)]) -> LiveChargeSession {

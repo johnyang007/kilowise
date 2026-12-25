@@ -71,9 +71,28 @@ struct ChargeChartModel: Equatable {
         self.began = began
         self.now = start
         self.projection = projection
-        forecast = (projection?.isComplete == false ? projection : nil)?.curve(through: 6 * 3_600).map {
-            Point(id: 10_000 + $0.id, date: $0.date, percent: $0.percent, power: $0.power)
-        } ?? []
+        // A wall-box session may last all night. Sample the full interval with a
+        // bounded point count and put the last point at the precise ETA.
+        if let projection, !projection.isComplete, let end = projection.completesAt {
+            let duration = end.timeIntervalSince(projection.start)
+            let step = max(300, duration / 72)
+            var points = projection.curve(through: duration, step: step)
+                .filter { $0.date < end && $0.percent < projection.limit }
+                .map { Point(id: 10_000 + $0.id, date: $0.date, percent: $0.percent, power: $0.power) }
+            points.append(Point(id: 10_000 + points.count, date: end, percent: projection.limit,
+                                power: projection.power(at: projection.limit)))
+            forecast = points
+        } else {
+            forecast = []
+        }
+    }
+
+    var startIsEstimated: Bool { !inferred.isEmpty }
+
+    var startPercent: Double? {
+        if let estimate = inferred.first { return estimate.percent }
+        guard let first = observed.first, let began, abs(first.date.timeIntervalSince(began)) <= 60 else { return nil }
+        return first.percent
     }
 
     /// One reading is a dot, not a line; a forecast alone is worth drawing.
@@ -122,17 +141,26 @@ struct ChargeChartModel: Equatable {
 struct InteractiveChargeChart: View {
     @Environment(\.locale) private var locale
     let model: ChargeChartModel
-    var height: CGFloat? = nil
+    let height: CGFloat
+    @Binding var milestone: ChargeProjection.Milestone?
     @State private var selected: Date?
 
-    private var reading: ChargeChartModel.Reading? { selected.flatMap(model.reading) }
+    private var reading: ChargeChartModel.Reading? {
+        if let milestone {
+            return .init(date: milestone.date, percent: milestone.percent,
+                         power: model.projection?.power(at: milestone.percent), isForecast: true)
+        }
+        return selected.flatMap(model.reading)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             caption
             chart
         }
-        .sensoryFeedback(.selection, trigger: reading?.date) { old, new in old != nil && new != nil }
+        .onChange(of: selected) { if selected != nil { milestone = nil } }
+        .onChange(of: milestone?.percent) { if milestone != nil { selected = nil } }
+        .sensoryFeedback(.selection, trigger: selected) { old, new in old != nil && new != nil }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hero-charge-forecast")
     }
@@ -142,7 +170,8 @@ struct InteractiveChargeChart: View {
     private var caption: some View {
         ZStack(alignment: .leading) {
             HStack(spacing: 14) {
-                key("Measured", tone: .charge, isDashed: false)
+                if !model.inferred.isEmpty { key("Estimated", tone: .neutral, isDashed: true) }
+                if !model.observed.isEmpty { key("Measured", tone: .charge, isDashed: false) }
                 if !model.forecast.isEmpty { key("Forecast", tone: .live, isDashed: true) }
             }
             .opacity(reading == nil ? 1 : 0)
@@ -173,7 +202,7 @@ struct InteractiveChargeChart: View {
 
     private var chart: some View {
         Chart {
-            line(model.inferred, series: "before", tone: .charge, style: .init(lineWidth: 2, lineCap: .round, dash: [1, 4]))
+            line(model.inferred, series: "before", tone: .neutral, style: .init(lineWidth: 2, lineCap: .round, dash: [1, 4]))
                 .opacity(0.6)
             line(model.observed, series: "measured", tone: .charge, style: .init(lineWidth: 2.5, lineCap: .round))
             line(model.forecast, series: "forecast", tone: .live, style: .init(lineWidth: 2.5, lineCap: .round, dash: [5, 4]))
@@ -223,7 +252,7 @@ struct InteractiveChargeChart: View {
                     .foregroundStyle(DS.textTertiary)
             }
         }
-        .frame(minHeight: height ?? 86, maxHeight: height ?? .infinity)
+        .frame(height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Charge forecast")
         .accessibilityValue(accessibilityValue)
@@ -249,6 +278,7 @@ struct InteractiveChargeChart: View {
 
     private var accessibilityValue: String {
         let time = { (date: Date) in date.appFormatted(date: .omitted, time: .shortened) }
+        if let reading { return describe(reading) }
         var parts: [String] = []
         if let began = model.began { parts.append(locale.appFormat("plugged in at %@", time(began))) }
         if let latest = model.observed.last {
