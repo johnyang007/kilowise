@@ -42,7 +42,7 @@ final class ScreenshotCaptureTests: XCTestCase {
         app = open("vehicle-now-screen", "-ui-demo-charging")
         expect("charge-forecast-chart", in: app)
         try capture("charging", in: directory)
-        app = open("vehicle-now-screen", "-ui-demo-charging-slow")
+        app = open("vehicle-now-screen", "-ui-demo-charging", "-ui-demo-charging-slow")
         expect("charge-completion", in: app)
         try capture("charging-ac", in: directory)
 
@@ -75,7 +75,11 @@ final class ScreenshotCaptureTests: XCTestCase {
         speed.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
         expect("drive-time-clear", in: app)
         try capture("drive-selected", in: directory)
-        if !isPad { goBack(in: app) }
+        if !isPad {
+            expect("dismiss-button", in: app).tap()
+            XCTAssertTrue(waitUntil { !self.element("drive-detail-screen", in: app).exists })
+            XCTAssertTrue(waitUntil { self.element("activity-search", in: app).isHittable })
+        }
 
         chooseScope("charges", in: app)
         XCTAssertTrue(first("charge-card-", in: app).waitForExistence(timeout: 10))
