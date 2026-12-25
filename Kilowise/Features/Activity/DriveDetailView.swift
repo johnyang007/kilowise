@@ -120,8 +120,10 @@ struct DriveDetailView: View {
             SessionArc(start: startLevel, end: endLevel, tone: .live)
             if preview != nil, errorMessage == nil {
                 SkeletonCard(height: 240)
-            } else if let timeline {
-                Hairline()
+            }
+        }
+        if preview == nil, let timeline {
+            GlassCard(spacing: 2) {
                 DriveTimelineChart(timeline: timeline, selection: $selection)
             }
         }
@@ -520,14 +522,14 @@ private struct DriveTimelineChart: View {
                     HStack {
                         Button(action: { selection = first }) {
                             Text(verbatim: first.axisTime)
-                                .frame(minHeight: 44)
+                                .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(.rect)
                         }
                         if last.date != first.date {
                             Spacer(minLength: 6)
                             Button(action: { selection = last }) {
                                 Text(verbatim: last.axisTime)
-                                    .frame(minHeight: 44)
+                                    .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(.rect)
                             }
                         }
@@ -537,16 +539,20 @@ private struct DriveTimelineChart: View {
                     .foregroundStyle(DS.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .padding(.leading, stacked ? 0 : labelWidth - 24)
-                    .padding(.trailing, stacked ? 0 : rangeWidth - 24)
+                    .padding(.leading, stacked ? 0 : labelWidth + gap - 22)
+                    .padding(.trailing, stacked ? 0 : rangeWidth + gap - 22)
                 }
             }
             .sensoryFeedback(.selection, trigger: selection?.index) { old, new in old != nil && new != nil }
         }
     }
 
-    private let labelWidth: CGFloat = 100
-    private let rangeWidth: CGFloat = 40
+    // Anchor both columns to the plot. A short label or a changed cursor
+    // value must never change the time coordinate under the finger.
+    @ScaledMetric(relativeTo: .caption2) private var labelWidth: CGFloat = 76
+    @ScaledMetric(relativeTo: .caption2) private var rangeWidth: CGFloat = 32
+    private let gap: CGFloat = 8
+    private let laneHeight: CGFloat = 52
     private var stacked: Bool { typeSize >= .xxLarge }
 
     private func row(_ series: TelemetrySeries, _ summary: TelemetrySeries.Summary) -> some View {
@@ -560,21 +566,28 @@ private struct DriveTimelineChart: View {
             "Low %1$@ · Average %2$@ · High %3$@",
             series.text(summary.minimum), series.text(summary.average), series.text(summary.maximum)
         )
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: gap))
         return layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(locale.appString(series.title)).textRole(.caption).foregroundStyle(DS.textPrimary)
+            VStack(alignment: stacked ? .leading : .trailing, spacing: 3) {
+                Text(locale.appString(series.title))
+                    .textRole(.caption)
+                    .foregroundStyle(DS.textPrimary)
                 Text(selection == nil ? (stacked ? description : average) : reading)
                     .textRole(.micro)
+                    .monospacedDigit()
                     .foregroundStyle(selection == nil ? DS.textSecondary : series.tone.text)
             }
-            .frame(width: stacked ? nil : labelWidth, alignment: .leading)
+            .multilineTextAlignment(stacked ? .leading : .trailing)
+            .minimumScaleFactor(stacked ? 1 : 0.82)
+            .lineLimit(stacked ? nil : 2)
+            .frame(width: stacked ? nil : labelWidth, alignment: stacked ? .leading : .trailing)
             .fixedSize(horizontal: false, vertical: true)
             plot(series, summary, sample: sample)
             if !stacked {
-                VStack(alignment: .trailing, spacing: 6) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(ValueFormatting.number(summary.maximum, unit: "", digits: series.digits))
                     if summary.minimum != summary.maximum {
+                        Spacer(minLength: 0)
                         Text(ValueFormatting.number(summary.minimum, unit: "", digits: series.digits))
                     }
                 }
@@ -582,7 +595,8 @@ private struct DriveTimelineChart: View {
                 .foregroundStyle(DS.textTertiary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .frame(width: rangeWidth, alignment: .trailing)
+                .monospacedDigit()
+                .frame(width: rangeWidth, height: laneHeight - 4, alignment: .leading)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -603,23 +617,43 @@ private struct DriveTimelineChart: View {
     private func plot(_ series: TelemetrySeries, _ summary: TelemetrySeries.Summary, sample: ChartSample?) -> some View {
         GeometryReader { geometry in
             let size = geometry.size
-            let height = size.height - 12
             let span = summary.maximum - summary.minimum
-            let y = { (v: Double) in span > 0 ? 6 + height * (summary.maximum - v) / span : size.height / 2 }
+            let y = { (v: Double) in span > 0 ? 8 + (size.height - 16) * (summary.maximum - v) / span : size.height / 2 }
+            let x = { (date: Date) in size.width * timeline.fraction(of: date) }
+            let crossesZero = series.id == "power" && summary.minimum < 0 && summary.maximum > 0
+            let line = Path { path in
+                // Thinning retains peaks, which may exclude either endpoint.
+                guard let first = series.samples.first, let last = series.samples.last else { return }
+                path.move(to: CGPoint(x: x(first.date), y: y(first.value)))
+                for point in series.drawn {
+                    path.addLine(to: CGPoint(x: x(point.date), y: y(point.value)))
+                }
+                path.addLine(to: CGPoint(x: x(last.date), y: y(last.value)))
+            }
             ZStack(alignment: .topLeading) {
-                ForEach(0...4, id: \.self) { tick in
-                    Rectangle().fill(DS.hairline).frame(width: 1).offset(x: size.width * CGFloat(tick) / 4)
-                }
-                Path { path in
-                    // Thinning retains peaks, which may exclude either endpoint.
-                    guard let first = series.samples.first, let last = series.samples.last else { return }
-                    path.move(to: CGPoint(x: size.width * timeline.fraction(of: first.date), y: y(first.value)))
-                    for sample in series.drawn {
-                        path.addLine(to: CGPoint(x: size.width * timeline.fraction(of: sample.date), y: y(sample.value)))
+                Path { grid in
+                    for tick in 1...3 {
+                        let position = size.width * CGFloat(tick) / 4
+                        grid.move(to: CGPoint(x: position, y: 2))
+                        grid.addLine(to: CGPoint(x: position, y: size.height - 2))
                     }
-                    path.addLine(to: CGPoint(x: size.width * timeline.fraction(of: last.date), y: y(last.value)))
                 }
-                .stroke(series.tone.fill, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                .stroke(DS.hairline, style: StrokeStyle(lineWidth: 0.75, dash: [2, 3]))
+                if crossesZero {
+                    Rectangle().fill(DS.textTertiary.opacity(0.4)).frame(height: 1).offset(y: y(0))
+                }
+                if let first = series.samples.first, let last = series.samples.last, last.date > first.date {
+                    Path { area in
+                        area.addPath(line)
+                        let bottom = crossesZero ? y(0) : size.height - 4
+                        area.addLine(to: CGPoint(x: x(last.date), y: bottom))
+                        area.addLine(to: CGPoint(x: x(first.date), y: bottom))
+                        area.closeSubpath()
+                    }
+                    .fill(LinearGradient(colors: [series.tone.fill.opacity(0.2), series.tone.fill.opacity(0.035)],
+                                         startPoint: .top, endPoint: .bottom))
+                }
+                line.stroke(series.tone.fill, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                 if series.samples.count == 1, let sample = series.samples.first {
                     Circle().fill(series.tone.fill).frame(width: 6, height: 6)
                         .position(x: size.width * timeline.fraction(of: sample.date), y: y(sample.value))
@@ -645,7 +679,7 @@ private struct DriveTimelineChart: View {
                 selection = moment
             })
         }
-        .frame(height: 48)
+        .frame(height: laneHeight)
     }
 }
 

@@ -65,6 +65,16 @@ final class ScreenshotCaptureTests: XCTestCase {
         first("drive-card-", in: app).tap()
         expect("drive-route-map", in: app, timeout: 15)
         try capture("drive-detail", in: directory, settling: 6)
+        let speed = expect("telemetry-chart-speed", in: app)
+        if !isPad {
+            let start = speed.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -125)),
+                        withVelocity: .slow, thenHoldForDuration: 0.4)
+        }
+        try capture("drive-changes", in: directory)
+        speed.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+        expect("drive-time-clear", in: app)
+        try capture("drive-selected", in: directory)
         if !isPad { goBack(in: app) }
 
         chooseScope("charges", in: app)

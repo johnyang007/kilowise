@@ -87,6 +87,15 @@ final class ActivityUITests: XCTestCase {
             expect("telemetry-chart-\($0)", in: app)
         }
         let speed = scrollClear(to: "telemetry-chart-speed", in: app)
+        // The first third of the row now reaches into the plot, even with the
+        // average visible. Selecting a reading must not move the time axis.
+        let initialFrame = speed.frame
+        speed.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.5)).tap()
+        let firstSelection = expect("drive-time-clear", in: app)
+        XCTAssertEqual(map.value as? String, firstSelection.value as? String)
+        XCTAssertEqual(speed.frame.width, initialFrame.width, accuracy: 1)
+        firstSelection.tap()
+        XCTAssertTrue(waitUntil { !firstSelection.exists })
         let left = speed.coordinate(withNormalizedOffset: CGVector(dx: 0.43, dy: 0.5))
         let right = speed.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
         left.press(forDuration: 0.15, thenDragTo: right, withVelocity: .slow, thenHoldForDuration: 0.3)
