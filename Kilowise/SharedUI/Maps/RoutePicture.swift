@@ -166,7 +166,7 @@ enum RoutePicture {
             // thumbnail would bury the road it follows.
             let weight = min(max(size.height / 46, 1.8), 3.5)
             let line = UIColor(Tone.live.fill).resolvedColor(with: traits)
-            UIColor.black.withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.45 : 0.18).setStroke()
+            UIColor(DS.surface).resolvedColor(with: traits).withAlphaComponent(0.85).setStroke()
             path.lineWidth = weight + 2.5
             path.stroke()
             line.setStroke()

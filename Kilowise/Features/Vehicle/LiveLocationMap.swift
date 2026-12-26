@@ -43,7 +43,7 @@ struct LiveLocationMap: View {
                 // Under the coloured line, so the route reads against both a pale
                 // and a dark map without either being tinted to suit it.
                 MapPolyline(line)
-                    .stroke(.black.opacity(0.18), style: .init(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                    .stroke(DS.surface.opacity(0.85), style: .init(lineWidth: 6, lineCap: .round, lineJoin: .round))
                 MapPolyline(line)
                     .stroke(
                         Tone.live.fill,

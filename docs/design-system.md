@@ -57,10 +57,11 @@ Swipe across the header of Now to change cars, or tap the name for the list. Whi
 | Token 名称 | Dark（填充与文字同色） | Light 填充 | Light 文字 | 语义用途 |
 | :--- | :--- | :--- | :--- | :--- |
 | `chargeGreen` | `#30D158` | `#16A34A` | `#166534` | 充电进度、家充、健康电池、动能回收 |
-| `electricBlue` | `#38BDF8` | `#376FDE` | `#2654AC` | 实时行驶、足迹航迹线、主要交互高亮 |
+| `electricBlue` | `#52C8FF` | `#0080FF` | `#005BD8` | 实时行驶、足迹航迹线、主要交互高亮 |
 | `superchargeAmber` | `#FF9F0A` | `#D97706` | `#92400E` | 直流快充/超充、哨兵开启、胎压告警 |
 | `alertRed` | `#FF5147` | `#DC2626` | `#B91C1C` | 仅用于真实告警（低电量、未锁车） |
 
+- 行程卡用不透明蓝色渐变承载白字。浅色模式从 `#1559EC` 到 `#0075C9`，深色模式从 `#1955CF` 到 `#006BB5`。地图、缩略图和行程曲线共用 `Tone.live.fill`，底部导航选中背景用 `Tone.live.wash`。修改轨迹样式时同步更新 `RouteSnapshotCache.version`。
 - **对比度**：以上文字色在所有卡片表面和 12% 同色浅底胶囊上都不低于 4.5:1。新增配色要先算过再用。
 - **不只靠颜色**：告警必须同时有图标或文字，例如胎压告警要写出「左前」，不能只变色。
 

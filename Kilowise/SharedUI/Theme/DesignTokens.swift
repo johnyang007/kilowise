@@ -44,8 +44,13 @@ enum Palette {
 
     static let chargeGreenFill = ColorToken(dark: 0x30D158, light: 0x16A34A)
     static let chargeGreenText = ColorToken(dark: 0x30D158, light: 0x166534)
-    static let electricBlueFill = ColorToken(dark: 0x38BDF8, light: 0x376FDE)
-    static let electricBlueText = ColorToken(dark: 0x38BDF8, light: 0x2654AC)
+    static let electricBlueFill = ColorToken(dark: 0x52C8FF, light: 0x0080FF)
+    static let electricBlueText = ColorToken(dark: 0x52C8FF, light: 0x005BD8)
+
+    // Opaque stops keep the white trip details legible even where cards overlap.
+    static let driveCardStart = ColorToken(dark: 0x1955CF, light: 0x1559EC)
+    static let driveCardEnd = ColorToken(dark: 0x006BB5, light: 0x0075C9)
+
     static let superchargeAmberFill = ColorToken(dark: 0xFF9F0A, light: 0xD97706)
     static let superchargeAmberText = ColorToken(dark: 0xFF9F0A, light: 0x92400E)
     static let alertRedFill = ColorToken(dark: 0xFF5147, light: 0xDC2626)

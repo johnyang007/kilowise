@@ -295,7 +295,7 @@ final class RouteSnapshotCache {
     static let shared = RouteSnapshotCache(coordinator: .shared)
 
     /// Bumped whenever the thumbnail visual styling changes so stale bitmaps are ignored.
-    nonisolated static let version = 1
+    nonisolated static let version = 2
 
     private let memory: NSCache<NSString, UIImage>
     private let disk: RouteThumbnailDiskStore

@@ -99,7 +99,7 @@ struct ShellBar<Action: View>: View {
             .frame(minWidth: isInline ? 74 : 44, maxWidth: isWide ? nil : .infinity, minHeight: isInline ? 44 : 52)
             .background {
                 if isSelected {
-                    Capsule().fill(DS.textPrimary.opacity(0.085)).matchedGeometryEffect(id: "page", in: namespace)
+                    Capsule().fill(Tone.live.wash).matchedGeometryEffect(id: "page", in: namespace)
                 }
             }
             .contentShape(.capsule)

@@ -77,6 +77,21 @@ final class DesignTokenTests: XCTestCase {
         }
     }
 
+    func testDrivingCardGradientKeepsWhiteLabelsReadable() {
+        for appearance in Appearance.allCases {
+            for stop in [Palette.driveCardStart, Palette.driveCardEnd] {
+                XCTAssertGreaterThanOrEqual(contrast([1, 1, 1], channels(stop, appearance)), 4.5)
+            }
+        }
+    }
+
+    func testDrivingBarIsVisibleAgainstItsTrack() {
+        for appearance in Appearance.allCases {
+            let ratio = contrast(channels(Tone.live.fillToken, appearance), channels(Palette.surfaceTrack, appearance))
+            XCTAssertGreaterThanOrEqual(ratio, 3)
+        }
+    }
+
     /// Bars and lines are graphics, which need 3:1 rather than 4.5:1.
     func testFillsStandOutFromTheCardTheySitOn() {
         for appearance in Appearance.allCases {

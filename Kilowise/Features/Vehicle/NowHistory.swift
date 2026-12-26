@@ -138,12 +138,14 @@ struct ActivityLine: View {
     let expanded: Bool
     let overlaps: Bool
 
-    private var ink: Color {
-        switch tone {
-        case .live: Color(red: 0.14, green: 0.28, blue: 0.56)
-        case .fast: Color(red: 0.56, green: 0.25, blue: 0.07)
-        default: Color(red: 0.06, green: 0.36, blue: 0.30)
+    private var cardColors: [Color] {
+        if tone == .live {
+            return [Palette.driveCardStart.color, Palette.driveCardEnd.color]
         }
+        let ink = tone == .fast
+            ? Color(red: 0.56, green: 0.25, blue: 0.07)
+            : Color(red: 0.06, green: 0.36, blue: 0.30)
+        return [ink, ink, ink.opacity(0.83)]
     }
 
     var body: some View {
@@ -190,7 +192,7 @@ struct ActivityLine: View {
         .padding(.horizontal, 14)
         .padding(.vertical, expanded ? 16 : 10)
         .background {
-            shape.fill(LinearGradient(colors: [ink, ink, ink.opacity(0.83)], startPoint: .bottomLeading, endPoint: .topTrailing))
+            shape.fill(LinearGradient(colors: cardColors, startPoint: .bottomLeading, endPoint: .topTrailing))
                 .padding(.bottom, -overlap)
                 .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
         }

@@ -484,7 +484,7 @@ struct VehicleMarker: View {
     var body: some View {
         ZStack {
             Circle().fill(tone.fill.opacity(0.25)).frame(width: 34, height: 34)
-            Circle().fill(.white).frame(width: 18, height: 18)
+            Circle().fill(DS.surface).frame(width: 18, height: 18)
             if let heading {
                 Image(systemName: "location.north.fill")
                     .font(.system(size: 11, weight: .bold))
