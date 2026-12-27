@@ -99,7 +99,7 @@ struct CompactTyreWidget: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
+        .accessibilityLabel(Self.accessibilityText(snapshot, locale: locale))
         .accessibilityIdentifier("tyre-card")
     }
 
@@ -135,9 +135,8 @@ struct CompactTyreWidget: View {
             : "\(snapshot.unit) · \(locale.appFormat("last awake %@", age))"
     }
 
-    private var accessibilityText: String {
-        guard let snapshot else { return locale.appString("No tyre readings yet") }
-        return Self.summary(snapshot, locale: locale)
+    static func accessibilityText(_ snapshot: TyreSnapshot?, locale: Locale) -> String {
+        snapshot.map { summary($0, locale: locale) } ?? locale.appString("No tyre readings yet")
     }
 
     static func summary(_ snapshot: TyreSnapshot, locale: Locale) -> String {

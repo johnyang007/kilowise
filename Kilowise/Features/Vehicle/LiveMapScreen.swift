@@ -238,6 +238,7 @@ private struct LiveInstruments: View {
                 }
                 .overviewCard(.live, symbol: "speedometer")
                 GlassCard { LiveMetricGrid(metrics: metrics) }
+                CompactTyreWidget(snapshot: environment.tyreSnapshot, showsDisclosure: false)
                 charts
             }
             .padding(.horizontal, DS.pagePadding)

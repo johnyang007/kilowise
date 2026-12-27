@@ -3,6 +3,7 @@ import SwiftUI
 /// The car moving: where, how fast, how hard, how far.
 struct DrivingNow: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(ShellModel.self) private var shell
     @Environment(\.locale) private var locale
     let status: VehicleStatus
     let isWide: Bool
@@ -42,6 +43,7 @@ struct DrivingNow: View {
                     .pageMap(cornerRadius: DS.cardRadius)
             }
             totals
+            tyres
         }
         .padding(.horizontal, DS.pagePadding)
         .padding(.bottom, DS.cardSpacing)
@@ -81,6 +83,19 @@ struct DrivingNow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("live-drive-totals")
+    }
+
+    /// All four, warned about or not: pressures climb as the tyres warm, and a
+    /// slow leak shows here before the car flags it.
+    private var tyres: some View {
+        let snapshot = environment.tyreSnapshot
+        return Button { shell.open(AppRoute.tyres) } label: { CompactTyreWidget(snapshot: snapshot) }
+            .buttonStyle(TapOnlyButtonStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(CompactTyreWidget.accessibilityText(snapshot, locale: locale))
+            .accessibilityHint("Opens the tyre pressures")
+            .accessibilityIdentifier("tyre-card")
     }
 }
 

@@ -24,11 +24,22 @@ final class LiveDrivingUITests: XCTestCase {
         app.segmentedControls.buttons["Instruments"].tap()
         expect("live-instruments", in: app)
         expect("vehicle-speed", in: app)
+        scroll(to: "tyre-card", in: app)
         scroll(to: "live-chart-speed", in: app)
         scroll(to: "live-chart-power", in: app)
 
         expect("live-map-close", in: app).tap()
         expect("driving-hero-card", in: app)
+    }
+
+    func testTyrePressuresAreShownWhileDriving() {
+        let app = launchDemo("-ui-demo-driving")
+        expect("driving-hero-card", in: app)
+        let card = scrollClear(to: "tyre-card", in: app)
+        XCTAssertTrue(card.label.contains("Front left"), card.label)
+        XCTAssertTrue(card.label.contains("Rear right"), card.label)
+        card.tap()
+        expect("tyre-pressure-screen", in: app)
     }
 
     func testAMovingCarStillSaysWhatIsWrong() {
