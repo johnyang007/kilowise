@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Both lists, finding something in them, and the page behind each row.
@@ -142,6 +143,41 @@ final class ActivityUITests: XCTestCase {
         XCTAssertTrue(waitUntil(20) { share.isEnabled }, "The card waits for its map")
         share.tap()
         expectShareSheet(in: app)
+    }
+
+    func testDriveDetailSheetPullsBetweenHalfAndFullScreenAndResizesMap() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "Bottom sheet detents apply to compact phone sheets")
+        let app = launchActivity()
+        openFirstDrive(app)
+        let map = expect("drive-route-map", in: app)
+        let window = app.windows.firstMatch.frame
+        let fullHeight = map.frame.height
+        let fullMinY = map.frame.minY
+        XCTAssertGreaterThan(fullHeight, 160)
+
+        // Pull down directly from the map area to snap the sheet to half screen without opening the full-screen map.
+        let pullDownStart = map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        let pullDownEnd = pullDownStart.withOffset(CGVector(dx: 0, dy: window.height * 0.42))
+        pullDownStart.press(forDuration: 0.1, thenDragTo: pullDownEnd, withVelocity: .slow, thenHoldForDuration: 0.25)
+
+        XCTAssertFalse(element("drive-route-screen", in: app).exists, "Dragging on the map moves the sheet instead of opening full screen")
+        XCTAssertTrue(element("drive-detail-screen", in: app).exists, "Pulling down stops at the middle detent")
+        XCTAssertTrue(waitUntil {
+            map.exists && map.frame.minY > fullMinY + 120 && map.frame.height < fullHeight * 0.72
+        }, "Map should move down and shrink at the half-screen detent (full: \(fullHeight), now: \(map.frame.height))")
+        let halfHeight = map.frame.height
+        let halfMinY = map.frame.minY
+
+        // Pull back up from the map area to restore full screen and grow the map again.
+        let pullUpStart = map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let pullUpEnd = pullUpStart.withOffset(CGVector(dx: 0, dy: -window.height * 0.42))
+        pullUpStart.press(forDuration: 0.1, thenDragTo: pullUpEnd, withVelocity: .slow, thenHoldForDuration: 0.2)
+
+        XCTAssertFalse(element("drive-route-screen", in: app).exists)
+        XCTAssertTrue(waitUntil {
+            map.exists && map.frame.minY < halfMinY - 120 && map.frame.height > halfHeight * 1.4
+        }, "Map should expand back to full height when pulled up (half: \(halfHeight), now: \(map.frame.height))")
+        XCTAssertEqual(map.frame.height, fullHeight, accuracy: 8)
     }
 
     func testAChargeHasItsCurveAndItsCard() {

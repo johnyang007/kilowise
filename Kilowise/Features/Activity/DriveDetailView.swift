@@ -1,15 +1,22 @@
 import MapKit
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct DriveDetailView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var context
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let driveID: Int
     /// Beside the list on a wide window, where there is no navigation bar to hold
     /// the share button.
     var isEmbedded = false
+    /// Active sheet detent when presented in `ActivitySheet`, so the map adapts
+    /// between half-screen and full-screen even when UIKit keeps full layout bounds.
+    var sheetDetent: PresentationDetent?
+    /// Height of the host window when presented in `ActivitySheet`.
+    var sheetWindowHeight: CGFloat = 0
     @State private var detail: DriveDetailDTO?
     @State private var route: [CoordinateDTO] = []
     @State private var timeline: DriveTimeline?
@@ -41,15 +48,24 @@ struct DriveDetailView: View {
 
     var body: some View {
         GeometryReader { proxy in
+            let visibleHeight = DriveDetailLayout.visibleHeight(
+                containerHeight: proxy.size.height,
+                globalMinY: proxy.frame(in: .global).minY,
+                windowHeight: sheetWindowHeight,
+                bottomSafeArea: proxy.safeAreaInsets.bottom,
+                isMediumSheet: sheetDetent == .medium
+            )
+            let mapHeight = DriveDetailLayout.mapHeight(visibleHeight: visibleHeight)
             VStack(spacing: 0) {
                 if !route.isEmpty {
                     RouteMap(route: route, selection: $selection) { isShowingRoute = true }
-                        .frame(height: min(340, proxy.size.height * 0.32))
+                        .frame(height: mapHeight)
                         .pageMap(cornerRadius: DS.cardRadius)
                         .padding(.horizontal, DS.pagePadding)
                 }
                 readings
             }
+            .animation(reduceMotion ? nil : DS.stateAnimation, value: mapHeight)
         }
         .pageCanvas()
         .navigationTitle("Drive")
@@ -725,44 +741,438 @@ private extension DriveTimeline.Moment {
     var axisTime: String { date.appFormatted(date: .omitted, time: .shortened) }
 }
 
-/// The route in the page: a picture of the map that opens the full one.
-///
-/// Not movable here. A map that pans inside a scrolling page catches the scroll,
-/// and at this size there is little to look at closely anyway.
+/// Sizing and map-fitting math for `DriveDetailView`, shared between the view
+/// and deterministic tests.
+enum DriveDetailLayout {
+    /// Visible height of the drive detail column.
+    ///
+    /// At `.medium` detent, UIKit may either shrink the view's layout height or
+    /// keep `.large` bounds while shifting the sheet downward; handle both without
+    /// double-shrinking or collapsing during slide-in transitions.
+    static func visibleHeight(
+        containerHeight: CGFloat,
+        globalMinY: CGFloat,
+        windowHeight: CGFloat,
+        bottomSafeArea: CGFloat,
+        isMediumSheet: Bool
+    ) -> CGFloat {
+        guard containerHeight > 0 else { return 0 }
+        guard isMediumSheet else { return containerHeight }
+
+        if windowHeight > 0 {
+            if containerHeight <= windowHeight * 0.55 {
+                return containerHeight
+            }
+            if globalMinY >= 0 {
+                let onScreen = windowHeight - globalMinY - min(max(bottomSafeArea, 0), 44)
+                if onScreen > 120, onScreen <= windowHeight * 0.58 {
+                    return min(containerHeight, onScreen)
+                }
+            }
+            return min(containerHeight * 0.5, windowHeight * 0.44)
+        }
+
+        return containerHeight > 480 ? containerHeight * 0.5 : containerHeight
+    }
+
+    /// Map height proportional to the visible detail area: compact enough in a
+    /// half-screen sheet to keep the summary card visible, and taller at full screen.
+    static func mapHeight(visibleHeight: CGFloat) -> CGFloat {
+        guard visibleHeight > 0 else { return 0 }
+        let proportional = visibleHeight * 0.34
+        let floor = min(120, visibleHeight * 0.42)
+        return min(340, max(floor, proportional)).rounded()
+    }
+
+    /// Bounding map rect around a route, expanded to a street-scale minimum so
+    /// very short drives never over-zoom.
+    static func boundingMapRect(
+        for coordinates: [CLLocationCoordinate2D],
+        minimumMeters: CLLocationDistance = 450
+    ) -> MKMapRect? {
+        guard let first = coordinates.first else { return nil }
+        let origin = MKMapPoint(first)
+        var minX = origin.x
+        var maxX = origin.x
+        var minY = origin.y
+        var maxY = origin.y
+        for coordinate in coordinates.dropFirst() {
+            let point = MKMapPoint(coordinate)
+            minX = min(minX, point.x)
+            maxX = max(maxX, point.x)
+            minY = min(minY, point.y)
+            maxY = max(maxY, point.y)
+        }
+        let centerX = (minX + maxX) / 2
+        let centerY = (minY + maxY) / 2
+        let centerLatitude = MKMapPoint(x: centerX, y: centerY).coordinate.latitude
+        let minSpan = max(minimumMeters, 0) * MKMapPointsPerMeterAtLatitude(centerLatitude)
+        let world = MKMapRect.world
+        let width = min(max(maxX - minX, minSpan), world.size.width)
+        let height = min(max(maxY - minY, minSpan), world.size.height)
+        let x = min(max(centerX - width / 2, world.minX), world.maxX - width)
+        let y = min(max(centerY - height / 2, world.minY), world.maxY - height)
+        return MKMapRect(x: x, y: y, width: width, height: height)
+    }
+
+    /// Edge insets for `MKMapView.setVisibleMapRect`, leaving breathing room for
+    /// endpoint captions and the Apple Maps mark across half- and full-screen sizes.
+    static func mapEdgePadding(for size: CGSize) -> UIEdgeInsets {
+        let horizontal = min(max(24, size.width * 0.10), size.width * 0.25)
+        let top = min(max(18, size.height * 0.14), size.height * 0.25)
+        let bottom = min(max(26, size.height * 0.18), size.height * 0.30)
+        return UIEdgeInsets(top: top, left: horizontal, bottom: bottom, right: horizontal)
+    }
+}
+
+/// The route in the page: a non-interactive map that refits its route whenever
+/// its frame changes (e.g. half-screen ↔ full-screen sheet) and opens the full
+/// interactive map on tap without blocking vertical sheet drags.
 private struct RouteMap: View {
     let route: [CoordinateDTO]
     @Binding var selection: DriveTimeline.Moment?
     let open: () -> Void
-    @State private var camera = MapCameraPosition.automatic
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: open) {
-            // Keep the route and camera still. Only the projected dot moves during a drag.
-            MapReader { proxy in
-                RouteMapContent(route: route, selection: nil, camera: $camera, interactionModes: [])
-                    .overlay {
-                        if let coordinate = selection?.coordinate,
-                           let point = proxy.convert(coordinate.mapCoordinate, to: .local) {
-                            RouteCursor()
-                                .position(point)
-                                .allowsHitTesting(false)
-                        }
-                    }
-            }
-            .onAppear { camera = RouteMapContent.overview(of: route) }
+            RouteMapCanvas(
+                route: route,
+                selectedCoordinate: selection?.coordinate,
+                startTitle: locale.appString("Start"),
+                endTitle: locale.appString("End"),
+                isDark: colorScheme == .dark,
+                reduceMotion: reduceMotion
+            )
             .frame(maxHeight: .infinity)
             .overlay(alignment: .topTrailing) {
-                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(12)
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right")
+                    .padding(12)
+                    .allowsHitTesting(false)
             }
             // Edge to edge like every map in a page, so square at the window's edges.
             .clipped()
             .contentShape(.rect)
+            .accessibilityElement(children: .ignore)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyButtonStyle())
         .accessibilityLabel("Drive route from start to end")
         .accessibilityValue(selection?.coordinate == nil ? "" : selection?.time ?? "")
         .accessibilityHint("Opens the map full screen")
         .accessibilityIdentifier("drive-route-map")
+    }
+}
+
+/// `MKMapView` subclass that notifies when its laid-out bounds change so the
+/// route always rescales to match the active half- or full-screen map frame.
+final class FittingRouteMapView: MKMapView {
+    var onBoundsChange: ((CGSize) -> Void)?
+    private var lastFittedSize: CGSize = .zero
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let size = bounds.size
+        guard size.width > 1, size.height > 1 else { return }
+        if abs(size.width - lastFittedSize.width) > 0.5 || abs(size.height - lastFittedSize.height) > 0.5 {
+            lastFittedSize = size
+            onBoundsChange?(size)
+        }
+    }
+}
+
+struct RouteMapCanvas: UIViewRepresentable {
+    let route: [CoordinateDTO]
+    let selectedCoordinate: CoordinateDTO?
+    let startTitle: String
+    let endTitle: String
+    let isDark: Bool
+    let reduceMotion: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> FittingRouteMapView {
+        let map = FittingRouteMapView()
+        let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        style.pointOfInterestFilter = .excludingAll
+        map.preferredConfiguration = style
+        map.isUserInteractionEnabled = false
+        map.isScrollEnabled = false
+        map.isZoomEnabled = false
+        map.isRotateEnabled = false
+        map.isPitchEnabled = false
+        map.showsCompass = false
+        map.showsScale = false
+        map.register(EndpointView.self, forAnnotationViewWithReuseIdentifier: EndpointView.reuseID)
+        context.coordinator.attach(to: map)
+        return map
+    }
+
+    func updateUIView(_ map: FittingRouteMapView, context: Context) {
+        map.overrideUserInterfaceStyle = isDark ? .dark : .light
+        context.coordinator.update(
+            route: route,
+            startTitle: startTitle,
+            endTitle: endTitle,
+            selectedCoordinate: selectedCoordinate,
+            isDark: isDark,
+            reduceMotion: reduceMotion,
+            on: map
+        )
+    }
+
+    final class EndpointPin: NSObject, MKAnnotation {
+        let coordinate: CLLocationCoordinate2D
+        let isStart: Bool
+        let label: String
+
+        init(coordinate: CLLocationCoordinate2D, isStart: Bool, label: String) {
+            self.coordinate = coordinate
+            self.isStart = isStart
+            self.label = label
+        }
+    }
+
+    final class EndpointView: MKAnnotationView {
+        static let reuseID = "drive-route-endpoint"
+        private let dot = UIView()
+        private let caption = UILabel()
+
+        override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
+            super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+            bounds = CGRect(x: 0, y: 0, width: 12, height: 12)
+            clipsToBounds = false
+            isUserInteractionEnabled = false
+            displayPriority = .required
+            collisionMode = .none
+
+            dot.frame = bounds
+            dot.layer.cornerRadius = 6
+            dot.layer.borderWidth = 2
+            dot.layer.borderColor = UIColor.white.cgColor
+            dot.isUserInteractionEnabled = false
+            addSubview(dot)
+
+            caption.font = .systemFont(ofSize: 11, weight: .semibold)
+            caption.textAlignment = .center
+            caption.isUserInteractionEnabled = false
+            caption.layer.shadowOffset = .zero
+            caption.layer.shadowRadius = 2
+            caption.layer.shadowOpacity = 0.85
+            addSubview(caption)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        func apply(pin: EndpointPin, isDark: Bool) {
+            let tone: Tone = pin.isStart ? .charge : .live
+            dot.backgroundColor = Coordinator.resolvedColor(tone.fill, isDark: isDark)
+            caption.text = pin.label
+            caption.textColor = isDark ? .white : UIColor(white: 0.1, alpha: 1)
+            caption.layer.shadowColor = (isDark ? UIColor.black : UIColor.white).cgColor
+            caption.sizeToFit()
+            caption.center = CGPoint(x: bounds.midX, y: bounds.maxY + 2 + caption.bounds.height / 2)
+        }
+    }
+
+    final class CursorView: UIView {
+        private let ring = UIView()
+        private let core = UIView()
+
+        override init(frame: CGRect) {
+            super.init(frame: CGRect(x: 0, y: 0, width: 32, height: 32))
+            isUserInteractionEnabled = false
+            isHidden = true
+
+            ring.frame = bounds
+            ring.layer.cornerRadius = 16
+            ring.isUserInteractionEnabled = false
+            addSubview(ring)
+
+            core.frame = CGRect(x: 7, y: 7, width: 18, height: 18)
+            core.layer.cornerRadius = 9
+            core.layer.borderWidth = 3
+            core.layer.borderColor = UIColor.white.cgColor
+            core.layer.shadowColor = UIColor.black.cgColor
+            core.layer.shadowOpacity = 0.45
+            core.layer.shadowRadius = 3
+            core.layer.shadowOffset = CGSize(width: 0, height: 1)
+            core.isUserInteractionEnabled = false
+            addSubview(core)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        func apply(isDark: Bool) {
+            let color = Coordinator.resolvedColor(Tone.fast.fill, isDark: isDark)
+            ring.backgroundColor = color.withAlphaComponent(0.3)
+            core.backgroundColor = color
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        private(set) var route: [CoordinateDTO] = []
+        private var routeRect: MKMapRect?
+        private var halo: MKPolyline?
+        private var line: MKPolyline?
+        private var pins: [EndpointPin] = []
+        private var startTitle = ""
+        private var endTitle = ""
+        private var isDark = false
+        var reduceMotion = false
+        private var selectedCoordinate: CoordinateDTO?
+        private var hasFitted = false
+        let cursorView = CursorView()
+
+        static func resolvedColor(_ color: Color, isDark: Bool) -> UIColor {
+            UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: isDark ? .dark : .light))
+        }
+
+        func attach(to map: FittingRouteMapView) {
+            map.delegate = self
+            if cursorView.superview !== map {
+                map.addSubview(cursorView)
+            }
+            map.onBoundsChange = { [weak self, weak map] _ in
+                guard let self, let map else { return }
+                self.fitRoute(on: map, animated: self.hasFitted && !self.reduceMotion)
+            }
+        }
+
+        func update(
+            route nextRoute: [CoordinateDTO],
+            startTitle nextStartTitle: String,
+            endTitle nextEndTitle: String,
+            selectedCoordinate nextSelection: CoordinateDTO?,
+            isDark nextIsDark: Bool,
+            reduceMotion nextReduceMotion: Bool,
+            on map: MKMapView
+        ) {
+            reduceMotion = nextReduceMotion
+            let appearanceChanged = isDark != nextIsDark
+            isDark = nextIsDark
+            let titlesChanged = startTitle != nextStartTitle || endTitle != nextEndTitle
+            startTitle = nextStartTitle
+            endTitle = nextEndTitle
+            selectedCoordinate = nextSelection
+
+            let routeChanged = route != nextRoute
+            if routeChanged {
+                route = nextRoute
+                rebuildRoute(on: map)
+            } else if titlesChanged {
+                rebuildEndpoints(on: map)
+            }
+
+            if appearanceChanged || routeChanged {
+                applyAppearance(on: map)
+            }
+
+            if routeChanged || !hasFitted {
+                fitRoute(on: map, animated: false)
+            }
+
+            updateCursor(on: map)
+        }
+
+        func fitRoute(on map: MKMapView, animated: Bool) {
+            guard let routeRect, map.bounds.width > 1, map.bounds.height > 1 else { return }
+            let padding = DriveDetailLayout.mapEdgePadding(for: map.bounds.size)
+            map.setVisibleMapRect(routeRect, edgePadding: padding, animated: animated)
+            hasFitted = true
+            updateCursor(on: map)
+        }
+
+        func updateCursor(on map: MKMapView) {
+            guard let coordinate = selectedCoordinate?.mapCoordinate,
+                  map.bounds.width > 1, map.bounds.height > 1 else {
+                cursorView.isHidden = true
+                return
+            }
+            if cursorView.superview === map {
+                map.bringSubviewToFront(cursorView)
+            }
+            cursorView.isHidden = false
+            cursorView.center = map.convert(coordinate, toPointTo: map)
+        }
+
+        private func rebuildRoute(on map: MKMapView) {
+            map.removeOverlays(map.overlays)
+            halo = nil
+            line = nil
+            let points = route.map(\.mapCoordinate)
+            routeRect = DriveDetailLayout.boundingMapRect(for: points)
+            if points.count > 1 {
+                let outer = MKPolyline(coordinates: points, count: points.count)
+                let inner = MKPolyline(coordinates: points, count: points.count)
+                halo = outer
+                line = inner
+                map.addOverlays([outer, inner], level: .aboveRoads)
+            }
+            rebuildEndpoints(on: map)
+        }
+
+        private func rebuildEndpoints(on map: MKMapView) {
+            if !pins.isEmpty {
+                map.removeAnnotations(pins)
+                pins = []
+            }
+            let points = route.map(\.mapCoordinate)
+            var next: [EndpointPin] = []
+            if let first = points.first {
+                next.append(EndpointPin(coordinate: first, isStart: true, label: startTitle))
+            }
+            if points.count > 1, let last = points.last {
+                next.append(EndpointPin(coordinate: last, isStart: false, label: endTitle))
+            }
+            pins = next
+            if !next.isEmpty {
+                map.addAnnotations(next)
+            }
+        }
+
+        private func applyAppearance(on map: MKMapView) {
+            let stroke = Self.resolvedColor(Tone.live.fill, isDark: isDark)
+            if let halo, let renderer = map.renderer(for: halo) as? MKPolylineRenderer {
+                renderer.strokeColor = stroke.withAlphaComponent(0.28)
+                renderer.setNeedsDisplay()
+            }
+            if let line, let renderer = map.renderer(for: line) as? MKPolylineRenderer {
+                renderer.strokeColor = stroke
+                renderer.setNeedsDisplay()
+            }
+            for pin in pins {
+                (map.view(for: pin) as? EndpointView)?.apply(pin: pin, isDark: isDark)
+            }
+            cursorView.apply(isDark: isDark)
+        }
+
+        func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
+            guard let polyline = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
+            let renderer = MKPolylineRenderer(polyline: polyline)
+            let isHalo = polyline === halo
+            let stroke = Self.resolvedColor(Tone.live.fill, isDark: isDark)
+            renderer.strokeColor = isHalo ? stroke.withAlphaComponent(0.28) : stroke
+            renderer.lineWidth = isHalo ? 10 : 4
+            renderer.lineCap = .round
+            renderer.lineJoin = .round
+            return renderer
+        }
+
+        func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+            guard let pin = annotation as? EndpointPin else { return nil }
+            let view = mapView.dequeueReusableAnnotationView(withIdentifier: EndpointView.reuseID, for: pin) as? EndpointView
+            view?.apply(pin: pin, isDark: isDark)
+            return view
+        }
+
+        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            updateCursor(on: mapView)
+        }
     }
 }
 

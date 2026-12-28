@@ -196,23 +196,50 @@ struct TimelineRow: View {
 struct ActivitySheet: View {
     let event: LatestActivity
     @State var detent: PresentationDetent
+    var windowHeight: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var detents: Set<PresentationDetent> {
+        size.isAccessibilitySize ? [.large] : [.medium, .large]
+    }
+
+    private var effectiveDetent: PresentationDetent {
+        guard !size.isAccessibilitySize,
+              horizontalSizeClass == .compact,
+              verticalSizeClass != .compact,
+              detent == .medium else {
+            return .large
+        }
+        return .medium
+    }
 
     var body: some View {
         NavigationStack {
             Group {
                 switch event {
-                case .drive(let drive): DriveDetailView(driveID: drive.id)
-                case .charge(let charge): ChargeDetailView(chargeID: charge.id)
+                case .drive(let drive):
+                    DriveDetailView(
+                        driveID: drive.id,
+                        sheetDetent: effectiveDetent,
+                        sheetWindowHeight: windowHeight
+                    )
+                case .charge(let charge):
+                    ChargeDetailView(chargeID: charge.id)
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { DismissButton(title: "Close") }
             }
         }
-        .presentationDetents(size.isAccessibilitySize ? [.large] : [.medium, .large], selection: $detent)
+        .presentationDetents(detents, selection: $detent)
+        .presentationContentInteraction(.resizes)
         .presentationCornerRadius(36)
         .presentationDragIndicator(.visible)
+        .onChange(of: size.isAccessibilitySize, initial: true) { _, isAccessibility in
+            if isAccessibility, detent != .large { detent = .large }
+        }
     }
 }
 

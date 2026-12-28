@@ -1,3 +1,4 @@
+import MapKit
 import SwiftData
 import SwiftUI
 import XCTest
@@ -317,5 +318,133 @@ final class ActivityDetailsTests: XCTestCase {
         XCTAssertEqual(points[1].x - points[0].x, points[0].y - points[1].y, accuracy: 0.1, "North is up, and a square stays square")
         XCTAssertTrue(points.allSatisfy { rect.insetBy(dx: -0.01, dy: -0.01).contains($0) })
         XCTAssertTrue(RouteTrace.points([.init(latitude: 1, longitude: 1), .init(latitude: 1, longitude: 1)], in: rect).isEmpty)
+    }
+
+    func testDriveDetailLayoutAdaptsBetweenHalfAndFullScreenSheets() {
+        let fullPro = DriveDetailLayout.visibleHeight(
+            containerHeight: 696, globalMinY: 122, windowHeight: 852, bottomSafeArea: 34, isMediumSheet: false
+        )
+        let halfShrunkBounds = DriveDetailLayout.visibleHeight(
+            containerHeight: 340, globalMinY: 478, windowHeight: 852, bottomSafeArea: 34, isMediumSheet: true
+        )
+        let halfFixedBoundsWindowSpace = DriveDetailLayout.visibleHeight(
+            containerHeight: 696, globalMinY: 478, windowHeight: 852, bottomSafeArea: 34, isMediumSheet: true
+        )
+        let halfFixedBoundsSheetLocal = DriveDetailLayout.visibleHeight(
+            containerHeight: 696, globalMinY: 56, windowHeight: 852, bottomSafeArea: 34, isMediumSheet: true
+        )
+        let halfSlideIn = DriveDetailLayout.visibleHeight(
+            containerHeight: 696, globalMinY: 852, windowHeight: 852, bottomSafeArea: 34, isMediumSheet: true
+        )
+
+        XCTAssertEqual(fullPro, 696, accuracy: 0.5)
+        XCTAssertEqual(halfShrunkBounds, 340, accuracy: 0.5, "Never double-shrinks when UIKit already resized the sheet")
+        XCTAssertEqual(halfFixedBoundsWindowSpace, 340, accuracy: 0.5, "Clips fixed-bounds sheets to on-screen height")
+        XCTAssertEqual(halfFixedBoundsSheetLocal, 348, accuracy: 0.5, "Falls back to half height for sheet-local coordinates")
+        XCTAssertEqual(halfSlideIn, 348, accuracy: 0.5, "Does not collapse while sliding in from off-screen")
+
+        let fullMapHeight = DriveDetailLayout.mapHeight(visibleHeight: fullPro)
+        let halfMapHeight = DriveDetailLayout.mapHeight(visibleHeight: halfShrunkBounds)
+        XCTAssertEqual(fullMapHeight, 237, accuracy: 1)
+        XCTAssertEqual(halfMapHeight, 120, accuracy: 1)
+        XCTAssertGreaterThan(fullMapHeight, halfMapHeight * 1.8)
+
+        let proMaxFull = DriveDetailLayout.mapHeight(visibleHeight: 785)
+        let proMaxHalf = DriveDetailLayout.mapHeight(visibleHeight: 380)
+        XCTAssertGreaterThan(proMaxFull, proMaxHalf * 2.0)
+
+        let embeddedWide = DriveDetailLayout.mapHeight(
+            visibleHeight: DriveDetailLayout.visibleHeight(
+                containerHeight: 1200, globalMinY: 0, windowHeight: 0, bottomSafeArea: 0, isMediumSheet: false
+            )
+        )
+        XCTAssertEqual(embeddedWide, 340, accuracy: 0.5)
+        XCTAssertEqual(DriveDetailLayout.mapHeight(visibleHeight: 200), 84, accuracy: 0.5)
+    }
+
+    func testDriveDetailLayoutBoundingRectAndEdgePadding() throws {
+        XCTAssertNil(DriveDetailLayout.boundingMapRect(for: []))
+        let single = try XCTUnwrap(DriveDetailLayout.boundingMapRect(for: [CLLocationCoordinate2D(latitude: 37.38, longitude: -122.08)]))
+        XCTAssertGreaterThan(single.size.width, 0)
+        XCTAssertGreaterThan(single.size.height, 0)
+
+        let start = CLLocationCoordinate2D(latitude: 37.39, longitude: -122.09)
+        let end = CLLocationCoordinate2D(latitude: 37.34, longitude: -122.02)
+        let rect = try XCTUnwrap(DriveDetailLayout.boundingMapRect(for: [start, end]))
+        XCTAssertTrue(rect.contains(MKMapPoint(start)))
+        XCTAssertTrue(rect.contains(MKMapPoint(end)))
+
+        for size in [CGSize(width: 353, height: 120), CGSize(width: 353, height: 237), CGSize(width: 100, height: 60)] {
+            let padding = DriveDetailLayout.mapEdgePadding(for: size)
+            XCTAssertGreaterThan(size.width - padding.left - padding.right, 0)
+            XCTAssertGreaterThan(size.height - padding.top - padding.bottom, 0)
+            XCTAssertGreaterThanOrEqual(padding.bottom, padding.top)
+        }
+    }
+
+    @MainActor
+    func testRouteMapCanvasRescalesRouteAndCursorWhenMapFrameResizes() throws {
+        let map = FittingRouteMapView(frame: CGRect(x: 0, y: 0, width: 353, height: 120))
+        map.register(RouteMapCanvas.EndpointView.self, forAnnotationViewWithReuseIdentifier: RouteMapCanvas.EndpointView.reuseID)
+        let coordinator = RouteMapCanvas.Coordinator()
+        coordinator.attach(to: map)
+
+        let route = [
+            CoordinateDTO(latitude: 37.390, longitude: -122.090),
+            CoordinateDTO(latitude: 37.365, longitude: -122.055),
+            CoordinateDTO(latitude: 37.340, longitude: -122.020)
+        ]
+        coordinator.update(
+            route: route, startTitle: "Start", endTitle: "End",
+            selectedCoordinate: route[1], isDark: false, reduceMotion: true, on: map
+        )
+        map.layoutSubviews()
+
+        XCTAssertEqual(map.overlays.count, 2)
+        XCTAssertEqual(map.annotations.count, 2)
+        XCTAssertFalse(coordinator.cursorView.isHidden)
+        let initialOverlay = try XCTUnwrap(map.overlays.first as? MKPolyline)
+
+        func projectedSpan() -> (span: CGFloat, start: CGPoint, end: CGPoint) {
+            let start = map.convert(route[0].mapCoordinate, toPointTo: map)
+            let end = map.convert(route[2].mapCoordinate, toPointTo: map)
+            return (hypot(end.x - start.x, end.y - start.y), start, end)
+        }
+
+        let half = projectedSpan()
+        XCTAssertTrue(map.bounds.contains(half.start), "Start endpoint fits inside half-screen map")
+        XCTAssertTrue(map.bounds.contains(half.end), "End endpoint fits inside half-screen map")
+        let halfMid = map.convert(route[1].mapCoordinate, toPointTo: map)
+        XCTAssertEqual(coordinator.cursorView.center.x, halfMid.x, accuracy: 1)
+        XCTAssertEqual(coordinator.cursorView.center.y, halfMid.y, accuracy: 1)
+
+        // Expanding the sheet to full screen grows the map and scales the drawn route up.
+        map.frame = CGRect(x: 0, y: 0, width: 353, height: 240)
+        map.layoutSubviews()
+        let full = projectedSpan()
+        XCTAssertTrue(map.bounds.contains(full.start), "Start endpoint fits inside full-screen map")
+        XCTAssertTrue(map.bounds.contains(full.end), "End endpoint fits inside full-screen map")
+        XCTAssertGreaterThan(full.span, half.span * 1.6, "Route grows when the map expands to full screen")
+        let fullMid = map.convert(route[1].mapCoordinate, toPointTo: map)
+        XCTAssertEqual(coordinator.cursorView.center.x, fullMid.x, accuracy: 1)
+        XCTAssertEqual(coordinator.cursorView.center.y, fullMid.y, accuracy: 1)
+
+        // Shrinking back to half screen refits the route inside the smaller map without clipping.
+        map.frame = CGRect(x: 0, y: 0, width: 353, height: 120)
+        map.layoutSubviews()
+        let shrunk = projectedSpan()
+        XCTAssertTrue(map.bounds.contains(shrunk.start), "Start endpoint is not clipped after shrinking back")
+        XCTAssertTrue(map.bounds.contains(shrunk.end), "End endpoint is not clipped after shrinking back")
+        XCTAssertLessThan(shrunk.span, full.span * 0.7, "Route shrinks back when returning to half screen")
+
+        // Moving the scrub cursor on the same route reuses existing polyline overlays.
+        coordinator.update(
+            route: route, startTitle: "Start", endTitle: "End",
+            selectedCoordinate: route[2], isDark: false, reduceMotion: true, on: map
+        )
+        XCTAssertTrue(initialOverlay === map.overlays.first as? MKPolyline)
+        let movedEnd = map.convert(route[2].mapCoordinate, toPointTo: map)
+        XCTAssertEqual(coordinator.cursorView.center.x, movedEnd.x, accuracy: 1)
+        XCTAssertEqual(coordinator.cursorView.center.y, movedEnd.y, accuracy: 1)
     }
 }

@@ -47,6 +47,7 @@ struct MainTabView: View {
     @State private var isAddingServer = false
     @State private var isShowingSettings = false
     @State private var isWide = false
+    @State private var windowHeight: CGFloat = 0
 
     init(page: Page = .vehicle) { _shell = State(initialValue: ShellModel(page: page)) }
 
@@ -60,12 +61,19 @@ struct MainTabView: View {
             Tab(value: Page.insights) { InsightsHomeView(period: $period).toolbar(.hidden, for: .tabBar) }
         }
         .overlay(alignment: .bottom) { bar(page: $shell.page) }
-        .onGeometryChange(for: Bool.self) { $0.size.width >= DS.wideLayoutWidth } action: { isWide = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.frame(in: .global).size } action: { size in
+            isWide = size.width >= DS.wideLayoutWidth
+            windowHeight = size.height
+        }
         .tint(Tone.live.text)
         .environment(shell)
         .environment(\.presentSettings, PresentSettingsAction { isShowingSettings = true })
         .sheet(item: $shell.activity) { event in
-            ActivitySheet(event: event, detent: shell.page == .vehicle ? .medium : .large)
+            ActivitySheet(
+                event: event,
+                detent: shell.page == .vehicle ? .medium : .large,
+                windowHeight: windowHeight
+            )
         }
         .onChange(of: environment.selectedCar) { shell.activity = nil }
         .sheet(isPresented: $isAddingServer) { AddServerView() }
