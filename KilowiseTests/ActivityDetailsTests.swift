@@ -371,14 +371,15 @@ final class ActivityDetailsTests: XCTestCase {
         let start = CLLocationCoordinate2D(latitude: 37.39, longitude: -122.09)
         let end = CLLocationCoordinate2D(latitude: 37.34, longitude: -122.02)
         let rect = try XCTUnwrap(DriveDetailLayout.boundingMapRect(for: [start, end]))
-        // `MKMapRect.contains` uses half-open `[min, max)` bounds, while a tight
-        // route box touches both edges on its extremal coordinates.
-        for point in [MKMapPoint(start), MKMapPoint(end)] {
-            XCTAssertGreaterThanOrEqual(point.x, rect.minX)
-            XCTAssertLessThanOrEqual(point.x, rect.maxX)
-            XCTAssertGreaterThanOrEqual(point.y, rect.minY)
-            XCTAssertLessThanOrEqual(point.y, rect.maxY)
-        }
+        // Allow 1-ULP floating-point tolerance around tight Mercator bounds
+        // (`MKMapPoint` values sit near 1e8, where `center ± span/2` can round by ~2e-8).
+        let startPoint = MKMapPoint(start)
+        let endPoint = MKMapPoint(end)
+        let covered = rect.insetBy(dx: -1e-3, dy: -1e-3)
+        XCTAssertTrue(covered.contains(startPoint))
+        XCTAssertTrue(covered.contains(endPoint))
+        XCTAssertEqual(rect.size.width, abs(endPoint.x - startPoint.x), accuracy: 1e-3)
+        XCTAssertEqual(rect.size.height, abs(endPoint.y - startPoint.y), accuracy: 1e-3)
 
         for size in [CGSize(width: 353, height: 120), CGSize(width: 353, height: 237), CGSize(width: 100, height: 60)] {
             let padding = DriveDetailLayout.mapEdgePadding(for: size)
