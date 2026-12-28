@@ -371,8 +371,14 @@ final class ActivityDetailsTests: XCTestCase {
         let start = CLLocationCoordinate2D(latitude: 37.39, longitude: -122.09)
         let end = CLLocationCoordinate2D(latitude: 37.34, longitude: -122.02)
         let rect = try XCTUnwrap(DriveDetailLayout.boundingMapRect(for: [start, end]))
-        XCTAssertTrue(rect.contains(MKMapPoint(start)))
-        XCTAssertTrue(rect.contains(MKMapPoint(end)))
+        // `MKMapRect.contains` uses half-open `[min, max)` bounds, while a tight
+        // route box touches both edges on its extremal coordinates.
+        for point in [MKMapPoint(start), MKMapPoint(end)] {
+            XCTAssertGreaterThanOrEqual(point.x, rect.minX)
+            XCTAssertLessThanOrEqual(point.x, rect.maxX)
+            XCTAssertGreaterThanOrEqual(point.y, rect.minY)
+            XCTAssertLessThanOrEqual(point.y, rect.maxY)
+        }
 
         for size in [CGSize(width: 353, height: 120), CGSize(width: 353, height: 237), CGSize(width: 100, height: 60)] {
             let padding = DriveDetailLayout.mapEdgePadding(for: size)
