@@ -149,23 +149,23 @@ struct ActivityLine: View {
     }
 
     var body: some View {
-        let overlap: CGFloat = overlaps ? 16 : 0
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        VStack(alignment: .leading, spacing: 18) {
-            AdaptiveRow(spacing: 10) {
-                HStack(spacing: 10) {
+        let overlap: CGFloat = overlaps ? 14 : 0
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        VStack(alignment: .leading, spacing: 10) {
+            AdaptiveRow(spacing: 8) {
+                HStack(spacing: 8) {
                     Image(systemName: symbol)
-                        .frame(width: expanded ? 40 : 30, height: expanded ? 40 : 30)
-                        .background(.white.opacity(0.18), in: .rect(cornerRadius: 11))
+                        .frame(width: expanded ? 34 : 28, height: expanded ? 34 : 28)
+                        .background(.white.opacity(0.18), in: .rect(cornerRadius: 9))
                         .accessibilityHidden(true)
                     Text(title).textRole(.title).lineLimit(typeSize.isAccessibilitySize ? nil : (expanded ? 2 : 1))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Text(activity.start?.appFormatted(date: .omitted, time: .shortened) ?? "—")
-                    .textRole(.body).fixedSize().frame(minHeight: expanded ? 40 : 30)
+                    .textRole(.body).fixedSize().frame(minHeight: expanded ? 34 : 28)
             }
             if expanded {
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     AdaptiveRow {
                         Text(amount).textRole(.metric).frame(maxWidth: .infinity, alignment: .leading)
                         Text(detail).textRole(.caption).multilineTextAlignment(.trailing)
@@ -189,8 +189,8 @@ struct ActivityLine: View {
         }
         .multilineTextAlignment(.leading)
         .foregroundStyle(.white)
-        .padding(.horizontal, 14)
-        .padding(.vertical, expanded ? 16 : 10)
+        .padding(.horizontal, 12)
+        .padding(.vertical, expanded ? 11 : 8)
         .background {
             shape.fill(LinearGradient(colors: cardColors, startPoint: .bottomLeading, endPoint: .topTrailing))
                 .padding(.bottom, -overlap)

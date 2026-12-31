@@ -338,9 +338,10 @@ extension View {
     }
 
     /// A soft wash and watermark behind the leading figure, clipped independently of the text.
-    func overviewCard(_ tone: Tone, symbol: String) -> some View {
+    func overviewCard(_ tone: Tone, symbol: String, verticalPadding: CGFloat = DS.cardPadding) -> some View {
         let shape = RoundedRectangle(cornerRadius: DS.cardRadius, style: .continuous)
-        return padding(DS.cardPadding)
+        return padding(.horizontal, DS.cardPadding)
+            .padding(.vertical, verticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(alignment: .topTrailing) {
                 LinearGradient(colors: [.clear, tone.fill.opacity(0.14)], startPoint: .leading, endPoint: .topTrailing)

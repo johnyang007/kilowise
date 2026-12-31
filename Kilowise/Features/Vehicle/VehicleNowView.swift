@@ -120,7 +120,7 @@ struct VehicleNowView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: 0).id("vehicle-top")
-                    page(isWide: isWide).padding(.top, 14)
+                    page(isWide: isWide).padding(.top, 8)
                 }
             }
             .onChange(of: shell.scrollToTopCount[.vehicle]) { _, _ in

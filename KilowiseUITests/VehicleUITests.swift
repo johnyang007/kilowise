@@ -8,8 +8,14 @@ final class VehicleUITests: XCTestCase {
         for identifier in ["vehicle-battery", "vehicle-range", "vehicle-name", "now-headline", "tyre-card"] {
             expect(identifier, in: app)
         }
+        let hero = expect("parked-hero-card", in: app)
         let location = expect("vehicle-location-strip", in: app)
         XCTAssertFalse((location.value as? String ?? "").isEmpty)
+        let latest = expect("latest-activity-card", in: app)
+        if location.frame.minX < hero.frame.maxX {
+            XCTAssertGreaterThanOrEqual(location.frame.minY, hero.frame.maxY - 1, "Map sits below the hero card")
+            XCTAssertLessThanOrEqual(location.frame.maxY, latest.frame.minY + 1, "Map sits above the activity card")
+        }
         let readings = expect("tyre-card", in: app).label
         for part in ["Locked", "Sentry", "Tyres", "Cabin"] { XCTAssertTrue(readings.contains(part), readings) }
         for absent in ["charging-hero-card", "driving-hero-card", "live-charge-figures", "hero-charge-forecast", "vehicle-switcher-button"] {
@@ -32,7 +38,7 @@ final class VehicleUITests: XCTestCase {
         goBack(in: app)
         expect("vehicle-now-screen", in: app)
 
-        scroll(to: "latest-activity-card", in: app).tap()
+        scrollClear(to: "latest-activity-card", in: app).tap()
         XCTAssertTrue(
             waitUntil { self.element("drive-detail-screen", in: app).exists || self.element("charge-detail-screen", in: app).exists },
             "The last thing the car did opens as a drive or a charge"
@@ -54,6 +60,7 @@ final class VehicleUITests: XCTestCase {
         let app = launchDemo("-ui-demo-offline")
         expect("vehicle-battery", in: app)
         XCTAssertTrue(expect("tyre-card", in: app).label.contains("last awake"))
+        XCTAssertFalse(element("offline-banner", in: app).exists)
         XCTAssertFalse(element("driving-hero-card", in: app).exists)
     }
 

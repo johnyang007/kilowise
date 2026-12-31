@@ -32,7 +32,7 @@ struct ParkedNow: View {
         )
         let range = status.batteryDetails?.displayRange.map { ValueFormatting.distance($0.value, units: units, digits: 0) }
         let tyreWarning: TyreSnapshot? = if case .tyres = conclusion.subject { environment.tyreSnapshot } else { nil }
-        VStack(alignment: .leading, spacing: DS.cardSpacing) {
+        VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
                 TimelineView(.periodic(from: .now, by: 30)) { timeline in
                     Headline(
@@ -42,53 +42,53 @@ struct ParkedNow: View {
                     )
                 }
                 .accessibilityIdentifier("now-headline")
-                .padding(.bottom, tyreWarning == nil ? 12 : 18)
+                .padding(.bottom, tyreWarning == nil ? 6 : 12)
 
                 if let snapshot = tyreWarning {
                     warning(snapshot: snapshot)
                     stateRow(readings, omitsTyres: true)
                     Hairline()
-                    compactBattery(range: range).padding(.vertical, 14)
+                    compactBattery(range: range).padding(.vertical, 10)
                 } else {
-                    battery(conclusion, range: range).padding(.bottom, 12)
+                    battery(conclusion, range: range).padding(.bottom, 8)
                     stateRow(readings, omitsTyres: false)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 11)
                         .background(DS.textPrimary.opacity(0.048), in: .rect(cornerRadius: DS.insetRadius))
                 }
             }
-            .overviewCard(conclusion.tone ?? .live, symbol: "car.fill")
+            .overviewCard(conclusion.tone ?? .live, symbol: "car.fill", verticalPadding: 13)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("parked-hero-card")
 
-            if conclusion.isStale {
-                GlassCard { OfflineNote(subject: conclusion.subject) }
-            }
-            events
             if !isWide, let coordinate = readings.coordinate {
                 PlaceMap(
                     coordinate: coordinate,
                     text: environment.placeText(history: history, coordinate: coordinate, locale: locale),
-                    isStale: conclusion.isStale, height: conclusion.isStale ? 144 : 168, action: openLocation
+                    isStale: conclusion.isStale, height: 136, action: openLocation
                 )
                 .pageMap(cornerRadius: DS.cardRadius)
             }
+            if conclusion.subject == .serverUnreachable {
+                GlassCard(padding: 12) { ServerOfflineNote() }
+            }
+            events
         }
         .padding(.horizontal, DS.pagePadding)
-        .padding(.bottom, DS.cardSpacing)
+        .padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Charge
 
     private func battery(_ conclusion: NowConclusion, range: String?) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                 : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 12))
             layout {
                 BatteryFigure(summary: summary, isStale: conclusion.isStale)
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                     ForEach(notes(conclusion, range: range), id: \.self) { Text($0) }
                 }
                 .textRole(.caption)
@@ -153,7 +153,7 @@ struct ParkedNow: View {
             .accessibilityLabel("Tyres")
             .accessibilityValue(CompactTyreWidget.summary(snapshot, locale: locale))
             .accessibilityIdentifier("tyre-diagram")
-            .padding(.bottom, 18)
+            .padding(.bottom, 12)
         Hairline()
         VStack(alignment: .leading, spacing: 3) {
             Text("The car has flagged a soft tyre").textRole(.title).foregroundStyle(DS.textPrimary)
@@ -165,7 +165,7 @@ struct ParkedNow: View {
                 .foregroundStyle(DS.textSecondary)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, 14)
+        .padding(.vertical, 10)
         Hairline()
     }
 
@@ -196,27 +196,27 @@ struct ParkedNow: View {
     }
 
     private func stateLabel(_ state: VehicleStateLine, age: String?, opens: Bool) -> some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             Image(systemName: state.symbol)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(state.tone.text)
-                .frame(width: 24)
+                .frame(width: 20)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(state.text)
                     .textRole(.body)
                     .foregroundStyle(state.tone == .alert ? state.tone.text : DS.textPrimary)
                 if let climate = state.climate {
                     Text(climate).textRole(.caption).foregroundStyle(DS.textSecondary)
                 }
-                if let age { Text(age).textRole(.caption).foregroundStyle(DS.textTertiary) }
+                if let age { Text(age).textRole(.micro).foregroundStyle(DS.textTertiary) }
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             if opens { DisclosureChevron() }
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, 6)
         .frame(minHeight: 44)
     }
 
@@ -226,21 +226,23 @@ struct ParkedNow: View {
         if let summary = history.summary(limit: isWide ? nil : Self.phoneActivityLimit) {
             let items = summary.activities
             let expanded = items.first(where: { $0.id == expandedID }) ?? items.first
-            GlassCard(spacing: 6) {
+            GlassCard(padding: 12, spacing: 6) {
                 Button { shell.page = .activity } label: {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Text(locale.appString(summary.isToday ? "Today" : "Latest activity"))
                             .textRole(.title)
-                        Image(systemName: "rectangle.stack").font(.footnote)
-                            .padding(6).background(DS.canvas, in: .capsule)
+                        Image(systemName: "rectangle.stack").font(.caption)
+                            .padding(5).background(DS.canvas, in: .capsule)
                         Spacer()
                         DisclosureChevron()
                     }
                     .foregroundStyle(DS.textSecondary)
+                    .padding(.horizontal, 4)
                     .frame(minHeight: 44)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, -6)
                 .accessibilityIdentifier("show-timeline")
                 VStack(spacing: 0) {
                     ForEach(items) { activity in
@@ -349,20 +351,17 @@ struct NowNotices: View {
     }
 }
 
-/// Why there is nothing newer, and the way to ask again.
-private struct OfflineNote: View {
+/// Why the server cannot be reached, and the way to ask again.
+private struct ServerOfflineNote: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dynamicTypeSize) private var typeSize
-    let subject: NowConclusion.Subject
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
-            Text(subject == .serverUnreachable
-                ? "What was synchronized is still here. It updates by itself once the server answers."
-                : "It updates by itself once the car is back. Garages, remote roads and a car without a connection all look like this.")
+            Text("What was synchronized is still here. It updates by itself once the server answers.")
                 .textRole(.caption)
                 .foregroundStyle(DS.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -372,7 +371,7 @@ private struct OfflineNote: View {
                     .textRole(.body)
                     .fontWeight(.semibold)
                     .foregroundStyle(Tone.live.text)
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
                     .frame(minHeight: 44)
                     .background(Tone.live.wash, in: .capsule)
                     .contentShape(.capsule)
@@ -380,7 +379,6 @@ private struct OfflineNote: View {
             .buttonStyle(.plain)
             .fixedSize()
         }
-        .padding(.vertical, 14)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("offline-banner")
     }
@@ -459,11 +457,11 @@ struct PlaceMap: View {
             .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
             .allowsHitTesting(false)
             // Centres the car below the name, which was drawn across it.
-            .safeAreaPadding(.top, 40)
+            .safeAreaPadding(.top, 32)
             .frame(height: height)
             // The top corner: the bottom one is where the map credits its source.
             .overlay(alignment: .topLeading) {
-                MapPill(text: text).padding(.leading, DS.pagePadding).padding(.trailing, 60).padding(.top, 14)
+                MapPill(text: text).padding(.leading, 12).padding(.trailing, 12).padding(.top, 10)
             }
             .clipped()
         }
