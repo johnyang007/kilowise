@@ -367,7 +367,7 @@ private struct ChargingMapCard: View {
             }
             .frame(height: 340)
             .overlay(alignment: .topTrailing) {
-                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right")
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right", isInteractive: false)
                     .padding(12)
                     .allowsHitTesting(false)
             }
@@ -385,7 +385,7 @@ private struct ChargingMapCard: View {
             map(position: $fullScreenPosition, interactionModes: [.pan, .zoom], interactive: true)
                 .ignoresSafeArea()
             if let site = selectedSite {
-                GlassCard(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(site.name).textRole(.title).foregroundStyle(DS.textPrimary)
@@ -403,6 +403,9 @@ private struct ChargingMapCard: View {
                         .accessibilityLabel("Clear the selection")
                     }
                 }
+                .padding(DS.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .modifier(ShellSurface(shape: .rect(cornerRadius: DS.cardRadius, style: .continuous)))
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
                 .readableColumn()
@@ -415,16 +418,18 @@ private struct ChargingMapCard: View {
             fullScreenPosition = overview(.fullScreen)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
-                FloatingControl(title: "Close the map", symbol: "xmark") { isShowingMap = false }
-                    .accessibilityIdentifier("charging-map-close")
-                Spacer()
-                FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
-                    Haptics.impact()
-                    selectedSite = nil
-                    withAnimation(reduceMotion ? nil : DS.stateAnimation) { fullScreenPosition = overview(.fullScreen) }
+            ShellGlassGroup {
+                HStack {
+                    FloatingControl(title: "Close the map", symbol: "xmark") { isShowingMap = false }
+                        .accessibilityIdentifier("charging-map-close")
+                    Spacer()
+                    FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
+                        Haptics.impact()
+                        selectedSite = nil
+                        withAnimation(reduceMotion ? nil : DS.stateAnimation) { fullScreenPosition = overview(.fullScreen) }
+                    }
+                    .accessibilityIdentifier("charging-map-reset")
                 }
-                .accessibilityIdentifier("charging-map-reset")
             }
             .padding(.horizontal, DS.pagePadding)
             .padding(.vertical, 8)
@@ -771,9 +776,11 @@ struct ChargingMixView: View {
                     .frame(maxWidth: .infinity)
                 }
                 ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        chip(nil)
-                        ForEach(ChargeKind.allCases, id: \.self) { chip($0) }
+                    ShellGlassGroup {
+                        HStack(spacing: 8) {
+                            chip(nil)
+                            ForEach(ChargeKind.allCases, id: \.self) { chip($0) }
+                        }
                     }
                     .padding(.vertical, 4)
                 }
@@ -824,7 +831,7 @@ struct ChargingMixView: View {
                 .foregroundStyle(selection == kind ? DS.textPrimary : DS.textSecondary)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .modifier(ShellSurface(shape: .capsule))
+                .modifier(ShellSurface(shape: .capsule, isInteractive: true))
                 .overlay { if selection == kind { Capsule().strokeBorder(Tone.live.fill, lineWidth: 1.5) } }
         }
         .buttonStyle(.plain)

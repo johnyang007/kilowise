@@ -38,15 +38,17 @@ struct CarLocationView: View {
         .mapStyle(.standard(emphasis: .muted))
         .mapControls { MapScaleView() }
         .safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
-                FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
-                    .accessibilityIdentifier("car-location-close")
-                Spacer()
-                FloatingControl(title: "Show the vehicle", symbol: "location.fill") {
-                    Haptics.impact()
-                    withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = Self.position(coordinate) }
+            ShellGlassGroup {
+                HStack {
+                    FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
+                        .accessibilityIdentifier("car-location-close")
+                    Spacer()
+                    FloatingControl(title: "Show the vehicle", symbol: "location.fill") {
+                        Haptics.impact()
+                        withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = Self.position(coordinate) }
+                    }
+                    .accessibilityIdentifier("car-location-recenter")
                 }
-                .accessibilityIdentifier("car-location-recenter")
             }
             .padding(.horizontal, DS.pagePadding)
             .padding(.vertical, 8)
@@ -57,7 +59,7 @@ struct CarLocationView: View {
     }
 
     private var panel: some View {
-        GlassCard {
+        VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(environment.placeName ?? locale.appString("Vehicle location"))
                     .textRole(.title)
@@ -85,6 +87,9 @@ struct CarLocationView: View {
                 .accessibilityIdentifier("car-location-copy")
             }
         }
+        .padding(DS.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(ShellSurface(shape: .rect(cornerRadius: DS.cardRadius, style: .continuous)))
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
         .readableColumn()

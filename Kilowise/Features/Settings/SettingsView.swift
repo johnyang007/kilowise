@@ -298,6 +298,6 @@ struct WorkingOverlay: View {
         ProgressView()
             .controlSize(.large)
             .padding(24)
-            .background(.regularMaterial, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
+            .modifier(ShellSurface(shape: .rect(cornerRadius: DS.insetRadius, style: .continuous)))
     }
 }

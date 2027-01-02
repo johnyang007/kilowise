@@ -21,6 +21,13 @@ final class VehicleUITests: XCTestCase {
         for absent in ["charging-hero-card", "driving-hero-card", "live-charge-figures", "hero-charge-forecast", "vehicle-switcher-button"] {
             XCTAssertFalse(element(absent, in: app).exists)
         }
+        let settings = expect("open-settings", in: app)
+        let tabs = expect("shell-tabs", in: app)
+        let addServer = expect("shell-add-server", in: app)
+        XCTAssertLessThan(settings.frame.maxX, tabs.frame.minX)
+        XCTAssertLessThan(tabs.frame.maxX, addServer.frame.minX)
+        XCTAssertEqual(settings.frame.midY, tabs.frame.midY, accuracy: 2)
+        XCTAssertEqual(addServer.frame.midY, tabs.frame.midY, accuracy: 2)
         XCTAssertFalse(first("vehicle-tab-", in: app).exists)
 
         scrollClear(to: "vehicle-location-strip", in: app).tap()

@@ -32,6 +32,14 @@ struct MainTabView: View {
 
         var symbol: String {
             switch self {
+            case .vehicle: "car"
+            case .activity: "rectangle.stack"
+            case .insights: "chart.pie"
+            }
+        }
+
+        var selectedSymbol: String {
+            switch self {
             case .vehicle: "car.fill"
             case .activity: "rectangle.stack.fill"
             case .insights: "chart.pie.fill"
@@ -98,16 +106,27 @@ struct MainTabView: View {
     @ViewBuilder private func bar(page: Binding<Page>) -> some View {
         ZStack(alignment: .bottom) {
             if shell.showsBar {
-                ShellBar(page: page, isWide: isWide, onReselect: { shell.requestScrollToTop($0) }) { action }
-                    .padding(.horizontal, ShellMetrics.margin)
-                    .frame(maxWidth: isWide ? .infinity : 520, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
-                    .padding(.bottom, 4)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                ShellBar(page: page, isWide: isWide, onReselect: { shell.requestScrollToTop($0) }) {
+                    settingsAction
+                } trailing: {
+                    action
+                }
+                .padding(.horizontal, ShellMetrics.margin)
+                .frame(maxWidth: isWide ? .infinity : 440, alignment: isWide ? .leading : .center)
+                .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
+                .padding(.bottom, 4)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(reduceMotion ? nil : DS.stateAnimation, value: shell.showsBar)
         .ignoresSafeArea(.keyboard)
+    }
+
+    private var settingsAction: some View {
+        Button { isShowingSettings = true } label: { ShellActionLabel(symbol: "gearshape") }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
+            .accessibilityIdentifier("open-settings")
     }
 
     @ViewBuilder private var action: some View {
@@ -175,12 +194,6 @@ struct RootPage<Content: View>: View {
             Group {
                 if environment.vehicles.isEmpty {
                     VStack(spacing: 0) {
-                        HStack {
-                            Spacer(minLength: 0)
-                            SettingsButton()
-                        }
-                        .frame(minHeight: 52)
-                        .padding(.horizontal, DS.pagePadding)
                         Spacer(minLength: 0)
                         EmptyState(
                             title: "No vehicles",

@@ -45,7 +45,7 @@ struct FootprintPreviewCard: View {
             )
             .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
             .overlay(alignment: .topTrailing) {
-                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right").padding(12)
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right", isInteractive: false).padding(12)
             }
             .overlay(alignment: .topLeading) { if footprint == nil { ProgressView().padding(20) } }
             .overlay(alignment: .bottomLeading) {
@@ -116,7 +116,7 @@ struct FootprintPreviewCard: View {
         .multilineTextAlignment(.leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
-        .background(.regularMaterial, in: .rect(cornerRadius: DS.insetRadius, style: .continuous))
+        .modifier(ShellSurface(shape: .rect(cornerRadius: DS.insetRadius, style: .continuous)))
     }
 }
 

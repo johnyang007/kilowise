@@ -50,7 +50,7 @@ struct SegmentedCapsule<Value: Hashable>: View {
             }
         }
         .padding(3)
-        .modifier(ShellSurface(shape: .capsule))
+        .modifier(ShellSurface(shape: .capsule, isInteractive: true))
     }
 }
 

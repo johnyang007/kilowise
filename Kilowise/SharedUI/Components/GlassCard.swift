@@ -285,13 +285,14 @@ struct FloatingControl: View {
 struct FloatingControlLabel: View {
     let symbol: String
     var isOn = false
+    var isInteractive = true
 
     var body: some View {
         Image(systemName: symbol)
             .font(.body.weight(.semibold))
             .foregroundStyle(isOn ? Tone.live.text : DS.textPrimary)
             .frame(width: 44, height: 44)
-            .modifier(ShellSurface(shape: .circle))
+            .modifier(ShellSurface(shape: .circle, isInteractive: isInteractive))
             .contentShape(.circle)
     }
 }

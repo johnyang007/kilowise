@@ -38,9 +38,9 @@ extension EnvironmentValues {
     }
 }
 
-/// The three pages, and beside them the one control the page on screen needs
-/// most. Drawn rather than a system tab bar, which has no room for the second.
-struct ShellBar<Action: View>: View {
+/// The three pages between the settings button on the left and the trailing
+/// action on the right, drawn in three floating glass islands.
+struct ShellBar<Leading: View, Trailing: View>: View {
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -48,23 +48,30 @@ struct ShellBar<Action: View>: View {
     @Binding var page: MainTabView.Page
     let isWide: Bool
     var onReselect: (MainTabView.Page) -> Void = { _ in }
-    @ViewBuilder let action: Action
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
 
-    /// Icon over name on a phone held upright. Side by side where height is
-    /// what there is least of, or width what there is most of.
+    /// Slightly tighter in landscape and wide split columns so the bar fits
+    /// inside a single sidebar column without losing 44 pt touch targets.
     private var isInline: Bool { isWide || verticalSizeClass == .compact }
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 0) {
-                ForEach(MainTabView.Page.allCases, id: \.self) { tab($0) }
+        ShellGlassGroup {
+            HStack(spacing: isWide ? 12 : 0) {
+                leading
+                    .environment(\.shellBarIsInline, isInline)
+                if !isWide { Spacer(minLength: 10) }
+                HStack(spacing: 2) {
+                    ForEach(MainTabView.Page.allCases, id: \.self) { tab($0) }
+                }
+                .padding(isInline ? 2 : 4)
+                .modifier(ShellSurface(shape: .capsule, isInteractive: true))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("shell-tabs")
+                if !isWide { Spacer(minLength: 10) }
+                trailing
+                    .environment(\.shellBarIsInline, isInline)
             }
-            .padding(4)
-            .modifier(ShellSurface(shape: .capsule))
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("shell-tabs")
-            action
-                .environment(\.shellBarIsInline, isInline)
         }
         // Past this a tab bar cannot grow without covering the page. Holding a
         // tab shows it large instead, which is what the system's own does.
@@ -81,33 +88,22 @@ struct ShellBar<Action: View>: View {
             }
             withAnimation(reduceMotion ? nil : DS.stateAnimation) { page = tab }
         } label: {
-            let layout = isInline
-                ? AnyLayout(HStackLayout(spacing: 7))
-                : AnyLayout(VStackLayout(spacing: 2))
-            layout {
-                Image(systemName: tab.symbol)
-                    .font(.system(size: 21, weight: .medium))
-                    .frame(height: 24)
-                Text(locale.appString(tab.title))
-                    .textRole(isInline ? .body : .micro)
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
-            }
-            .foregroundStyle(isSelected ? Tone.live.text : DS.textPrimary)
-            .padding(.horizontal, isInline ? 16 : 6)
-            .minimumScaleFactor(0.75)
-            .frame(minWidth: isInline ? 74 : 44, maxWidth: isWide ? nil : .infinity, minHeight: isInline ? 44 : 52)
-            .background {
-                if isSelected {
-                    Capsule().fill(Tone.live.wash).matchedGeometryEffect(id: "page", in: namespace)
+            Image(systemName: isSelected ? tab.selectedSymbol : tab.symbol)
+                .font(.system(size: isInline ? 19 : 21, weight: .medium))
+                .foregroundStyle(isSelected ? Tone.live.text : DS.textPrimary)
+                .frame(width: isInline ? 52 : 58, height: 44)
+                .background {
+                    if isSelected {
+                        Capsule().fill(Tone.live.wash).matchedGeometryEffect(id: "page", in: namespace)
+                    }
                 }
-            }
-            .contentShape(.capsule)
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(locale.appString(tab.title))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityShowsLargeContentViewer {
-            Label(locale.appString(tab.title), systemImage: tab.symbol)
+            Label(locale.appString(tab.title), systemImage: tab.selectedSymbol)
         }
         .accessibilityIdentifier("tab-\(tab.rawValue)")
     }
@@ -117,40 +113,81 @@ struct ShellActionLabel: View {
     @Environment(\.shellBarIsInline) private var isInline
     let symbol: String
 
+    private var diameter: CGFloat { isInline ? 48 : 52 }
+
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 24, weight: .medium))
+            .font(.system(size: isInline ? 19 : 21, weight: .medium))
             .foregroundStyle(DS.textPrimary)
-            .frame(width: isInline ? 52 : 60, height: isInline ? 52 : 60)
-            .modifier(ShellSurface(shape: .circle))
+            .frame(width: diameter, height: diameter)
+            .modifier(ShellSurface(shape: .circle, isInteractive: true))
             .contentShape(.circle)
     }
 }
 
-/// Material over scrolling content with a solid fallback for Reduce Transparency.
+/// Groups sibling glass controls so iOS 26 composites them in a single Liquid Glass pass.
+struct ShellGlassGroup<Content: View>: View {
+    var spacing: CGFloat? = nil
+    @ViewBuilder let content: Content
+
+    init(spacing: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
+}
+
+/// Native Liquid Glass on iOS 26+, with a translucent material fallback on earlier systems.
 struct ShellSurface<S: InsettableShape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var opaque
     let shape: S
+    var isInteractive = false
+    var tint: Color? = nil
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content.background {
-            shape.fill(.ultraThinMaterial)
-                .overlay { shape.fill(DS.surface.opacity(opaque ? 1 : 0.48)) }
-                .overlay {
-                    shape.strokeBorder(
-                        LinearGradient(colors: [.white.opacity(0.58), DS.textSecondary.opacity(0.26), DS.hairline],
-                                       startPoint: .top, endPoint: .bottom),
-                        lineWidth: 0.8
-                    )
-                }
-                .shadow(color: .black.opacity(0.055), radius: 9, y: 4)
-                .allowsHitTesting(false)
+        if #available(iOS 26.0, *) {
+            content.glassEffect(glass, in: shape)
+        } else {
+            content.background {
+                shape.fill(.ultraThinMaterial)
+                    .overlay { shape.fill(DS.surface.opacity(opaque ? 1 : 0.48)) }
+                    .overlay {
+                        if let tint {
+                            shape.fill(tint.opacity(Tone.washOpacity))
+                        }
+                    }
+                    .overlay {
+                        shape.strokeBorder(
+                            LinearGradient(colors: [.white.opacity(0.58), DS.textSecondary.opacity(0.26), DS.hairline],
+                                           startPoint: .top, endPoint: .bottom),
+                            lineWidth: 0.8
+                        )
+                    }
+                    .shadow(color: .black.opacity(0.055), radius: 9, y: 4)
+                    .allowsHitTesting(false)
+            }
         }
+    }
+
+    @available(iOS 26.0, *)
+    private var glass: Glass {
+        var style = Glass.regular
+        if let tint { style = style.tint(tint) }
+        if isInteractive { style = style.interactive() }
+        return style
     }
 }
 
 enum ShellMetrics {
     /// How much of the bottom of a page the bar and its margin take.
-    static let barInset: CGFloat = 76
+    static let barInset: CGFloat = 72
     static let margin: CGFloat = 20
 }

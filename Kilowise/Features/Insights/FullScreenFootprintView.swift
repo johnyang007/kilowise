@@ -105,47 +105,48 @@ struct FullScreenFootprintView: View {
     // MARK: - Over the map
 
     private func controls(isWide: Bool) -> some View {
-        HStack(spacing: 10) {
-            FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
-                .accessibilityIdentifier("footprint-close")
-            Spacer(minLength: 0)
-            InsightsPeriodMenu(period: $period) {
-                HStack(spacing: 5) {
-                    Text(locale.appString(period.title))
-                        .textRole(.caption)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(DS.textSecondary)
-                        .accessibilityHidden(true)
-                }
-                .foregroundStyle(DS.textPrimary)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
-                .background(.regularMaterial, in: .capsule)
-                .overlay { Capsule().strokeBorder(DS.hairline, lineWidth: 1) }
-                .contentShape(.capsule)
-            }
-            .accessibilityIdentifier("footprint-period")
-            Menu {
-                Picker("Map style", selection: $baseMap) {
-                    ForEach(FootprintBaseMap.allCases) {
-                        Label(locale.appString($0.title), systemImage: $0.symbol).tag($0)
+        ShellGlassGroup {
+            HStack(spacing: 10) {
+                FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
+                    .accessibilityIdentifier("footprint-close")
+                Spacer(minLength: 0)
+                InsightsPeriodMenu(period: $period) {
+                    HStack(spacing: 5) {
+                        Text(locale.appString(period.title))
+                            .textRole(.caption)
+                            .fontWeight(.semibold)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(DS.textSecondary)
+                            .accessibilityHidden(true)
                     }
+                    .foregroundStyle(DS.textPrimary)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .modifier(ShellSurface(shape: .capsule, isInteractive: true))
+                    .contentShape(.capsule)
                 }
-            } label: {
-                FloatingControlLabel(symbol: "square.3.layers.3d")
+                .accessibilityIdentifier("footprint-period")
+                Menu {
+                    Picker("Map style", selection: $baseMap) {
+                        ForEach(FootprintBaseMap.allCases) {
+                            Label(locale.appString($0.title), systemImage: $0.symbol).tag($0)
+                        }
+                    }
+                } label: {
+                    FloatingControlLabel(symbol: "square.3.layers.3d")
+                }
+                .accessibilityLabel("Map style")
+                .accessibilityValue(locale.appString(baseMap.title))
+                .accessibilityIdentifier("footprint-style")
+                FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
+                    Haptics.impact()
+                    selection = nil
+                    withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = overview }
+                }
+                .accessibilityIdentifier("footprint-reset")
             }
-            .accessibilityLabel("Map style")
-            .accessibilityValue(locale.appString(baseMap.title))
-            .accessibilityIdentifier("footprint-style")
-            FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
-                Haptics.impact()
-                selection = nil
-                withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = overview }
-            }
-            .accessibilityIdentifier("footprint-reset")
         }
         .padding(.leading, isWide ? 340 + 2 * DS.pagePadding : DS.pagePadding)
         .padding(.trailing, DS.pagePadding)
@@ -197,7 +198,7 @@ struct FullScreenFootprintView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .frame(width: 340)
-        .background(.regularMaterial, in: .rect(cornerRadius: DS.cardRadius, style: .continuous))
+        .modifier(ShellSurface(shape: .rect(cornerRadius: DS.cardRadius, style: .continuous)))
         .padding(DS.pagePadding)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("footprint-side-panel")

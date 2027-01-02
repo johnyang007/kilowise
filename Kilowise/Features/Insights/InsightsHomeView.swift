@@ -56,12 +56,11 @@ struct InsightsHomeView: View {
                             .foregroundStyle(DS.textPrimary)
                             .padding(.horizontal, 16)
                             .frame(minHeight: 44)
-                            .modifier(ShellSurface(shape: .capsule))
+                            .modifier(ShellSurface(shape: .capsule, isInteractive: true))
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("insights-period")
                         Spacer(minLength: 0)
-                        SettingsButton()
                     }
                     .padding(.vertical, 6)
                     if let snapshot = model.snapshot {

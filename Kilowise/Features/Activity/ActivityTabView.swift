@@ -188,7 +188,6 @@ struct ActivityTabView: View {
                             shell.open(Destination.calendar)
                         }
                         .accessibilityIdentifier("activity-calendar")
-                        SettingsButton()
                     }
                     .frame(minHeight: 52)
                     .swipeToChangeSegment($section)
@@ -207,8 +206,8 @@ struct ActivityTabView: View {
                         .foregroundStyle(DS.textTertiary)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
-                        .background(DS.surface, in: .capsule)
-                        .overlay { Capsule().strokeBorder(DS.hairline) }
+                        .modifier(ShellSurface(shape: .capsule, isInteractive: true))
+                        .contentShape(.capsule)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Search and filter")
@@ -399,39 +398,40 @@ struct ActivityTabView: View {
             SegmentedCapsule(selection: $section, options: Section.allCases.map {
                 .init(value: $0, title: $0 == .all ? "All" : ($0 == .drives ? "Drives" : "Charging"), name: $0.rawValue)
             })
-            HStack(spacing: 8) {
-                control("Filter", symbol: "line.3.horizontal.decrease", isOn: filter.driveChoices + filter.chargeChoices > 0) {
-                    isSearchFocused = false
-                    isFiltering = true
-                }.accessibilityIdentifier("activity-filter")
+            ShellGlassGroup {
                 HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(DS.textTertiary)
-                        .accessibilityHidden(true)
-                    TextField("Search places", text: $filter.search)
-                        .focused($isSearchFocused)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("activity-search-field")
-                    if !filter.search.isEmpty {
-                        Button { filter.search = "" } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(DS.textTertiary)
-                                .frame(width: 44, height: 44)
-                                .contentShape(.rect)
+                    control("Filter", symbol: "line.3.horizontal.decrease", isOn: filter.driveChoices + filter.chargeChoices > 0) {
+                        isSearchFocused = false
+                        isFiltering = true
+                    }.accessibilityIdentifier("activity-filter")
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(DS.textTertiary)
+                            .accessibilityHidden(true)
+                        TextField("Search places", text: $filter.search)
+                            .focused($isSearchFocused)
+                            .submitLabel(.search)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("activity-search-field")
+                        if !filter.search.isEmpty {
+                            Button { filter.search = "" } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(DS.textTertiary)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.trailing, -10)
+                            .accessibilityLabel("Clear search")
                         }
-                        .buttonStyle(.plain)
-                        .padding(.trailing, -10)
-                        .accessibilityLabel("Clear search")
                     }
+                    .textRole(.body)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .modifier(ShellSurface(shape: .capsule))
+                    control("Done", symbol: "checkmark", isOn: true) { shell.isSearching = false }
+                        .accessibilityIdentifier("activity-search-done")
                 }
-                .textRole(.body)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(DS.surface, in: .capsule)
-                .overlay { Capsule().strokeBorder(DS.hairline, lineWidth: 1) }
-                control("Done", symbol: "checkmark", isOn: true) { shell.isSearching = false }
-                    .accessibilityIdentifier("activity-search-done")
             }
         }
         .padding(.vertical, 6)
@@ -444,7 +444,7 @@ struct ActivityTabView: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(isOn ? Tone.live.text : DS.textPrimary)
                 .frame(width: 44, height: 44)
-                .background(isOn ? Tone.live.wash : DS.track, in: .circle)
+                .modifier(ShellSurface(shape: .circle, isInteractive: true))
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -538,20 +538,22 @@ private struct ActivityCalendar: View {
                 .init(value: false, title: "Month", name: "month"),
                 .init(value: true, title: "Year view", name: "year")
             ])
-            HStack {
-                FloatingControl(title: "Previous period", symbol: "chevron.left") { move(-1) }
-                    .accessibilityIdentifier("calendar-previous")
-                VStack(spacing: 2) {
-                    let format = Date.FormatStyle.dateTime.year().locale(locale)
-                    Text(selected.formatted(annual ? format : format.month(.wide))).textRole(.metric)
-                    if !annual {
-                        Text(summary(month.rows(in: timeline.days))).textRole(.caption).foregroundStyle(DS.textSecondary)
+            ShellGlassGroup {
+                HStack {
+                    FloatingControl(title: "Previous period", symbol: "chevron.left") { move(-1) }
+                        .accessibilityIdentifier("calendar-previous")
+                    VStack(spacing: 2) {
+                        let format = Date.FormatStyle.dateTime.year().locale(locale)
+                        Text(selected.formatted(annual ? format : format.month(.wide))).textRole(.metric)
+                        if !annual {
+                            Text(summary(month.rows(in: timeline.days))).textRole(.caption).foregroundStyle(DS.textSecondary)
+                        }
                     }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    FloatingControl(title: "Next period", symbol: "chevron.right") { move(1) }
+                        .accessibilityIdentifier("calendar-next")
                 }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                FloatingControl(title: "Next period", symbol: "chevron.right") { move(1) }
-                    .accessibilityIdentifier("calendar-next")
             }
             if annual {
                 yearGrid

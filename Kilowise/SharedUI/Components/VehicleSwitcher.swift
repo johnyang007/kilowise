@@ -158,26 +158,27 @@ struct VehicleHeader: View {
         // there for as long as nothing arrived.
         TimelineView(.periodic(from: .now, by: 30)) { timeline in
             let items = VehicleSwitcherItem.items(in: environment, locale: locale)
-            HStack(alignment: .center, spacing: 8) {
-                if let selected = items.first(where: \.isSelected) ?? items.first {
-                    name(selected, count: items.count, now: timeline.date)
-                }
-                Spacer(minLength: 0)
-                if let onOpenTyres {
-                    Button(action: onOpenTyres) {
-                        Image(systemName: "tirepressure")
-                            .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(DS.textPrimary)
-                            .frame(width: 44, height: 44)
-                            .modifier(ShellSurface(shape: .circle))
-                            .contentShape(.circle)
+            ShellGlassGroup {
+                HStack(alignment: .center, spacing: 8) {
+                    if let selected = items.first(where: \.isSelected) ?? items.first {
+                        name(selected, count: items.count, now: timeline.date)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Tyres")
-                    .accessibilityHint("Opens the tyre pressures")
-                    .accessibilityIdentifier("charging-tyres-button")
+                    Spacer(minLength: 0)
+                    if let onOpenTyres {
+                        Button(action: onOpenTyres) {
+                            Image(systemName: "tirepressure")
+                                .font(.system(size: 18, weight: .medium))
+                                .foregroundStyle(DS.textPrimary)
+                                .frame(width: 44, height: 44)
+                                .modifier(ShellSurface(shape: .circle, isInteractive: true))
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Tyres")
+                        .accessibilityHint("Opens the tyre pressures")
+                        .accessibilityIdentifier("charging-tyres-button")
+                    }
                 }
-                SettingsButton()
             }
             .frame(minHeight: 52)
         }
@@ -198,7 +199,7 @@ struct VehicleHeader: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 5)
         .frame(minHeight: 44)
-        .modifier(ShellSurface(shape: .capsule))
+        .modifier(ShellSurface(shape: .capsule, isInteractive: count > 1))
         .lineLimit(1)
         .contentTransition(.opacity)
         let value = [item.batteryText, caption].compactMap { $0 }.joined(separator: ", ")
@@ -239,24 +240,6 @@ struct VehicleHeader: View {
                     .foregroundStyle(DS.textSecondary)
             }
         }
-    }
-}
-
-struct SettingsButton: View {
-    @Environment(\.presentSettings) private var presentSettings
-
-    var body: some View {
-        Button { presentSettings() } label: {
-            Image(systemName: "gearshape")
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(DS.textPrimary)
-                .frame(width: 44, height: 44)
-                .modifier(ShellSurface(shape: .circle))
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Settings")
-        .accessibilityIdentifier("open-settings")
     }
 }
 

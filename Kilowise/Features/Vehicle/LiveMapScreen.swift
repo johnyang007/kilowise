@@ -95,37 +95,32 @@ struct LiveMapScreen: View {
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
-            FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
-                .accessibilityIdentifier("live-map-close")
-            Picker("View", selection: $mode) {
-                ForEach(Mode.allCases) { Text(locale.appString($0.rawValue)).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 320)
-            .background {
-                // Match the native segmented control so the material stays inside its corners.
-                if #available(iOS 26.0, *) {
-                    Capsule().fill(.regularMaterial)
+        ShellGlassGroup {
+            HStack(spacing: 10) {
+                FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
+                    .accessibilityIdentifier("live-map-close")
+                Picker("View", selection: $mode) {
+                    ForEach(Mode.allCases) { Text(locale.appString($0.rawValue)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 320)
+                .modifier(LiveMapSegmentedSurface())
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("live-screen-mode")
+                if mode == .map {
+                    FloatingControl(
+                        title: "Follow the vehicle",
+                        symbol: followsCar ? "location.fill" : "location",
+                        isOn: followsCar
+                    ) { followsCar = true }
+                        .disabled(followsCar)
+                        .accessibilityIdentifier("live-map-follow")
                 } else {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.regularMaterial)
+                    FloatingControl(title: "Live charts", symbol: "slider.horizontal.3") {
+                        isShowingChartSettings = true
+                    }
+                    .accessibilityIdentifier("live-chart-settings-button")
                 }
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier("live-screen-mode")
-            if mode == .map {
-                FloatingControl(
-                    title: "Follow the vehicle",
-                    symbol: followsCar ? "location.fill" : "location",
-                    isOn: followsCar
-                ) { followsCar = true }
-                    .disabled(followsCar)
-                    .accessibilityIdentifier("live-map-follow")
-            } else {
-                FloatingControl(title: "Live charts", symbol: "slider.horizontal.3") {
-                    isShowingChartSettings = true
-                }
-                .accessibilityIdentifier("live-chart-settings-button")
             }
         }
         .padding(.horizontal, DS.pagePadding)
@@ -155,8 +150,7 @@ struct LiveMapScreen: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(.regularMaterial, in: .capsule)
-        .overlay { Capsule().strokeBorder(DS.hairline, lineWidth: 1) }
+        .modifier(ShellSurface(shape: .capsule))
         .padding(.horizontal, DS.pagePadding)
         .readableColumn()
         .accessibilityElement(children: .contain)
@@ -207,6 +201,20 @@ struct LiveMapScreen: View {
         .readableColumn()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("live-map-readout")
+    }
+}
+
+/// Native Liquid Glass capsule backing on iOS 26+, matching the legacy segmented shape earlier.
+private struct LiveMapSegmentedSurface: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: .capsule)
+        } else {
+            content.background {
+                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.regularMaterial)
+            }
+        }
     }
 }
 

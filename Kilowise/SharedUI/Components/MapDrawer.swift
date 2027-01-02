@@ -34,8 +34,22 @@ struct MapDrawer<Header: View, Content: View>: View {
         .frame(height: height, alignment: .top)
         .clipped()
         .frame(maxWidth: .infinity)
-        .background { shape.fill(.regularMaterial).ignoresSafeArea(edges: .bottom) }
-        .overlay(alignment: .top) { shape.strokeBorder(DS.hairline, lineWidth: 1).allowsHitTesting(false) }
+        .background {
+            if #available(iOS 26.0, *) {
+                Color.clear
+                    .glassEffect(.regular, in: shape)
+                    .ignoresSafeArea(edges: .bottom)
+            } else {
+                shape.fill(.regularMaterial).ignoresSafeArea(edges: .bottom)
+            }
+        }
+        .overlay(alignment: .top) {
+            if #available(iOS 26.0, *) {
+                EmptyView()
+            } else {
+                shape.strokeBorder(DS.hairline, lineWidth: 1).allowsHitTesting(false)
+            }
+        }
     }
 
     private var handle: some View {

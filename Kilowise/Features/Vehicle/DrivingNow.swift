@@ -145,7 +145,7 @@ struct DrivingMap: View {
                     .allowsHitTesting(false)
             }
             .overlay(alignment: .bottomTrailing) {
-                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right")
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right", isInteractive: false)
                     .padding(.trailing, 12)
                     .padding(.bottom, 12)
                     .allowsHitTesting(false)

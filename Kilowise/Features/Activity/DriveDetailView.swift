@@ -848,7 +848,7 @@ private struct RouteMap: View {
             )
             .frame(maxHeight: .infinity)
             .overlay(alignment: .topTrailing) {
-                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right")
+                FloatingControlLabel(symbol: "arrow.up.left.and.arrow.down.right", isInteractive: false)
                     .padding(12)
                     .allowsHitTesting(false)
             }
@@ -1195,15 +1195,17 @@ private struct RouteScreen: View {
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                HStack(spacing: 10) {
-                    FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
-                        .accessibilityIdentifier("drive-route-close")
-                    Spacer(minLength: 0)
-                    FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
-                        Haptics.impact()
-                        withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = RouteMapContent.overview(of: route) }
+                ShellGlassGroup {
+                    HStack(spacing: 10) {
+                        FloatingControl(title: "Close the map", symbol: "xmark") { dismiss() }
+                            .accessibilityIdentifier("drive-route-close")
+                        Spacer(minLength: 0)
+                        FloatingControl(title: "Show everything", symbol: "arrow.up.left.and.down.right.magnifyingglass") {
+                            Haptics.impact()
+                            withAnimation(reduceMotion ? nil : DS.stateAnimation) { camera = RouteMapContent.overview(of: route) }
+                        }
+                        .accessibilityIdentifier("drive-route-reset")
                     }
-                    .accessibilityIdentifier("drive-route-reset")
                 }
                 .padding(.horizontal, DS.pagePadding)
                 .padding(.vertical, 8)

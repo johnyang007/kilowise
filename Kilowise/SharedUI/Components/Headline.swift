@@ -114,6 +114,6 @@ struct MapPill: View {
         .foregroundStyle(DS.textPrimary)
         .padding(.horizontal, 12)
         .frame(minHeight: 32)
-        .background(.regularMaterial, in: .capsule)
+        .modifier(ShellSurface(shape: .capsule))
     }
 }
