@@ -77,10 +77,35 @@ final class DesignTokenTests: XCTestCase {
         }
     }
 
-    func testDrivingCardGradientKeepsWhiteLabelsReadable() {
-        for appearance in Appearance.allCases {
-            for stop in [Palette.driveCardStart, Palette.driveCardEnd] {
-                XCTAssertGreaterThanOrEqual(contrast([1, 1, 1], channels(stop, appearance)), 4.5)
+    func testActivityCardGradientsAreOpaqueDistinctAndReadable() {
+        let groups: [(String, [CardGradient])] = [
+            ("drive", Palette.driveCards),
+            ("charge", Palette.chargeCards),
+            ("fastCharge", Palette.fastChargeCards)
+        ]
+
+        XCTAssertEqual(Palette.driveCards.count, 6)
+        XCTAssertEqual(Set(Palette.driveCards).count, Palette.driveCards.count)
+        XCTAssertGreaterThanOrEqual(Set(Palette.chargeCards).count, 2)
+        XCTAssertGreaterThanOrEqual(Set(Palette.fastChargeCards).count, 2)
+        XCTAssertTrue(Set(Palette.driveCards).isDisjoint(with: Palette.chargeCards))
+        XCTAssertTrue(Set(Palette.driveCards).isDisjoint(with: Palette.fastChargeCards))
+        XCTAssertTrue(Set(Palette.chargeCards).isDisjoint(with: Palette.fastChargeCards))
+        XCTAssertEqual(Palette.driveCardStart, Palette.driveCards[0].start)
+        XCTAssertEqual(Palette.driveCardEnd, Palette.driveCards[0].end)
+
+        for (group, gradients) in groups {
+            for (index, gradient) in gradients.enumerated() {
+                for (stopName, stop) in [("start", gradient.start), ("end", gradient.end)] {
+                    XCTAssertEqual(stop.lightOpacity, 1, "\(group)[\(index)].\(stopName) light opacity")
+                    XCTAssertEqual(stop.darkOpacity, 1, "\(group)[\(index)].\(stopName) dark opacity")
+                    for appearance in Appearance.allCases {
+                        let ratio = contrast([1, 1, 1], channels(stop, appearance))
+                        XCTAssertGreaterThanOrEqual(
+                            ratio, 4.5, "\(group)[\(index)].\(stopName) on white, \(appearance)"
+                        )
+                    }
+                }
             }
         }
     }

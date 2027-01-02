@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// Kept as numbers rather than as asset-catalogue entries so a unit test can do
 /// the contrast arithmetic on exactly what ships.
-struct ColorToken: Equatable, Sendable {
+struct ColorToken: Hashable, Sendable {
     let dark: UInt32
     let light: UInt32
     var darkOpacity: Double = 1
@@ -31,6 +31,14 @@ private extension UIColor {
     }
 }
 
+/// Two opaque stops for an activity card so white text stays legible where cards overlap.
+struct CardGradient: Hashable, Sendable {
+    let start: ColorToken
+    let end: ColorToken
+
+    var colors: [Color] { [start.color, end.color] }
+}
+
 /// The raw palette. `docs/design-system.md` explains it; this is where it lives.
 enum Palette {
     static let canvas = ColorToken(dark: 0x000000, light: 0xF4F5F6)
@@ -48,8 +56,57 @@ enum Palette {
     static let electricBlueText = ColorToken(dark: 0x52C8FF, light: 0x005BD8)
 
     // Opaque stops keep the white trip details legible even where cards overlap.
-    static let driveCardStart = ColorToken(dark: 0x1955CF, light: 0x1559EC)
-    static let driveCardEnd = ColorToken(dark: 0x006BB5, light: 0x0075C9)
+    // Drives rotate through six Wallet-style hues that reserve green for AC charging,
+    // amber for DC fast charging and red for real alerts.
+    static let driveCards: [CardGradient] = [
+        CardGradient(
+            start: ColorToken(dark: 0x1955CF, light: 0x1559EC),
+            end: ColorToken(dark: 0x006BB5, light: 0x0075C9)
+        ),
+        CardGradient(
+            start: ColorToken(dark: 0x5D2BC2, light: 0x6D35DE),
+            end: ColorToken(dark: 0x7D2AB3, light: 0x9132CC)
+        ),
+        CardGradient(
+            start: ColorToken(dark: 0x0A5775, light: 0x0B6487),
+            end: ColorToken(dark: 0x086885, light: 0x097899)
+        ),
+        CardGradient(
+            start: ColorToken(dark: 0x313C4D, light: 0x3D495C),
+            end: ColorToken(dark: 0x455266, light: 0x526075)
+        ),
+        CardGradient(
+            start: ColorToken(dark: 0x3433A8, light: 0x3D3CC2),
+            end: ColorToken(dark: 0x4746C2, light: 0x5352DB)
+        ),
+        CardGradient(
+            start: ColorToken(dark: 0x842070, light: 0x9A2682),
+            end: ColorToken(dark: 0x9C257A, light: 0xB32B8D)
+        )
+    ]
+    static let driveCardStart = driveCards[0].start
+    static let driveCardEnd = driveCards[0].end
+
+    static let chargeCards: [CardGradient] = [
+        CardGradient(
+            start: ColorToken(dark: 0x0C5F36, light: 0x0E6E3F),
+            end: ColorToken(dark: 0x116E41, light: 0x14804B)
+        ),
+        CardGradient(
+            start: ColorToken(dark: 0x164B29, light: 0x1C5932),
+            end: ColorToken(dark: 0x205E36, light: 0x276E3F)
+        )
+    ]
+    static let fastChargeCards: [CardGradient] = [
+        CardGradient(
+            start: ColorToken(dark: 0x91400A, light: 0xA3480C),
+            end: ColorToken(dark: 0xA34C0D, light: 0xB4550E)
+        ),
+        CardGradient(
+            start: ColorToken(dark: 0x6D410D, light: 0x7D4B10),
+            end: ColorToken(dark: 0x804E11, light: 0x915A14)
+        )
+    ]
 
     static let superchargeAmberFill = ColorToken(dark: 0xFF9F0A, light: 0xD97706)
     static let superchargeAmberText = ColorToken(dark: 0xFF9F0A, light: 0x92400E)

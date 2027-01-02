@@ -261,4 +261,52 @@ final class VehiclePageTests: XCTestCase {
         record.startAddress = nil
         XCTAssertEqual(DriveEntry(record).route(locale: english), "Route not reported")
     }
+
+    private func driveEntry(id: Int) -> LatestActivity {
+        .drive(DriveEntry(
+            id: id, cacheKey: "drive-\(id)", start: now, end: now,
+            origin: "Home", destination: "Office", distance: 12, minutes: 20,
+            energy: 2.1, efficiency: 175, startLevel: 80, endLevel: 76, outsideTemperature: 18
+        ))
+    }
+
+    private func chargeEntry(id: Int, fast: Bool) -> LatestActivity {
+        .charge(ChargeEntry(
+            id: id, cacheKey: "charge-\(id)", start: now, end: now,
+            address: fast ? "Supercharger" : "Home", energyAdded: 20, energyUsed: 21,
+            cost: nil, minutes: fast ? 20 : 180, startLevel: 40, endLevel: 80,
+            coordinate: nil, peakPower: fast ? 150 : 7, isFastCharger: fast
+        ))
+    }
+
+    func testActivityStackRotatesGradientsPerCategoryWithoutAdjacentDuplicates() {
+        XCTAssertTrue(LatestActivity.stackGradients(for: []).isEmpty)
+        XCTAssertEqual(LatestActivity.stackGradients(for: [driveEntry(id: 1)]), [Palette.driveCards[0]])
+
+        let eightDrives = (1...8).map(driveEntry)
+        let driveGradients = LatestActivity.stackGradients(for: eightDrives)
+        XCTAssertEqual(Array(driveGradients.prefix(6)), Palette.driveCards)
+        XCTAssertEqual(driveGradients[6], Palette.driveCards[0])
+        XCTAssertEqual(driveGradients[7], Palette.driveCards[1])
+        XCTAssertTrue(zip(driveGradients, driveGradients.dropFirst()).allSatisfy { $0 != $1 })
+
+        let mixed = [
+            driveEntry(id: 10),
+            chargeEntry(id: 20, fast: true),
+            driveEntry(id: 11),
+            chargeEntry(id: 21, fast: false),
+            chargeEntry(id: 22, fast: false),
+            chargeEntry(id: 23, fast: true),
+            driveEntry(id: 12)
+        ]
+        XCTAssertEqual(LatestActivity.stackGradients(for: mixed), [
+            Palette.driveCards[0],
+            Palette.fastChargeCards[0],
+            Palette.driveCards[1],
+            Palette.chargeCards[0],
+            Palette.chargeCards[1],
+            Palette.fastChargeCards[1],
+            Palette.driveCards[2]
+        ])
+    }
 }

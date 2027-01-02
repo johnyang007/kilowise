@@ -226,6 +226,7 @@ struct ParkedNow: View {
         if let summary = history.summary(limit: isWide ? nil : Self.phoneActivityLimit) {
             let items = summary.activities
             let expanded = items.first(where: { $0.id == expandedID }) ?? items.first
+            let gradients = LatestActivity.stackGradients(for: items)
             GlassCard(padding: 12, spacing: 6) {
                 Button { shell.page = .activity } label: {
                     HStack(spacing: 6) {
@@ -245,9 +246,9 @@ struct ParkedNow: View {
                 .padding(.vertical, -6)
                 .accessibilityIdentifier("show-timeline")
                 VStack(spacing: 0) {
-                    ForEach(items) { activity in
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, activity in
                         let isOpen = activity.id == expanded?.id
-                        let overlaps = activity.id != items.last?.id
+                        let overlaps = index < items.count - 1
                         Button {
                             if isOpen {
                                 openActivity(activity)
@@ -256,7 +257,14 @@ struct ParkedNow: View {
                                 withAnimation(reduceMotion ? nil : DS.stateAnimation) { expandedID = activity.id }
                             }
                         } label: {
-                            ActivityLine(activity: activity, showsTime: summary.isToday, expanded: isOpen, overlaps: overlaps)
+                            ActivityLine(
+                                activity: activity,
+                                showsTime: summary.isToday,
+                                expanded: isOpen,
+                                overlaps: overlaps,
+                                stacked: index > 0,
+                                gradient: gradients[index]
+                            )
                         }
                         .buttonStyle(TapOnlyButtonStyle())
                         .accessibilityAddTraits(isOpen ? .isSelected : [])

@@ -46,6 +46,34 @@ enum LatestActivity: Equatable, Identifiable {
         case (nil, nil): nil
         }
     }
+
+    /// Opaque pass-card palette for this activity kind. Drives rotate through a
+    /// Wallet-style multi-hue set that keeps AC green, DC amber and alert red
+    /// reserved for their own meanings.
+    var cardPalette: [CardGradient] {
+        switch self {
+        case .drive: Palette.driveCards
+        case .charge(let entry): entry.kind == .fast ? Palette.fastChargeCards : Palette.chargeCards
+        }
+    }
+
+    /// Assigns each card in a stack an opaque gradient by rotating within its
+    /// own category (drive, AC charge, DC fast charge), so consecutive cards stay
+    /// visually distinct.
+    static func stackGradients(for activities: [LatestActivity]) -> [CardGradient] {
+        enum Category { case drive, slowCharge, fastCharge }
+        var counts: [Category: Int] = [:]
+        return activities.map { activity in
+            let category: Category = switch activity {
+            case .drive: .drive
+            case .charge(let entry): entry.kind == .fast ? .fastCharge : .slowCharge
+            }
+            let index = counts[category, default: 0]
+            counts[category] = index + 1
+            let palette = activity.cardPalette
+            return palette[index % palette.count]
+        }
+    }
 }
 
 /// Where the last drive ended: what the place is called and since when the car
@@ -137,15 +165,11 @@ struct ActivityLine: View {
     let showsTime: Bool
     let expanded: Bool
     let overlaps: Bool
+    var stacked = false
+    var gradient: CardGradient?
 
     private var cardColors: [Color] {
-        if tone == .live {
-            return [Palette.driveCardStart.color, Palette.driveCardEnd.color]
-        }
-        let ink = tone == .fast
-            ? Color(red: 0.56, green: 0.25, blue: 0.07)
-            : Color(red: 0.06, green: 0.36, blue: 0.30)
-        return [ink, ink, ink.opacity(0.83)]
+        (gradient ?? activity.cardPalette[0]).colors
     }
 
     var body: some View {
@@ -193,8 +217,15 @@ struct ActivityLine: View {
         .padding(.vertical, expanded ? 11 : 8)
         .background {
             shape.fill(LinearGradient(colors: cardColors, startPoint: .bottomLeading, endPoint: .topTrailing))
+                .overlay {
+                    shape.strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                }
                 .padding(.bottom, -overlap)
-                .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
+                .shadow(
+                    color: .black.opacity(stacked ? 0.22 : 0.14),
+                    radius: stacked ? 6 : 8,
+                    y: stacked ? -2 : 2
+                )
         }
         .accessibilityElement(children: .combine)
     }
@@ -203,13 +234,6 @@ struct ActivityLine: View {
         switch activity {
         case .drive: "car"
         case .charge(let entry): entry.kind.symbol
-        }
-    }
-
-    private var tone: Tone {
-        switch activity {
-        case .drive: .live
-        case .charge(let entry): entry.kind.tone
         }
     }
 

@@ -17,7 +17,7 @@ The specification is the section below: colours, type scale, spacing, motion and
 
 ## Rules
 
-1. **Colour means something.** Green is charge, blue is live or driving, amber is fast charging or caution, red is a real alert. Nothing is tinted for decoration.
+1. **Colour means something.** Green is charge, blue is live or driving, amber is fast charging or caution, red is a real alert. On Now, stacked drive cards rotate through a multi-hue palette that avoids green, amber and red so consecutive trips stay distinct without colliding with charging or alerts.
 2. **Fill and text are different colours.** Use `Tone.fill` for marks and `Tone.text` for words. The light-mode fills do not reach 4.5:1 as text. `DesignTokenTests` computes the contrast of every pair; add a new colour there first.
 3. **Colour is never the only signal.** A warning also has a symbol or says what is wrong in words.
 4. **One vertical axis per chart.** Two measures of different scale become two charts, or one chart with a switch.
@@ -61,7 +61,7 @@ Swipe across the header of Now to change cars, or tap the name for the list. Whi
 | `superchargeAmber` | `#FF9F0A` | `#D97706` | `#92400E` | 直流快充/超充、哨兵开启、胎压告警 |
 | `alertRed` | `#FF5147` | `#DC2626` | `#B91C1C` | 仅用于真实告警（低电量、未锁车） |
 
-- 行程卡用不透明蓝色渐变承载白字。浅色模式从 `#1559EC` 到 `#0075C9`，深色模式从 `#1955CF` 到 `#006BB5`。地图、缩略图和行程曲线共用 `Tone.live.fill`，底部导航选中背景用 `Tone.live.wash`。修改轨迹样式时同步更新 `RouteSnapshotCache.version`。
+- 「此刻」活动卡叠使用不透明渐变承载白字，并配细微白边高光区分层叠边界。行程卡按叠放顺序在 6 组避开充电绿、快充琥珀和告警红的多色系渐变间轮换（首张仍为招牌钴蓝：浅色 `#1559EC → #0075C9`，深色 `#1955CF → #006BB5`，其后依次为梅紫、深海青、石墨灰、靛蓝、兰莓紫）；交流充电卡与直流快充卡各自在 2 组绿系 / 琥珀系不透明渐变间交替。所有卡面起止色对白字在深浅模式下均不低于 4.5:1，由 `DesignTokenTests` 校验。地图、缩略图和行程曲线仍共用 `Tone.live.fill`，底部导航选中背景用 `Tone.live.wash`。修改轨迹样式时同步更新 `RouteSnapshotCache.version`。
 - **对比度**：以上文字色在所有卡片表面和 12% 同色浅底胶囊上都不低于 4.5:1。新增配色要先算过再用。
 - **不只靠颜色**：告警必须同时有图标或文字，例如胎压告警要写出「左前」，不能只变色。
 
